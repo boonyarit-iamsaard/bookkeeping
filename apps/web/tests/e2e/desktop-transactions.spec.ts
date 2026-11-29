@@ -160,7 +160,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(rows.nth(2)).toContainText("(฿80.00)");
   // Screen readers hear the expense with a true minus.
   await expect(
-    table.getByRole("row", { name: /Coffee.*−฿80\.00/ }),
+    rows.nth(2).getByRole("cell", { name: "−฿80.00", exact: true }),
   ).toBeVisible();
   // A bare figure reserves the width of `)`, so its last digit lines up
   // with the bracketed figure's in the Amount column.
