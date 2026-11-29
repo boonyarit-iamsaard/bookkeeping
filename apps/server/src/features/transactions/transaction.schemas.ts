@@ -2,6 +2,7 @@ import type {
   ExpenseRefunds,
   RefundSummary,
   TransactionDetail,
+  TransactionListSummary,
 } from "@bookkeeping/domain/transactions";
 import { TRANSACTION_TYPES } from "@bookkeeping/domain/transactions";
 import { WALLET_TYPES } from "@bookkeeping/domain/wallets";
@@ -58,6 +59,21 @@ export const transactionResponseSchema = z
   })
   .meta({ id: "Transaction" });
 
+export const transactionListSummarySchema = z
+  .object({
+    income: moneySchema,
+    netExpenses: moneySchema,
+    net: moneySchema,
+    incomeCount: z.int().min(0),
+    expenseCount: z.int().min(0),
+    refundCount: z.int().min(0),
+  })
+  .meta({ id: "TransactionListSummary" });
+
+export type TransactionListSummaryResponse = z.infer<
+  typeof transactionListSummarySchema
+>;
+
 export const transactionCollectionResponseSchema = z
   .object({
     items: z.array(transactionResponseSchema),
@@ -68,6 +84,7 @@ export const transactionCollectionResponseSchema = z
         total: z.int().min(0),
       })
       .meta({ id: "TransactionPage" }),
+    summary: transactionListSummarySchema,
   })
   .meta({ id: "TransactionCollection" });
 
@@ -243,5 +260,27 @@ export function presentTransactionRefunds(
       amountInMinorUnits: refunds.refundAllowance,
       currency: "THB",
     }),
+  };
+}
+
+export function presentTransactionListSummary(
+  summary: Readonly<TransactionListSummary>,
+): TransactionListSummaryResponse {
+  return {
+    income: presentMoney({
+      amountInMinorUnits: summary.income,
+      currency: "THB",
+    }),
+    netExpenses: presentMoney({
+      amountInMinorUnits: summary.netExpenses,
+      currency: "THB",
+    }),
+    net: presentMoney({
+      amountInMinorUnits: summary.net,
+      currency: "THB",
+    }),
+    incomeCount: summary.incomeCount,
+    expenseCount: summary.expenseCount,
+    refundCount: summary.refundCount,
   };
 }

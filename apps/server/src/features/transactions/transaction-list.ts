@@ -11,7 +11,10 @@ import {
 import * as z from "zod";
 import { createQueryMiddleware } from "../../core/http/request-validation.js";
 import type { transactionCollectionResponseSchema } from "./transaction.schemas.js";
-import { presentTransaction } from "./transaction.schemas.js";
+import {
+  presentTransaction,
+  presentTransactionListSummary,
+} from "./transaction.schemas.js";
 
 export const transactionListQuerySchema = z
   .strictObject({
@@ -89,5 +92,6 @@ export async function readTransactionList(
   return {
     items: numbered.items.map(presentTransaction),
     page: { number: pageNumber, size: pageSize, total: numbered.total },
+    summary: presentTransactionListSummary(numbered.summary),
   };
 }

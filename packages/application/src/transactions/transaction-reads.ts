@@ -12,6 +12,7 @@ import type {
   TransactionFilters,
   TransactionListOrder,
   TransactionListSort,
+  TransactionListSummary,
 } from "@bookkeeping/domain/transactions";
 import { and, asc, count, desc, eq, gte, lte, or, sql } from "drizzle-orm";
 import { isUuid } from "../shared/identifier";
@@ -19,6 +20,7 @@ import { carriesAnyTag } from "../tags/tag-links";
 import type { TransactionRef } from "./transaction-detail";
 import {
   currentRefundsOf,
+  detailAggregateQuery,
   detailQuery,
   ownedCurrent,
   toDetails,
@@ -205,6 +207,7 @@ export interface NumberedTransactionPage {
   items: readonly TransactionDetail[];
   /** Every transaction the filters match, across all pages. */
   total: number;
+  summary: TransactionListSummary;
 }
 
 /**
@@ -216,15 +219,39 @@ export async function listNumberedTransactionPage(
   options: Readonly<ListNumberedTransactionPageOptions>,
 ): Promise<NumberedTransactionPage> {
   const where = transactionWhere(options);
-  const [rows, [counted]] = await Promise.all([
+  const listed = detailAggregateQuery(db).where(where).as("listed");
+  const [rows, [aggregated]] = await Promise.all([
     detailQuery(db)
       .where(where)
       .orderBy(...transactionListOrder(options.sort, options.order))
       .limit(options.pageSize)
       .offset((options.page - 1) * options.pageSize),
     db
-      .select({ total: count() })
-      .from(detailQuery(db).where(where).as("listed")),
+      .select({
+        total: count(),
+        income: sql<string>`coalesce(sum(${listed.amount}) filter (where ${listed.type} = 'income'), 0)`,
+        grossExpenses: sql<string>`coalesce(sum(${listed.amount}) filter (where ${listed.type} = 'expense'), 0)`,
+        refunds: sql<string>`coalesce(sum(${listed.amount}) filter (where ${listed.type} = 'refund'), 0)`,
+        incomeCount: sql<string>`count(*) filter (where ${listed.type} = 'income')`,
+        expenseCount: sql<string>`count(*) filter (where ${listed.type} = 'expense')`,
+        refundCount: sql<string>`count(*) filter (where ${listed.type} = 'refund')`,
+      })
+      .from(listed),
   ]);
-  return { items: await toDetails(db, rows), total: counted?.total ?? 0 };
+  const income = BigInt(aggregated?.income ?? 0);
+  const grossExpenses = BigInt(aggregated?.grossExpenses ?? 0);
+  const refunds = BigInt(aggregated?.refunds ?? 0);
+  const netExpenses = grossExpenses - refunds;
+  return {
+    items: await toDetails(db, rows),
+    total: aggregated?.total ?? 0,
+    summary: {
+      income,
+      netExpenses,
+      net: income - netExpenses,
+      incomeCount: Number(aggregated?.incomeCount ?? 0),
+      expenseCount: Number(aggregated?.expenseCount ?? 0),
+      refundCount: Number(aggregated?.refundCount ?? 0),
+    },
+  };
 }

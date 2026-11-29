@@ -77,6 +77,28 @@ export function detailQuery(db: Database) {
   );
 }
 
+/** Minimal projection with the joins `transactionWhere` filters on, for aggregate queries. */
+export function detailAggregateQuery(db: Database) {
+  return db
+    .select({
+      type: transactions.type,
+      amount: transactions.amount,
+    })
+    .from(transactions)
+    .innerJoin(wallets, eq(wallets.id, transactions.walletId))
+    .leftJoin(
+      refundedExpenses,
+      eq(refundedExpenses.id, transactions.refundOfTransactionId),
+    )
+    .leftJoin(
+      categories,
+      eq(
+        categories.id,
+        sql`coalesce(${transactions.categoryId}, ${refundedExpenses.categoryId})`,
+      ),
+    );
+}
+
 export type DetailRow = Awaited<ReturnType<typeof detailQuery>>[number];
 
 function toDetail(

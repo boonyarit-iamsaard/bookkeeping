@@ -789,6 +789,7 @@ export interface components {
         TransactionCollection: {
             items: components["schemas"]["Transaction"][];
             page: components["schemas"]["TransactionPage"];
+            summary: components["schemas"]["TransactionListSummary"];
         };
         TransactionEntryDefaults: {
             lastUsedWalletId: string | null;
@@ -801,6 +802,14 @@ export interface components {
             refundAllowance: components["schemas"]["Money"];
         };
         TransactionFieldError: components["schemas"]["TransactionRuleFieldError"] | components["schemas"]["TransactionValidationFieldError"];
+        TransactionListSummary: {
+            expenseCount: number;
+            income: components["schemas"]["Money"];
+            incomeCount: number;
+            net: components["schemas"]["Money"];
+            netExpenses: components["schemas"]["Money"];
+            refundCount: number;
+        };
         TransactionPage: {
             number: number;
             size: number;

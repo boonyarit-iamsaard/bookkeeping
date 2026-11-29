@@ -165,6 +165,16 @@ export interface TransactionFilters {
   tagIds?: readonly string[];
 }
 
+/** Summary totals and counts across every transaction matching a list's filters. */
+export interface TransactionListSummary {
+  income: bigint;
+  netExpenses: bigint;
+  net: bigint;
+  incomeCount: number;
+  expenseCount: number;
+  refundCount: number;
+}
+
 /** The figures of any inclusive date range: Net expenses and Net as CONTEXT.md defines them. */
 export interface RangeSummary {
   income: bigint;
