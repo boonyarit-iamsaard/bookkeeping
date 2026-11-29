@@ -48,14 +48,12 @@ interface ClientDataTableProps<TData extends RowData> {
   empty?: React.ReactNode;
   /** Sticks the table header under the 64px top bar; requires an `overflow-clip` card wrapper. */
   stickyHeader?: boolean;
-  /** A `DataTable`-style footer bar rendered below the table instead of inside `<TableFooter>`. */
-  footerBar?: React.ReactNode;
   /** Enables client-side pagination with these selectable page sizes. */
   pageSizes?: readonly number[];
   /** Initial page size when `pageSizes` is set; defaults to `pageSizes[0]`. */
   defaultPageSize?: number;
-  /** Count label for the pagination footer, such as `"15 wallets"`. */
-  rowCountLabel?: string;
+  /** Count label for the pagination footer, such as `"15 wallets"`, or a function of the active page size. */
+  rowCountLabel?: string | ((pageSize: number) => string);
   /** Optional summary rendered beside the pagination count, such as Matching balance. */
   footerSummary?: React.ReactNode;
 }
@@ -78,7 +76,6 @@ export function ClientDataTable<TData extends RowData>({
   toolbarEnd,
   empty,
   stickyHeader = false,
-  footerBar,
   pageSizes,
   defaultPageSize,
   rowCountLabel,
@@ -129,8 +126,11 @@ export function ClientDataTable<TData extends RowData>({
   });
 
   const hasToolbar = Boolean(toolbarStart || toolbarEnd || columnsStorageKey);
-  const hasFooter = Boolean(footerBar || pageSizes);
-  const pageCount = Math.max(table.getPageCount(), 1);
+  const hasFooter = Boolean(pageSizes);
+  const resolvedRowCountLabel =
+    typeof rowCountLabel === "function"
+      ? rowCountLabel(pagination.pageSize)
+      : (rowCountLabel ?? String(rows.length));
   const tableElement = (
     <Table
       aria-label={label}
@@ -171,24 +171,15 @@ export function ClientDataTable<TData extends RowData>({
       ) : (
         <>
           {tableElement}
-          {pageSizes ? (
+          {pageSizes && (
             <DataTablePaginationBar
+              table={table}
               pagination={pagination}
-              pageCount={pageCount}
               rowCount={rows.length}
-              rowCountLabel={rowCountLabel ?? String(rows.length)}
+              rowCountLabel={resolvedRowCountLabel}
               pageSizes={pageSizes}
-              canPreviousPage={table.getCanPreviousPage()}
-              canNextPage={table.getCanNextPage()}
-              onPageSizeChange={(size) => table.setPageSize(size)}
-              onFirstPage={() => table.firstPage()}
-              onPreviousPage={() => table.previousPage()}
-              onNextPage={() => table.nextPage()}
-              onLastPage={() => table.lastPage()}
               summary={footerSummary}
             />
-          ) : (
-            footerBar
           )}
         </>
       )}

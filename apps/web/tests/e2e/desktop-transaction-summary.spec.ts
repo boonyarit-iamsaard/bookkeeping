@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { createWalletThroughForm } from "./helpers/create-wallet";
+import { expectSummary } from "./helpers/expect-summary";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
@@ -12,29 +12,7 @@ test.afterEach(async ({ page }) => {
   ).toEqual([]);
 });
 
-async function expectSummary(
-  page: Page,
-  expected: Readonly<{
-    income: string;
-    incomeCaption: string;
-    netExpenses: string;
-    netExpensesCaption: string;
-    net: string;
-    netCaption: string;
-  }>,
-) {
-  const incomeCard = page.getByRole("region", { name: "Income" });
-  const expensesCard = page.getByRole("region", { name: "Net expenses" });
-  const netCard = page.getByRole("region", { name: "Net", exact: true });
-  await expect(incomeCard).toContainText(expected.income);
-  await expect(incomeCard).toContainText(expected.incomeCaption);
-  await expect(expensesCard).toContainText(expected.netExpenses);
-  await expect(expensesCard).toContainText(expected.netExpensesCaption);
-  await expect(netCard).toContainText(expected.net);
-  await expect(netCard).toContainText(expected.netCaption);
-}
-
-test("desktop history refreshes summary widgets after record, edit, refund, and delete", {
+test("desktop history refreshes summary widgets after record, correct, refund, and delete", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "Desktop summary strip is desktop-only");

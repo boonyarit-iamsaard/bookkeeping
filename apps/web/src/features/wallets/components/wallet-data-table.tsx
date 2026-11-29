@@ -7,8 +7,8 @@ import type { components } from "@/core/api/openapi.gen";
 import { matchingWalletsBalance } from "@/features/wallets/wallet-filters";
 import {
   WALLET_TYPE_LABELS,
-  walletCountLabel,
   walletHeldAsLabel,
+  walletRowCountLabel,
 } from "@/features/wallets/wallet-labels";
 import { ClientDataTable } from "@/shared/components/client-data-table";
 import type { DataTableColumn } from "@/shared/components/data-table";
@@ -122,9 +122,13 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
   }),
 ];
 
+interface MatchingBalanceSummaryProps {
+  amount: components["schemas"]["Money"];
+}
+
 function MatchingBalanceSummary({
   amount,
-}: Readonly<{ amount: components["schemas"]["Money"] }>) {
+}: Readonly<MatchingBalanceSummaryProps>) {
   return (
     <dl className="flex items-baseline gap-2 text-sm">
       <dt className="text-muted-foreground">Matching balance</dt>
@@ -145,10 +149,13 @@ export function WalletDataTable({
   empty,
 }: Readonly<WalletDataTableProps>) {
   const matchingBalance = filtered ? matchingWalletsBalance(wallets) : null;
-  const rowCountLabel =
-    filtered && wallets.length <= DEFAULT_WALLET_PAGE_SIZE
-      ? `${wallets.length} of ${walletCountLabel(totalWalletCount)}`
-      : walletCountLabel(wallets.length);
+  const rowCountLabel = (pageSize: number) =>
+    walletRowCountLabel({
+      filtered,
+      matchingCount: wallets.length,
+      totalCount: totalWalletCount,
+      pageSize,
+    });
 
   return (
     <ClientDataTable

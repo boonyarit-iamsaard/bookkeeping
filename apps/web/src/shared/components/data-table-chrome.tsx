@@ -95,39 +95,28 @@ export function DataTableEmptySlot({
   return <div className="pt-3 pb-6">{children}</div>;
 }
 
-interface DataTablePaginationBarProps {
+interface DataTablePaginationBarProps<TData extends RowData> {
+  table: ReactTable<DataTableFeatures, TData>;
   pagination: Readonly<PaginationState>;
-  pageCount: number;
   rowCount: number;
   rowCountLabel: string;
   pageSizes: readonly number[];
-  canPreviousPage: boolean;
-  canNextPage: boolean;
-  onPageSizeChange: (size: number) => void;
-  onFirstPage: () => void;
-  onPreviousPage: () => void;
-  onNextPage: () => void;
-  onLastPage: () => void;
   summary?: React.ReactNode;
 }
 
 /** Shared table pagination footer: range count, optional summary, page size, and page controls. */
-export function DataTablePaginationBar({
+export function DataTablePaginationBar<TData extends RowData>({
+  table,
   pagination,
-  pageCount,
   rowCount,
   rowCountLabel,
   pageSizes,
-  canPreviousPage,
-  canNextPage,
-  onPageSizeChange,
-  onFirstPage,
-  onPreviousPage,
-  onNextPage,
-  onLastPage,
   summary,
-}: Readonly<DataTablePaginationBarProps>) {
+}: Readonly<DataTablePaginationBarProps<TData>>) {
   const pageSizeLabelId = useId();
+  const pageCount = Math.max(table.getPageCount(), 1);
+  const canPreviousPage = table.getCanPreviousPage();
+  const canNextPage = table.getCanNextPage();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-3">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
@@ -143,7 +132,7 @@ export function DataTablePaginationBar({
           </span>
           <Select
             value={String(pagination.pageSize)}
-            onValueChange={(size) => size && onPageSizeChange(Number(size))}
+            onValueChange={(size) => size && table.setPageSize(Number(size))}
           >
             <SelectTrigger aria-labelledby={pageSizeLabelId} className="w-20">
               <SelectValue />
@@ -170,7 +159,7 @@ export function DataTablePaginationBar({
             size="icon-sm"
             aria-label="First page"
             disabled={!canPreviousPage}
-            onClick={onFirstPage}
+            onClick={() => table.firstPage()}
           >
             <ChevronFirst aria-hidden="true" strokeWidth={1.75} />
           </Button>
@@ -179,7 +168,7 @@ export function DataTablePaginationBar({
             size="icon-sm"
             aria-label="Previous page"
             disabled={!canPreviousPage}
-            onClick={onPreviousPage}
+            onClick={() => table.previousPage()}
           >
             <ChevronLeft aria-hidden="true" strokeWidth={1.75} />
           </Button>
@@ -188,7 +177,7 @@ export function DataTablePaginationBar({
             size="icon-sm"
             aria-label="Next page"
             disabled={!canNextPage}
-            onClick={onNextPage}
+            onClick={() => table.nextPage()}
           >
             <ChevronRight aria-hidden="true" strokeWidth={1.75} />
           </Button>
@@ -197,7 +186,7 @@ export function DataTablePaginationBar({
             size="icon-sm"
             aria-label="Last page"
             disabled={!canNextPage}
-            onClick={onLastPage}
+            onClick={() => table.lastPage()}
           >
             <ChevronLast aria-hidden="true" strokeWidth={1.75} />
           </Button>

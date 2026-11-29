@@ -13,6 +13,25 @@ export function walletCountLabel(count: number): string {
   return pluralize(count, "wallet");
 }
 
+interface WalletRowCountLabelInput {
+  filtered: boolean;
+  matchingCount: number;
+  totalCount: number;
+  pageSize: number;
+}
+
+/** Footer count for the wallets table: includes "of <total>" when filtered onto a single page. */
+export function walletRowCountLabel({
+  filtered,
+  matchingCount,
+  totalCount,
+  pageSize,
+}: Readonly<WalletRowCountLabelInput>): string {
+  return filtered && matchingCount <= pageSize
+    ? `${matchingCount} of ${walletCountLabel(totalCount)}`
+    : walletCountLabel(matchingCount);
+}
+
 type Wallet = components["schemas"]["Wallet"];
 
 /** How a wallet's balance counts: Spendable, or Set aside when it is Savings. */

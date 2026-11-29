@@ -5,6 +5,7 @@ import { z } from "zod";
 import { chooseDate } from "./helpers/choose-date";
 import { chooseOption } from "./helpers/choose-option";
 import { createWalletThroughForm } from "./helpers/create-wallet";
+import { expectSummary } from "./helpers/expect-summary";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
@@ -51,28 +52,8 @@ async function read(page: Page, path: string) {
   return idCollectionSchema.parse(await response.json()).items;
 }
 
-const thb = (value: string) => ({ value, currency: "THB" });
-
-async function expectSummary(
-  page: Page,
-  expected: Readonly<{
-    income: string;
-    incomeCaption: string;
-    netExpenses: string;
-    netExpensesCaption: string;
-    net: string;
-    netCaption: string;
-  }>,
-) {
-  const incomeCard = page.getByRole("region", { name: "Income" });
-  const expensesCard = page.getByRole("region", { name: "Net expenses" });
-  const netCard = page.getByRole("region", { name: "Net", exact: true });
-  await expect(incomeCard).toContainText(expected.income);
-  await expect(incomeCard).toContainText(expected.incomeCaption);
-  await expect(expensesCard).toContainText(expected.netExpenses);
-  await expect(expensesCard).toContainText(expected.netExpensesCaption);
-  await expect(netCard).toContainText(expected.net);
-  await expect(netCard).toContainText(expected.netCaption);
+function thb(value: string) {
+  return { value, currency: "THB" };
 }
 
 /**

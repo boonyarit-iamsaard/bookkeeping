@@ -16,7 +16,11 @@ interface SummaryStripProps {
 
 const SKELETON_KEYS = ["first", "second", "third"] as const;
 
-function SummaryCard({ item }: Readonly<{ item: SummaryStripItem }>) {
+interface SummaryCardProps {
+  item: SummaryStripItem;
+}
+
+function SummaryCard({ item }: Readonly<SummaryCardProps>) {
   const headingId = useId();
   return (
     <section

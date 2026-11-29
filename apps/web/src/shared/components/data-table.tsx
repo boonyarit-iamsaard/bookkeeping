@@ -350,7 +350,6 @@ export function DataTable<TData extends RowData>({
     sortDescFirst: true,
     defaultColumn: { enableSorting: false, enableHiding: false },
   });
-  const pageCount = Math.max(table.getPageCount(), 1);
   return (
     <div className="flex flex-col">
       <DataTableToolbar
@@ -377,18 +376,11 @@ export function DataTable<TData extends RowData>({
             />
           </Table>
           <DataTablePaginationBar
+            table={table}
             pagination={pagination}
-            pageCount={pageCount}
             rowCount={rowCount}
             rowCountLabel={rowCountLabel}
             pageSizes={pageSizes}
-            canPreviousPage={table.getCanPreviousPage()}
-            canNextPage={table.getCanNextPage()}
-            onPageSizeChange={(size) => table.setPageSize(size)}
-            onFirstPage={() => table.firstPage()}
-            onPreviousPage={() => table.previousPage()}
-            onNextPage={() => table.nextPage()}
-            onLastPage={() => table.lastPage()}
           />
         </>
       )}
