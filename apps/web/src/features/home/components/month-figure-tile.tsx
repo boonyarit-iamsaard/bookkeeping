@@ -1,11 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  ArrowDown,
-  ArrowDownLeft,
-  ArrowUp,
-  ArrowUpRight,
-  Equal,
-} from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Equal } from "lucide-react";
 import { useId } from "react";
 import type { components } from "@/core/api/openapi.gen";
 import { FLOW_HUE_CLASSES } from "@/features/home/components/summary-card";
@@ -35,15 +29,33 @@ const FLOW_ICONS: Partial<
   netExpenses: { icon: ArrowUpRight, flow: "expense" },
 };
 
-/** The sign carries the direction in text, so the arrow is never the only cue. */
-export const CHANGE_MARKS: Record<
-  FigureChange["direction"],
-  { icon: LucideIcon; sign: string }
-> = {
-  up: { icon: ArrowUp, sign: "+" },
-  down: { icon: ArrowDown, sign: "−" },
-  same: { icon: Equal, sign: "" },
-};
+const CHANGE_ARROWS = {
+  up: { glyph: "↑", label: "up" },
+  down: { glyph: "↓", label: "down" },
+} as const;
+
+interface ChangeMarkProps {
+  change: FigureChange;
+}
+
+/**
+ * The change's direction mark and unsigned size: an arrow named "up" or
+ * "down" for screen readers, or the equal mark when nothing moved.
+ */
+export function ChangeMark({ change }: Readonly<ChangeMarkProps>) {
+  if (change.direction === "same") {
+    return <Equal aria-hidden="true" strokeWidth={2.25} className="size-3.5" />;
+  }
+  const arrow = CHANGE_ARROWS[change.direction];
+  return (
+    <span className="whitespace-nowrap">
+      <span role="img" aria-label={arrow.label}>
+        {arrow.glyph}
+      </span>{" "}
+      <Money amount={change.amount} />
+    </span>
+  );
+}
 
 /**
  * One of this month's figures as a desktop tile, with how it moved from last
@@ -58,7 +70,6 @@ export function MonthFigureTile({
   const headingId = useId();
   const flow = FLOW_ICONS[figure];
   const change = previous && figureChange(report[figure], previous[figure]);
-  const mark = change && CHANGE_MARKS[change.direction];
   const lastMonth = previous && formatReportMonthShort(previous.month);
   return (
     <section
@@ -89,18 +100,16 @@ export function MonthFigureTile({
       <p className="mt-auto pt-4 text-lg leading-tight font-bold tracking-[-0.02em] wrap-break-word @[12rem]:text-2xl">
         <Money amount={report[figure]} className="font-bold" />
       </p>
-      {change && mark && (
+      {change && (
         <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-sm">
-          <mark.icon
-            aria-hidden="true"
-            strokeWidth={2.25}
-            className="size-3.5 shrink-0"
-          />
           {change.direction === "same" ? (
-            <span>Same as {lastMonth}</span>
+            <>
+              <ChangeMark change={change} />
+              <span>Same as {lastMonth}</span>
+            </>
           ) : (
             <span>
-              <Money amount={change.amount} sign={mark.sign} /> from {lastMonth}
+              <ChangeMark change={change} /> from {lastMonth}
             </span>
           )}
         </p>

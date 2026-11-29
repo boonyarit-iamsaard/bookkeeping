@@ -2,7 +2,7 @@ import type { CalendarDate } from "@bookkeeping/domain/dates";
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { CHANGE_MARKS } from "@/features/home/components/month-figure-tile";
+import { ChangeMark } from "@/features/home/components/month-figure-tile";
 import { figureChange } from "@/features/home/figure-change";
 import type { CategoryComparisonRow } from "@/features/home/home-category-comparison";
 import { compareCategorySpending } from "@/features/home/home-category-comparison";
@@ -100,15 +100,10 @@ interface ChangeCellProps {
 
 function ChangeCell({ row }: Readonly<ChangeCellProps>) {
   const change = figureChange(row.current, row.previous);
-  const mark = CHANGE_MARKS[change.direction];
   return (
     <span className="text-muted-foreground inline-flex items-center gap-1.5">
-      <mark.icon aria-hidden="true" strokeWidth={2.25} className="size-3.5" />
-      {change.direction === "same" ? (
-        "Same"
-      ) : (
-        <Money amount={change.amount} sign={mark.sign} />
-      )}
+      <ChangeMark change={change} />
+      {change.direction === "same" && "Same"}
     </span>
   );
 }

@@ -63,13 +63,16 @@ test("the tiles compare this month with last, and the cash flow spans six or twe
   const tile = (name: string) =>
     page.getByRole("region", { name, exact: true });
   await expect(tile("Income")).toContainText("฿0.00");
-  await expect(tile("Income")).toContainText(`−฿300.00 from ${lastMonth.name}`);
+  await expect(tile("Income")).toContainText(
+    `↓ ฿300.00 from ${lastMonth.name}`,
+  );
   await expect(tile("Net expenses")).toContainText("฿80.00");
   await expect(tile("Net expenses")).toContainText(
-    `+฿80.00 from ${lastMonth.name}`,
+    `↑ ฿80.00 from ${lastMonth.name}`,
   );
   await expect(tile("Net")).toContainText("−฿80.00");
-  await expect(tile("Net")).toContainText(`−฿380.00 from ${lastMonth.name}`);
+  await expect(tile("Net")).toContainText(`↓ ฿380.00 from ${lastMonth.name}`);
+  await expect(tile("Income").getByRole("img", { name: "down" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Today" })).toHaveCount(0);
 
   const cashFlow = page.getByRole("region", { name: "Cash flow" });
@@ -188,7 +191,7 @@ test("the desktop grid compares category spending by month, then sets the wallet
   ]);
   await expect(
     comparison.getByRole("row", { name: /Uncategorized/ }).getByRole("cell"),
-  ).toHaveText(["Uncategorized", "฿80.00", "฿30.00", "+฿50.00"]);
+  ).toHaveText(["Uncategorized", "฿80.00", "฿30.00", "↑ ฿50.00"]);
   const categoriesBox = await boxOf(categories);
   expect(categoriesBox.y).toBeGreaterThan(cashFlowBox.y + cashFlowBox.height);
   expect(categoriesBox.width).toBeCloseTo(cashFlowBox.width, 0);
