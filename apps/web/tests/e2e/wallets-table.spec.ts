@@ -1,7 +1,57 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { z } from "zod";
+import { chooseOption } from "./helpers/choose-option";
 import { createWalletThroughForm } from "./helpers/create-wallet";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
+
+const idSchema = z.object({ id: z.string() });
+
+interface SeedWalletOptions {
+  name: string;
+  type: "cash" | "bank_account" | "e_wallet";
+  openingAmount: string;
+  openingDate: string;
+  savings?: boolean;
+  archived?: boolean;
+}
+
+async function seedWallets(
+  page: Page,
+  wallets: readonly SeedWalletOptions[],
+): Promise<void> {
+  const apiOrigin = process.env.VITE_API_ORIGIN;
+  if (!apiOrigin) {
+    throw new Error("The browser test has no API origin");
+  }
+  const headers = { origin: new URL(page.url()).origin };
+  for (const wallet of wallets) {
+    const response = await page.request.post(`${apiOrigin}/v1/wallets`, {
+      headers: { ...headers, "idempotency-key": randomUUID() },
+      data: {
+        name: wallet.name,
+        type: wallet.type,
+        openingAmount: { value: wallet.openingAmount, currency: "THB" },
+        openingDate: wallet.openingDate,
+        savings: wallet.savings ?? false,
+      },
+    });
+    expect(response.ok()).toBe(true);
+    const { id } = idSchema.parse(await response.json());
+    if (wallet.archived) {
+      const archiveResponse = await page.request.patch(
+        `${apiOrigin}/v1/wallets/${id}`,
+        {
+          headers,
+          data: { archived: true },
+        },
+      );
+      expect(archiveResponse.ok()).toBe(true);
+    }
+  }
+}
 
 test.afterEach(async ({ page }) => {
   expect(
@@ -9,7 +59,7 @@ test.afterEach(async ({ page }) => {
   ).toEqual([]);
 });
 
-test("Wallets lists every wallet in a table, archived ones captioned", {
+test("Wallets lists every wallet in a table with header chrome, footer bar, and row navigation", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "Phone keeps its card list");
@@ -22,7 +72,7 @@ test("Wallets lists every wallet in a table, archived ones captioned", {
   await createWalletThroughForm(page, {
     name: "Old card",
     openingAmount: "50",
-    openingDate: "2026-09-01",
+    openingDate: "2026-09-02",
   });
   await page.getByRole("link", { name: "Old card", exact: true }).click();
   await page.getByRole("link", { name: "Manage" }).click();
@@ -37,25 +87,37 @@ test("Wallets lists every wallet in a table, archived ones captioned", {
   await expect(
     page.getByRole("heading", { name: "Wallets", level: 1 }),
   ).toBeVisible();
-  const table = page.getByRole("table");
+  // Desktop Wallets hides top-bar New transaction and promotes New wallet in TitleBar.
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "New transaction" }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator("main").getByRole("link", { name: "New wallet" }),
+  ).toBeVisible();
+
+  const table = page.getByRole("table", { name: "Wallets" });
   await expect(table.getByRole("columnheader")).toHaveText([
     "Wallet",
     "Type",
     "Held as",
+    "Opened",
     "Balance",
     "Actions",
   ]);
   const cash = table.getByRole("row", { name: /^Cash/ });
   await expect(cash).toContainText("Spendable");
+  await expect(cash).toContainText("1 Sep 2026");
   await expect(cash).toContainText("฿1,000.00");
   await expect(cash).not.toContainText("Archived");
   const oldCard = table.getByRole("row", { name: /Old card/ });
   await expect(oldCard).toContainText("Archived");
+  await expect(oldCard).toContainText("2 Sep 2026");
   await expect(oldCard).toContainText("฿50.00");
-  await expect(table.getByRole("row", { name: /Total balance/ })).toContainText(
-    "฿1,050.00",
-  );
-  // The total is the table's footer; no hero repeats it.
+
+  // Footer bar sits outside the table with count and Total balance.
+  await expect(page.getByText("2 wallets")).toBeVisible();
+  await expect(page.getByText("Total balance")).toBeVisible();
+  await expect(page.getByText("฿1,050.00")).toBeVisible();
   await expect(page.getByRole("region", { name: "Total balance" })).toHaveCount(
     0,
   );
@@ -91,6 +153,14 @@ test("Wallets loads without sample money, then offers only wallet creation when 
   ).toBeVisible();
   await expect(page.getByText(/฿/)).toHaveCount(0);
   await expect(page.getByRole("table")).toHaveCount(0);
+  if (isDesktop(page)) {
+    await expect(
+      page.locator("main").getByRole("link", { name: "New wallet" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "New transaction" }),
+    ).toHaveCount(0);
+  }
   await page.getByRole("link", { name: "Create your first wallet" }).click();
   if (isDesktop(page)) {
     await expect(
@@ -105,38 +175,241 @@ test("Wallets loads without sample money, then offers only wallet creation when 
   }
 });
 
-test("Wallets sorts by its columns and each row's menu opens or manages the wallet", {
+test("Wallets filters via toolbar, persists URL params, splits Savings balances, and handles empty/invalid states", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "Phone keeps its card list");
   await signUpFreshUser(page);
-  await createWalletThroughForm(page, {
-    name: "Cash",
-    openingAmount: "100000000000000.01",
-    openingDate: "2026-09-01",
-  });
-  await createWalletThroughForm(page, {
-    name: "Old card",
-    openingAmount: "100000000000000.02",
-    openingDate: "2026-09-01",
-  });
+  await seedWallets(page, [
+    {
+      name: "Cash pouch",
+      type: "cash",
+      openingAmount: "100.00",
+      openingDate: "2026-09-01",
+    },
+    {
+      name: "Emergency fund",
+      type: "bank_account",
+      openingAmount: "500.00",
+      openingDate: "2026-09-02",
+      savings: true,
+    },
+    {
+      name: "Old wallet",
+      type: "e_wallet",
+      openingAmount: "250.00",
+      openingDate: "2026-09-03",
+      archived: true,
+    },
+  ]);
+
   await page.goto("/wallets");
   const table = page.getByRole("table", { name: "Wallets" });
+  const rows = table.locator("[data-wallet-row]");
+  await expect(rows).toHaveCount(3);
+
+  // Unfiltered footer bar includes Spendable, Set aside, and Total balance when Savings wallets exist.
+  const summaryPair = (label: string) =>
+    page.getByRole("term").filter({ hasText: label }).locator("..");
+  await expect(page.getByText("3 wallets")).toBeVisible();
+  await expect(summaryPair("Spendable")).toContainText("฿350.00");
+  await expect(summaryPair("Set aside")).toContainText("฿500.00");
+  await expect(summaryPair("Total balance")).toContainText("฿850.00");
+
+  // Filter via popover: Status, Type, Held as.
+  const filtersButton = page.getByRole("button", { name: /^Filters/ });
+  await expect(filtersButton).toHaveText("Filters");
+  await filtersButton.click();
+  const popover = page.getByRole("search", { name: "Filter wallets" });
+  await chooseOption(popover.getByLabel("Status"), "Active");
+  await expect(filtersButton).toHaveText("Filters · 1");
+  await expect(page).toHaveURL(/status=active/);
+
+  await chooseOption(popover.getByLabel("Type"), "Bank account");
+  await expect(filtersButton).toHaveText("Filters · 2");
+  await chooseOption(popover.getByLabel("Held as"), "Set aside");
+  await expect(filtersButton).toHaveText("Filters · 3");
+  await page.keyboard.press("Escape");
+
+  // Active chips and Clear all appear in toolbarStart.
+  const chips = page.getByRole("list", { name: "Active filters" });
+  await expect(chips.getByRole("listitem")).toHaveCount(3);
+  await expect(chips).toContainText("StatusActive");
+  await expect(chips).toContainText("TypeBank account");
+  await expect(chips).toContainText("Held asSet aside");
+  await expect(page.getByRole("button", { name: "Clear all" })).toBeVisible();
+
+  // Filtered footer switches to N of M wallets and Matching balance (never Total balance).
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Emergency fund");
+  await expect(page.getByText("1 of 3 wallets")).toBeVisible();
+  await expect(summaryPair("Matching balance")).toContainText("฿500.00");
+  await expect(
+    page.getByRole("term").filter({ hasText: "Total balance" }),
+  ).toHaveCount(0);
+
+  // Opening a wallet and navigating back preserves URL filters.
+  await rows.first().getByRole("link", { name: "Emergency fund" }).click();
+  await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/status=active/);
+  await expect(page).toHaveURL(/type=bank_account/);
+  await expect(page).toHaveURL(/heldAs=set_aside/);
+  await expect(rows).toHaveCount(1);
+
+  // Removing a single chip keeps the other filters; Clear all resets everything.
+  await page
+    .getByRole("button", { name: "Remove type filter: Bank account" })
+    .click();
+  await expect(chips.getByRole("listitem")).toHaveCount(2);
+  await expect(filtersButton).toHaveText("Filters · 2");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(filtersButton).toHaveText("Filters");
+  await expect(page.getByText("Total balance")).toBeVisible();
+
+  // Zero-match filters keep the table card and toolbar visible with in-card Clear filters.
+  await filtersButton.click();
+  await chooseOption(popover.getByLabel("Status"), "Archived");
+  await chooseOption(popover.getByLabel("Type"), "Cash");
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("heading", { name: "No matching wallets" }),
+  ).toBeVisible();
+  await expect(filtersButton).toBeVisible();
+  await page.getByRole("link", { name: "Clear filters" }).click();
+  await expect(rows).toHaveCount(3);
+
+  // Invalid URL filter keeps card/toolbar visible with error notice and invalid chip.
+  await page.goto("/wallets?status=bogus");
+  await expect(page.getByText("Choose a valid status.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Remove status filter: bogus" }),
+  ).toHaveAccessibleDescription("Not a value Wallets accepts");
+  await page.getByRole("link", { name: "Clear filters" }).click();
+  await expect(rows).toHaveCount(3);
+});
+
+test("Wallets toggles and persists columns, sorts all 6 columns, and opens Manage from row menu", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its card list");
+  await signUpFreshUser(page);
+  await seedWallets(page, [
+    {
+      name: "Cash",
+      type: "cash",
+      openingAmount: "300.00",
+      openingDate: "2026-09-03",
+    },
+    {
+      name: "Bank stash",
+      type: "bank_account",
+      openingAmount: "100.00",
+      openingDate: "2026-09-01",
+      savings: true,
+    },
+    {
+      name: "App pay",
+      type: "e_wallet",
+      openingAmount: "200.00",
+      openingDate: "2026-09-02",
+    },
+  ]);
+
+  await page.goto("/wallets");
+  const table = page.getByRole("table", { name: "Wallets" });
+  const headers = table.locator("thead").getByRole("columnheader");
   const wallets = table.locator("[data-wallet-row]");
   await expect(
     table.getByRole("button", { name: /rows per page/i }),
   ).toHaveCount(0);
 
-  await table.getByRole("button", { name: "Balance" }).click();
-  await expect(wallets).toHaveText([/^Old card/, /^Cash/]);
-  await table.getByRole("button", { name: "Balance" }).click();
-  await expect(wallets).toHaveText([/^Cash/, /^Old card/]);
-  await table.getByRole("button", { name: "Wallet", exact: true }).click();
-  await expect(wallets).toHaveText([/^Cash/, /^Old card/]);
-  // The total stays beneath the rows, whatever the sort.
-  await expect(table.getByRole("row").last()).toContainText("Total balance");
+  // Columns menu: Opening balance hidden by default, Wallet & Balance fixed.
+  await page.getByRole("button", { name: "Columns" }).click();
+  const menu = page.getByRole("menu");
+  await expect(
+    menu.getByRole("menuitemcheckbox", { name: "Wallet" }),
+  ).toBeDisabled();
+  await expect(
+    menu.getByRole("menuitemcheckbox", { name: "Balance", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    menu.getByRole("menuitemcheckbox", { name: "Opening balance" }),
+  ).toHaveAttribute("aria-checked", "false");
+  await menu.getByRole("menuitemcheckbox", { name: "Opening balance" }).click();
+  await menu.getByRole("menuitemcheckbox", { name: "Type" }).click();
+  await page.keyboard.press("Escape");
 
-  await table.getByRole("button", { name: "Actions for Old card" }).click();
+  const customizedHeaders = [
+    "Wallet",
+    "Held as",
+    "Opened",
+    "Opening balance",
+    "Balance",
+    "Actions",
+  ];
+  await expect(headers).toHaveText(customizedHeaders);
+  await page.reload();
+  await expect(headers).toHaveText(customizedHeaders);
+
+  // Restore Type so all 6 columns can be sorted.
+  await page.getByRole("button", { name: "Columns" }).click();
+  await menu.getByRole("menuitemcheckbox", { name: "Type" }).click();
+  await page.keyboard.press("Escape");
+  await expect(headers).toHaveText([
+    "Wallet",
+    "Type",
+    "Held as",
+    "Opened",
+    "Opening balance",
+    "Balance",
+    "Actions",
+  ]);
+
+  await table.getByRole("button", { name: "Wallet", exact: true }).click();
+  await expect(wallets).toHaveText([/^App pay/, /^Bank stash/, /^Cash/]);
+
+  await table.getByRole("button", { name: "Type", exact: true }).click();
+  await expect(wallets).toHaveText([/^Bank stash/, /^Cash/, /^App pay/]);
+
+  await table.getByRole("button", { name: "Held as", exact: true }).click();
+  await expect(wallets.first()).toContainText("Bank stash");
+  await table.getByRole("button", { name: "Held as", exact: true }).click();
+  await expect(wallets.last()).toContainText("Bank stash");
+
+  await table.getByRole("button", { name: "Opened", exact: true }).click();
+  await expect(wallets).toHaveText([/^Cash/, /^App pay/, /^Bank stash/]);
+
+  // Single-line metadata cells: Bank account (two words) stays the same row height as Cash (one word).
+  const [cashRowBox, bankRowBox] = await Promise.all([
+    wallets.filter({ hasText: /^Cash/ }).boundingBox(),
+    wallets.filter({ hasText: /^Bank stash/ }).boundingBox(),
+  ]);
+  expect(
+    Math.abs((cashRowBox?.height ?? 0) - (bankRowBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1);
+
+  await table
+    .getByRole("button", { name: "Opening balance", exact: true })
+    .click();
+  await expect(wallets).toHaveText([/^Cash/, /^App pay/, /^Bank stash/]);
+
+  await table.getByRole("button", { name: "Balance", exact: true }).click();
+  await expect(wallets).toHaveText([/^Cash/, /^App pay/, /^Bank stash/]);
+  await table.getByRole("button", { name: "Balance", exact: true }).click();
+  await expect(wallets).toHaveText([/^Bank stash/, /^App pay/, /^Cash/]);
+
+  // Row actions menu: Open navigates to the wallet detail screen, Manage to its management screen.
+  await table.getByRole("button", { name: "Actions for Cash" }).click();
+  await page.getByRole("menuitem", { name: "Open" }).click();
+  await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+$/);
+  await expect(
+    page.getByRole("heading", { name: "Cash", level: 1 }),
+  ).toBeVisible();
+  await page.goBack();
+
+  await table.getByRole("button", { name: "Actions for Bank stash" }).click();
   await page.getByRole("menuitem", { name: "Manage" }).click();
   await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+\/manage$/);
 

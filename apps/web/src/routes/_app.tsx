@@ -24,6 +24,10 @@ function AppLayout() {
     from: "/_app/transactions/",
     shouldThrow: false,
   });
+  const wallets = useMatch({
+    from: "/_app/wallets/",
+    shouldThrow: false,
+  });
   const captureSearch = captureSearchForLocation({
     pathname: location.pathname,
     searchStr: location.searchStr,
@@ -38,10 +42,11 @@ function AppLayout() {
             captureSearch={captureSearch}
             // On a form page ＋ navigates, so two forms never share field ids.
             onNewTransaction={isFormScreen ? undefined : openRecord}
-            // Transactions carries New transaction on its own title row; its
-            // load error has none, so the top bar keeps it there.
+            // Transactions and Wallets carry their own Iris action in the title row;
+            // a load error has none, so the top bar keeps New transaction there.
             hideNewTransaction={
-              transactions !== undefined && transactions.status !== "error"
+              (transactions !== undefined && transactions.status !== "error") ||
+              (wallets !== undefined && wallets.status !== "error")
             }
           >
             <Outlet />

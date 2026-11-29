@@ -6,14 +6,18 @@ import { openInPlace } from "@/shared/helpers/plain-click";
 interface NewWalletLinkProps {
   /** Opens New wallet over this screen instead of navigating. */
   onOpen?: () => void;
+  variant?: "default" | "outline";
 }
 
-export function NewWalletLink({ onOpen }: Readonly<NewWalletLinkProps>) {
+export function NewWalletLink({
+  onOpen,
+  variant = "outline",
+}: Readonly<NewWalletLinkProps>) {
   return (
     <Link
       to="/wallets/new"
       onClick={openInPlace(onOpen)}
-      className={buttonVariants({ variant: "outline", size: "lg" })}
+      className={buttonVariants({ variant, size: "lg" })}
     >
       <Plus data-icon="inline-start" />
       New wallet

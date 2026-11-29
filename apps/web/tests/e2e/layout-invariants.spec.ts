@@ -109,7 +109,7 @@ test("desktop history fits 10 rows above the footer within 800px and centers tit
   );
   expect(lastPageBox.y + lastPageBox.height).toBeLessThanOrEqual(800);
 
-  // #407: New transaction sits on the title row (centred with h1), not the top bar.
+  // #407 & #429: Transactions and Wallets carry their own Iris action on the title row, not the top bar.
   const main = page.locator("main:not([aria-busy])");
   const header = page.locator("header");
   await expect(
@@ -120,24 +120,22 @@ test("desktop history fits 10 rows above the footer within 800px and centers tit
     main.getByRole("link", { name: "New transaction" }),
   );
 
+  await page.goto("/wallets");
+  await expect(
+    header.getByRole("link", { name: "New transaction" }),
+  ).toHaveCount(0);
+  await expectVerticallyCentered(
+    main.getByRole("heading", { level: 1, name: "Wallets" }),
+    main.getByRole("link", { name: "New wallet" }),
+  );
+
   // Other desktop screens keep New transaction in the top bar and center their title-row actions.
-  for (const { route, heading, actionName } of [
-    { route: "/wallets", heading: "Wallets", actionName: "New wallet" },
-    {
-      route: "/categories",
-      heading: "Categories",
-      actionName: "New category",
-    },
-  ]) {
-    await page.goto(route);
-    await expect(
-      header.getByRole("link", { name: "New transaction" }),
-    ).toBeVisible();
-    await expectVerticallyCentered(
-      main.getByRole("heading", { level: 1, name: heading }),
-      main
-        .getByRole("link", { name: actionName })
-        .or(main.getByRole("button", { name: actionName })),
-    );
-  }
+  await page.goto("/categories");
+  await expect(
+    header.getByRole("link", { name: "New transaction" }),
+  ).toBeVisible();
+  await expectVerticallyCentered(
+    main.getByRole("heading", { level: 1, name: "Categories" }),
+    main.getByRole("button", { name: "New category" }),
+  );
 });

@@ -8,6 +8,14 @@ import {
   DataTableHeaderRows,
   dataTableFeatures,
 } from "@/shared/components/data-table";
+import {
+  columnDefaultsOf,
+  DataTableEmptySlot,
+  DataTableToolbar,
+  menuColumnsOf,
+  STICKY_TABLE_HEADER_CLASS,
+} from "@/shared/components/data-table-chrome";
+import { useStoredColumnVisibility } from "@/shared/components/data-table-columns";
 import { Table, TableFooter, TableHeader } from "@/shared/components/ui/table";
 
 interface ClientDataTableProps<TData extends RowData> {
@@ -23,14 +31,26 @@ interface ClientDataTableProps<TData extends RowData> {
   rowProps?: (row: TData) => RowProps;
   /** A last cell per row, such as its action menu; it sits above the row's stretched link. */
   renderRowActions?: (row: TData) => React.ReactNode;
-  /** Rows beneath the body, such as a total. */
+  /** Rows beneath the body inside `<TableFooter>`, such as a total row. */
   footer?: React.ReactNode;
+  /** Where this browser keeps the table's column choice; shows the Columns menu when set. */
+  columnsStorageKey?: string;
+  /** Content at the toolbar's start, such as the active filters' chips. */
+  toolbarStart?: React.ReactNode;
+  /** Controls at the toolbar's end, before Columns, such as a Filters popover. */
+  toolbarEnd?: React.ReactNode;
+  /** With no rows, shown under the toolbar in place of the header, rows and footer. */
+  empty?: React.ReactNode;
+  /** Sticks the table header under the 64px top bar; requires an `overflow-clip` card wrapper. */
+  stickyHeader?: boolean;
+  /** A `DataTable`-style footer bar rendered below the table instead of inside `<TableFooter>`. */
+  footerBar?: React.ReactNode;
 }
 
 /**
  * A desktop table for a small list: every row on one page, sorted in the
  * browser by whichever header was chosen last, in the list's own order until
- * then. Shares its headers and rows with `DataTable`.
+ * then. Shares its headers, rows, and optional chrome with `DataTable`.
  */
 export function ClientDataTable<TData extends RowData>({
   label,
@@ -41,24 +61,43 @@ export function ClientDataTable<TData extends RowData>({
   rowProps,
   renderRowActions,
   footer,
+  columnsStorageKey,
+  toolbarStart,
+  toolbarEnd,
+  empty,
+  stickyHeader = false,
+  footerBar,
 }: Readonly<ClientDataTableProps<TData>>) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnVisibility, setColumnVisibility] = useStoredColumnVisibility(
+    columnsStorageKey,
+    columnDefaultsOf(columns),
+  );
   const table = useTable({
     features: dataTableFeatures,
     columns: [...columns],
     data: [...rows],
     getRowId: rowId,
     getSubRows: subRows ? (row) => [...subRows(row)] : undefined,
-    state: { sorting },
+    state: { sorting, columnVisibility },
     onSortingChange: (updater) =>
       setSorting(functionalUpdate(updater, sorting)),
+    onColumnVisibilityChange: (updater) =>
+      setColumnVisibility(functionalUpdate(updater, columnVisibility)),
     enableMultiSort: false,
     enableSortingRemoval: false,
     defaultColumn: { enableSorting: false, enableHiding: false },
   });
-  return (
-    <Table aria-label={label}>
-      <TableHeader>
+
+  const hasToolbar = Boolean(toolbarStart || toolbarEnd || columnsStorageKey);
+  const tableElement = (
+    <Table
+      aria-label={label}
+      containerClassName={stickyHeader ? "overflow-x-visible" : undefined}
+    >
+      <TableHeader
+        className={stickyHeader ? STICKY_TABLE_HEADER_CLASS : undefined}
+      >
         <DataTableHeaderRows
           table={table}
           hasRowActions={Boolean(renderRowActions)}
@@ -71,5 +110,29 @@ export function ClientDataTable<TData extends RowData>({
       />
       {footer && <TableFooter>{footer}</TableFooter>}
     </Table>
+  );
+
+  if (!hasToolbar && !empty && !footerBar) {
+    return tableElement;
+  }
+
+  return (
+    <div className="flex flex-col">
+      {hasToolbar && (
+        <DataTableToolbar
+          toolbarStart={toolbarStart}
+          toolbarEnd={toolbarEnd}
+          columns={columnsStorageKey ? menuColumnsOf(table) : undefined}
+        />
+      )}
+      {rows.length === 0 && empty ? (
+        <DataTableEmptySlot>{empty}</DataTableEmptySlot>
+      ) : (
+        <>
+          {tableElement}
+          {footerBar}
+        </>
+      )}
+    </div>
   );
 }
