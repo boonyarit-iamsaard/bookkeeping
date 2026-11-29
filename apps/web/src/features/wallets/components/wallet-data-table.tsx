@@ -20,12 +20,13 @@ import { tableRowLinkClass } from "@/shared/components/ui/table";
 import { cn } from "@/shared/helpers/cn";
 
 type WalletSummary = components["schemas"]["Wallet"];
-type TotalBalanceSplit = components["schemas"]["TotalBalanceSplit"];
+
+const WALLET_PAGE_SIZES = [10, 25, 50] as const;
+const DEFAULT_WALLET_PAGE_SIZE = 10;
 
 interface WalletDataTableProps {
   wallets: readonly WalletSummary[];
   totalWalletCount: number;
-  balance: Readonly<TotalBalanceSplit>;
   filtered: boolean;
   toolbarStart?: React.ReactNode;
   toolbarEnd?: React.ReactNode;
@@ -121,88 +122,34 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
   }),
 ];
 
-function BalanceFigure({
-  label,
+function MatchingBalanceSummary({
   amount,
-  emphasized = false,
-}: Readonly<{
-  label: string;
-  amount: components["schemas"]["Money"];
-  emphasized?: boolean;
-}>) {
+}: Readonly<{ amount: components["schemas"]["Money"] }>) {
   return (
-    <div className="flex items-baseline gap-2">
-      <dt className="text-muted-foreground">{label}</dt>
+    <dl className="flex items-baseline gap-2 text-sm">
+      <dt className="text-muted-foreground">Matching balance</dt>
       <dd className="shrink-0">
-        <Money
-          amount={amount}
-          className={emphasized ? "font-semibold" : "font-medium"}
-        />
+        <Money amount={amount} className="font-semibold" />
       </dd>
-    </div>
+    </dl>
   );
 }
 
-function WalletTableFooterBar({
-  wallets,
-  totalWalletCount,
-  balance,
-  filtered,
-}: Readonly<
-  Pick<
-    WalletDataTableProps,
-    "wallets" | "totalWalletCount" | "balance" | "filtered"
-  >
->) {
-  const matchingBalance = filtered ? matchingWalletsBalance(wallets) : null;
-  const countLabel = filtered
-    ? `${wallets.length} of ${walletCountLabel(totalWalletCount)}`
-    : walletCountLabel(balance.walletCount);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t py-3 text-sm">
-      <p className="text-muted-foreground tabular-nums">{countLabel}</p>
-      <dl className="ml-auto flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        {filtered ? (
-          matchingBalance && (
-            <BalanceFigure
-              label="Matching balance"
-              amount={matchingBalance}
-              emphasized
-            />
-          )
-        ) : (
-          <>
-            {balance.savingsWalletCount > 0 && balance.spendable !== null && (
-              <BalanceFigure label="Spendable" amount={balance.spendable} />
-            )}
-            {balance.savingsWalletCount > 0 && balance.setAside !== null && (
-              <BalanceFigure label="Set aside" amount={balance.setAside} />
-            )}
-            {balance.total !== null && (
-              <BalanceFigure
-                label="Total balance"
-                amount={balance.total}
-                emphasized
-              />
-            )}
-          </>
-        )}
-      </dl>
-    </div>
-  );
-}
-
-/** Sortable Wallets table with filter/column toolbar, sticky header, and footer bar. */
+/** Sortable, client-paginated Wallets table with filter/column toolbar, sticky header, and footer. */
 export function WalletDataTable({
   wallets,
   totalWalletCount,
-  balance,
   filtered,
   toolbarStart,
   toolbarEnd,
   empty,
 }: Readonly<WalletDataTableProps>) {
+  const matchingBalance = filtered ? matchingWalletsBalance(wallets) : null;
+  const rowCountLabel =
+    filtered && wallets.length <= DEFAULT_WALLET_PAGE_SIZE
+      ? `${wallets.length} of ${walletCountLabel(totalWalletCount)}`
+      : walletCountLabel(wallets.length);
+
   return (
     <ClientDataTable
       label="Wallets"
@@ -211,6 +158,14 @@ export function WalletDataTable({
       rowId={(wallet) => wallet.id}
       columnsStorageKey="bookkeeping.wallets-columns"
       stickyHeader
+      pageSizes={WALLET_PAGE_SIZES}
+      defaultPageSize={DEFAULT_WALLET_PAGE_SIZE}
+      rowCountLabel={rowCountLabel}
+      footerSummary={
+        matchingBalance ? (
+          <MatchingBalanceSummary amount={matchingBalance} />
+        ) : undefined
+      }
       toolbarStart={toolbarStart}
       toolbarEnd={toolbarEnd}
       empty={empty}
@@ -236,14 +191,6 @@ export function WalletDataTable({
         </RowActionsMenu>
       )}
       rowProps={() => ({ "data-wallet-row": true })}
-      footerBar={
-        <WalletTableFooterBar
-          wallets={wallets}
-          totalWalletCount={totalWalletCount}
-          balance={balance}
-          filtered={filtered}
-        />
-      }
     />
   );
 }

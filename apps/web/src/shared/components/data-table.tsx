@@ -12,6 +12,7 @@ import type {
 import {
   columnVisibilityFeature,
   createColumnHelper,
+  createPaginatedRowModel,
   createSortedRowModel,
   FlexRender,
   functionalUpdate,
@@ -20,33 +21,18 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsUpDown,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import type * as React from "react";
-import { useId } from "react";
 import {
   columnDefaultsOf,
   DataTableEmptySlot,
+  DataTablePaginationBar,
   DataTableToolbar,
   menuColumnsOf,
   STICKY_TABLE_HEADER_CLASS,
 } from "@/shared/components/data-table-chrome";
 import { useStoredColumnVisibility } from "@/shared/components/data-table-columns";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+import { buttonVariants } from "@/shared/components/ui/button";
 import {
   Table,
   TableBody,
@@ -56,7 +42,6 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { cn } from "@/shared/helpers/cn";
-import { pageRangeLabel } from "@/shared/helpers/page-range";
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<
@@ -80,12 +65,13 @@ declare module "@tanstack/react-table" {
 /** A column a narrow dashboard card drops, so no figure beside it clips. */
 export const SECONDARY_COLUMN = "@max-sm:hidden";
 
-// The sorted row model serves `ClientDataTable`; `manualSorting` leaves it idle here.
+// The sorted and paginated row models serve `ClientDataTable`; `manualSorting` / `manualPagination` leave them idle here.
 const features = tableFeatures({
   rowSortingFeature,
   rowPaginationFeature,
   columnVisibilityFeature,
   sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
 });
 
 export type DataTableFeatures = typeof features;
@@ -365,7 +351,6 @@ export function DataTable<TData extends RowData>({
     defaultColumn: { enableSorting: false, enableHiding: false },
   });
   const pageCount = Math.max(table.getPageCount(), 1);
-  const pageSizeLabelId = useId();
   return (
     <div className="flex flex-col">
       <DataTableToolbar
@@ -391,89 +376,20 @@ export function DataTable<TData extends RowData>({
               renderRowActions={renderRowActions}
             />
           </Table>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-3">
-            <p className="text-muted-foreground text-sm tabular-nums">
-              {pageRangeLabel(pagination, { rowCount, rowCountLabel })}
-            </p>
-            <div className="ml-auto flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span
-                  id={pageSizeLabelId}
-                  className="text-muted-foreground text-sm"
-                >
-                  Rows per page
-                </span>
-                <Select
-                  value={String(pagination.pageSize)}
-                  onValueChange={(size) =>
-                    size && table.setPageSize(Number(size))
-                  }
-                >
-                  <SelectTrigger
-                    aria-labelledby={pageSizeLabelId}
-                    className="w-20"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {pageSizes.map((size) => (
-                      <SelectItem
-                        key={size}
-                        value={String(size)}
-                        label={String(size)}
-                      >
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <p
-                className="text-sm font-medium tabular-nums"
-                aria-live="polite"
-              >
-                Page {pagination.pageIndex + 1} of {pageCount}
-              </p>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="First page"
-                  disabled={!table.getCanPreviousPage()}
-                  onClick={() => table.firstPage()}
-                >
-                  <ChevronFirst aria-hidden="true" strokeWidth={1.75} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Previous page"
-                  disabled={!table.getCanPreviousPage()}
-                  onClick={() => table.previousPage()}
-                >
-                  <ChevronLeft aria-hidden="true" strokeWidth={1.75} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Next page"
-                  disabled={!table.getCanNextPage()}
-                  onClick={() => table.nextPage()}
-                >
-                  <ChevronRight aria-hidden="true" strokeWidth={1.75} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Last page"
-                  disabled={!table.getCanNextPage()}
-                  onClick={() => table.lastPage()}
-                >
-                  <ChevronLast aria-hidden="true" strokeWidth={1.75} />
-                </Button>
-              </div>
-            </div>
-          </div>
+          <DataTablePaginationBar
+            pagination={pagination}
+            pageCount={pageCount}
+            rowCount={rowCount}
+            rowCountLabel={rowCountLabel}
+            pageSizes={pageSizes}
+            canPreviousPage={table.getCanPreviousPage()}
+            canNextPage={table.getCanNextPage()}
+            onPageSizeChange={(size) => table.setPageSize(size)}
+            onFirstPage={() => table.firstPage()}
+            onPreviousPage={() => table.previousPage()}
+            onNextPage={() => table.nextPage()}
+            onLastPage={() => table.lastPage()}
+          />
         </>
       )}
     </div>

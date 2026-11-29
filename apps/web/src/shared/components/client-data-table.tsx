@@ -1,7 +1,11 @@
-import type { RowData, SortingState } from "@tanstack/react-table";
+import type {
+  PaginationState,
+  RowData,
+  SortingState,
+} from "@tanstack/react-table";
 import { functionalUpdate, useTable } from "@tanstack/react-table";
 import type * as React from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { DataTableColumn, RowProps } from "@/shared/components/data-table";
 import {
   DataTableBody,
@@ -11,6 +15,7 @@ import {
 import {
   columnDefaultsOf,
   DataTableEmptySlot,
+  DataTablePaginationBar,
   DataTableToolbar,
   menuColumnsOf,
   STICKY_TABLE_HEADER_CLASS,
@@ -45,12 +50,19 @@ interface ClientDataTableProps<TData extends RowData> {
   stickyHeader?: boolean;
   /** A `DataTable`-style footer bar rendered below the table instead of inside `<TableFooter>`. */
   footerBar?: React.ReactNode;
+  /** Enables client-side pagination with these selectable page sizes. */
+  pageSizes?: readonly number[];
+  /** Initial page size when `pageSizes` is set; defaults to `pageSizes[0]`. */
+  defaultPageSize?: number;
+  /** Count label for the pagination footer, such as `"15 wallets"`. */
+  rowCountLabel?: string;
+  /** Optional summary rendered beside the pagination count, such as Matching balance. */
+  footerSummary?: React.ReactNode;
 }
 
 /**
- * A desktop table for a small list: every row on one page, sorted in the
- * browser by whichever header was chosen last, in the list's own order until
- * then. Shares its headers, rows, and optional chrome with `DataTable`.
+ * A desktop table for a client-held list, sorted (and optionally paginated) in
+ * the browser. Shares its headers, rows, and optional chrome with `DataTable`.
  */
 export function ClientDataTable<TData extends RowData>({
   label,
@@ -67,21 +79,48 @@ export function ClientDataTable<TData extends RowData>({
   empty,
   stickyHeader = false,
   footerBar,
+  pageSizes,
+  defaultPageSize,
+  rowCountLabel,
+  footerSummary,
 }: Readonly<ClientDataTableProps<TData>>) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [pagination, setPagination] = useState<PaginationState>(() => ({
+    pageIndex: 0,
+    pageSize: defaultPageSize ?? pageSizes?.[0] ?? 10,
+  }));
+  const [prevRows, setPrevRows] = useState(rows);
+  if (prevRows !== rows) {
+    setPrevRows(rows);
+    if (pagination.pageIndex !== 0) {
+      setPagination((current) => ({ ...current, pageIndex: 0 }));
+    }
+  }
   const [columnVisibility, setColumnVisibility] = useStoredColumnVisibility(
     columnsStorageKey,
     columnDefaultsOf(columns),
   );
+  const data = useMemo(() => [...rows], [rows]);
+  const paginated = Boolean(pageSizes);
   const table = useTable({
     features: dataTableFeatures,
     columns: [...columns],
-    data: [...rows],
+    data,
     getRowId: rowId,
     getSubRows: subRows ? (row) => [...subRows(row)] : undefined,
-    state: { sorting, columnVisibility },
-    onSortingChange: (updater) =>
-      setSorting(functionalUpdate(updater, sorting)),
+    state: paginated
+      ? { sorting, columnVisibility, pagination }
+      : { sorting, columnVisibility },
+    manualPagination: !paginated,
+    onSortingChange: (updater) => {
+      setSorting(functionalUpdate(updater, sorting));
+      if (paginated && pagination.pageIndex !== 0) {
+        setPagination((current) => ({ ...current, pageIndex: 0 }));
+      }
+    },
+    onPaginationChange: paginated
+      ? (updater) => setPagination(functionalUpdate(updater, pagination))
+      : undefined,
     onColumnVisibilityChange: (updater) =>
       setColumnVisibility(functionalUpdate(updater, columnVisibility)),
     enableMultiSort: false,
@@ -90,6 +129,8 @@ export function ClientDataTable<TData extends RowData>({
   });
 
   const hasToolbar = Boolean(toolbarStart || toolbarEnd || columnsStorageKey);
+  const hasFooter = Boolean(footerBar || pageSizes);
+  const pageCount = Math.max(table.getPageCount(), 1);
   const tableElement = (
     <Table
       aria-label={label}
@@ -112,7 +153,7 @@ export function ClientDataTable<TData extends RowData>({
     </Table>
   );
 
-  if (!hasToolbar && !empty && !footerBar) {
+  if (!hasToolbar && !empty && !hasFooter) {
     return tableElement;
   }
 
@@ -130,7 +171,25 @@ export function ClientDataTable<TData extends RowData>({
       ) : (
         <>
           {tableElement}
-          {footerBar}
+          {pageSizes ? (
+            <DataTablePaginationBar
+              pagination={pagination}
+              pageCount={pageCount}
+              rowCount={rows.length}
+              rowCountLabel={rowCountLabel ?? String(rows.length)}
+              pageSizes={pageSizes}
+              canPreviousPage={table.getCanPreviousPage()}
+              canNextPage={table.getCanNextPage()}
+              onPageSizeChange={(size) => table.setPageSize(size)}
+              onFirstPage={() => table.firstPage()}
+              onPreviousPage={() => table.previousPage()}
+              onNextPage={() => table.nextPage()}
+              onLastPage={() => table.lastPage()}
+              summary={footerSummary}
+            />
+          ) : (
+            footerBar
+          )}
         </>
       )}
     </div>

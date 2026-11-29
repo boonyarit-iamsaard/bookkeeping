@@ -15,9 +15,14 @@ import {
   buildWalletsView,
   filterWallets,
 } from "@/features/wallets/wallet-filters";
+import { walletSummaryItems } from "@/features/wallets/wallet-summary";
 import { TableCard } from "@/shared/components/dashboard-card";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import { TableCardSkeleton } from "@/shared/components/skeleton";
+import {
+  SummaryStrip,
+  SummaryStripSkeleton,
+} from "@/shared/components/summary-strip";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 interface WalletsDesktopProps {
@@ -107,24 +112,26 @@ export function WalletsDesktop({
           <EmptyWallets onCreateWallet={openNewWallet} />
         </div>
       ) : (
-        <TableCard className="overflow-clip">
-          <WalletDataTable
-            wallets={filteredWallets}
-            totalWalletCount={collection.items.length}
-            balance={collection.balance}
-            filtered={view.hasFilters}
-            toolbarStart={
-              <WalletToolbarChips view={view} onChange={showFilters} />
-            }
-            toolbarEnd={
-              <WalletFilterPopover
-                values={view.values}
-                onChange={showFilters}
-              />
-            }
-            empty={emptyNotice}
-          />
-        </TableCard>
+        <>
+          <SummaryStrip items={walletSummaryItems(collection.balance)} />
+          <TableCard className="overflow-clip">
+            <WalletDataTable
+              wallets={filteredWallets}
+              totalWalletCount={collection.items.length}
+              filtered={view.hasFilters}
+              toolbarStart={
+                <WalletToolbarChips view={view} onChange={showFilters} />
+              }
+              toolbarEnd={
+                <WalletFilterPopover
+                  values={view.values}
+                  onChange={showFilters}
+                />
+              }
+              empty={emptyNotice}
+            />
+          </TableCard>
+        </>
       )}
     </Page>
   );
@@ -136,6 +143,7 @@ export function WalletsDesktopLoading() {
       <TitleBar title="Wallets" />
       <output className="sr-only">Loading your records…</output>
       <div aria-hidden="true" className="contents">
+        <SummaryStripSkeleton />
         <TableCardSkeleton />
       </div>
     </Page>
