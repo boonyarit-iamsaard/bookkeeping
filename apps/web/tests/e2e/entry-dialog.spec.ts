@@ -46,7 +46,9 @@ test("from 1024px New transaction opens over the screen and saving keeps it ther
   await expect(page.getByText("Transaction saved.")).toBeVisible();
   expect(page.url()).toBe(screenUrl);
   // The screen behind refreshed its reads, so the new row is already listed.
-  await expect(page.locator("main").getByText("14.00")).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Transactions" }).getByText("14.00"),
+  ).toBeVisible();
 
   // A direct load is still the page, not a dialog over nothing.
   await page.goto("/transactions/new");
