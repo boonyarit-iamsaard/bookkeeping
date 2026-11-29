@@ -58,6 +58,97 @@ interface ClientDataTableProps<TData extends RowData> {
   footerSummary?: React.ReactNode;
 }
 
+function resolveRowCountLabel(
+  rowCountLabel: ClientDataTableProps<RowData>["rowCountLabel"],
+  counts: Readonly<{ pageSize: number; rowCount: number }>,
+): string {
+  if (typeof rowCountLabel === "function") {
+    return rowCountLabel(counts.pageSize);
+  }
+  return rowCountLabel ?? String(counts.rowCount);
+}
+
+function useClientPagination(
+  rows: readonly unknown[],
+  initialPageSize: number,
+) {
+  const [pagination, setPagination] = useState<PaginationState>(() => ({
+    pageIndex: 0,
+    pageSize: initialPageSize,
+  }));
+  const [prevRows, setPrevRows] = useState(rows);
+  if (prevRows !== rows) {
+    setPrevRows(rows);
+    if (pagination.pageIndex !== 0) {
+      setPagination((current) => ({ ...current, pageIndex: 0 }));
+    }
+  }
+  const resetPageIndex = () => {
+    if (pagination.pageIndex !== 0) {
+      setPagination((current) => ({ ...current, pageIndex: 0 }));
+    }
+  };
+  return { pagination, setPagination, resetPageIndex };
+}
+
+interface UseClientTableOptions<TData extends RowData> {
+  columns: readonly DataTableColumn<TData>[];
+  rows: readonly TData[];
+  rowId: (row: TData) => string;
+  subRows?: (row: TData) => readonly TData[];
+  columnsStorageKey?: string;
+  pageSizes?: readonly number[];
+  defaultPageSize?: number;
+}
+
+function useClientTable<TData extends RowData>({
+  columns,
+  rows,
+  rowId,
+  subRows,
+  columnsStorageKey,
+  pageSizes,
+  defaultPageSize,
+}: Readonly<UseClientTableOptions<TData>>) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const { pagination, setPagination, resetPageIndex } = useClientPagination(
+    rows,
+    defaultPageSize ?? pageSizes?.[0] ?? 10,
+  );
+  const [columnVisibility, setColumnVisibility] = useStoredColumnVisibility(
+    columnsStorageKey,
+    columnDefaultsOf(columns),
+  );
+  const data = useMemo(() => [...rows], [rows]);
+  const paginated = Boolean(pageSizes);
+  const table = useTable({
+    features: dataTableFeatures,
+    columns: [...columns],
+    data,
+    getRowId: rowId,
+    getSubRows: subRows ? (row) => [...subRows(row)] : undefined,
+    state: paginated
+      ? { sorting, columnVisibility, pagination }
+      : { sorting, columnVisibility },
+    manualPagination: !paginated,
+    onSortingChange: (updater) => {
+      setSorting(functionalUpdate(updater, sorting));
+      if (paginated) {
+        resetPageIndex();
+      }
+    },
+    onPaginationChange: paginated
+      ? (updater) => setPagination(functionalUpdate(updater, pagination))
+      : undefined,
+    onColumnVisibilityChange: (updater) =>
+      setColumnVisibility(functionalUpdate(updater, columnVisibility)),
+    enableMultiSort: false,
+    enableSortingRemoval: false,
+    defaultColumn: { enableSorting: false, enableHiding: false },
+  });
+  return { table, pagination };
+}
+
 /**
  * A desktop table for a client-held list, sorted (and optionally paginated) in
  * the browser. Shares its headers, rows, and optional chrome with `DataTable`.
@@ -81,56 +172,18 @@ export function ClientDataTable<TData extends RowData>({
   rowCountLabel,
   footerSummary,
 }: Readonly<ClientDataTableProps<TData>>) {
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>(() => ({
-    pageIndex: 0,
-    pageSize: defaultPageSize ?? pageSizes?.[0] ?? 10,
-  }));
-  const [prevRows, setPrevRows] = useState(rows);
-  if (prevRows !== rows) {
-    setPrevRows(rows);
-    if (pagination.pageIndex !== 0) {
-      setPagination((current) => ({ ...current, pageIndex: 0 }));
-    }
-  }
-  const [columnVisibility, setColumnVisibility] = useStoredColumnVisibility(
+  const { table, pagination } = useClientTable({
+    columns,
+    rows,
+    rowId,
+    subRows,
     columnsStorageKey,
-    columnDefaultsOf(columns),
-  );
-  const data = useMemo(() => [...rows], [rows]);
-  const paginated = Boolean(pageSizes);
-  const table = useTable({
-    features: dataTableFeatures,
-    columns: [...columns],
-    data,
-    getRowId: rowId,
-    getSubRows: subRows ? (row) => [...subRows(row)] : undefined,
-    state: paginated
-      ? { sorting, columnVisibility, pagination }
-      : { sorting, columnVisibility },
-    manualPagination: !paginated,
-    onSortingChange: (updater) => {
-      setSorting(functionalUpdate(updater, sorting));
-      if (paginated && pagination.pageIndex !== 0) {
-        setPagination((current) => ({ ...current, pageIndex: 0 }));
-      }
-    },
-    onPaginationChange: paginated
-      ? (updater) => setPagination(functionalUpdate(updater, pagination))
-      : undefined,
-    onColumnVisibilityChange: (updater) =>
-      setColumnVisibility(functionalUpdate(updater, columnVisibility)),
-    enableMultiSort: false,
-    enableSortingRemoval: false,
-    defaultColumn: { enableSorting: false, enableHiding: false },
+    pageSizes,
+    defaultPageSize,
   });
 
   const hasToolbar = Boolean(toolbarStart || toolbarEnd || columnsStorageKey);
   const hasFooter = Boolean(pageSizes);
-  const resolvedRowCountLabel =
-    typeof rowCountLabel === "function"
-      ? rowCountLabel(pagination.pageSize)
-      : (rowCountLabel ?? String(rows.length));
   const tableElement = (
     <Table
       aria-label={label}
@@ -176,7 +229,10 @@ export function ClientDataTable<TData extends RowData>({
               table={table}
               pagination={pagination}
               rowCount={rows.length}
-              rowCountLabel={resolvedRowCountLabel}
+              rowCountLabel={resolveRowCountLabel(rowCountLabel, {
+                pageSize: pagination.pageSize,
+                rowCount: rows.length,
+              })}
               pageSizes={pageSizes}
               summary={footerSummary}
             />
