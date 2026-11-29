@@ -1,5 +1,9 @@
 import type { Currency } from "@bookkeeping/domain/money";
-import { formatMoney, formatMoneyParts } from "@bookkeeping/domain/money";
+import {
+  formatMoney,
+  formatMoneyParts,
+  formatMoneySpoken,
+} from "@bookkeeping/domain/money";
 import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney } from "@/core/api/money";
 import { cn } from "@/shared/helpers/cn";
@@ -14,8 +18,8 @@ interface MoneyProps {
 }
 
 /**
- * A THB figure in bold Inter with tabular digits, always two decimals and a
- * true minus sign, never rounded.
+ * A THB figure in bold Inter with tabular digits, always two decimals and
+ * negatives in parentheses, never rounded. Screen readers hear a true minus.
  */
 export function Money({
   amount,
@@ -26,11 +30,30 @@ export function Money({
   const amountInMinorUnits = parseApiMoney(amount);
   const currency: Currency = amount.currency;
 
+  const spoken = (
+    <span className="sr-only">
+      {sign}
+      {formatMoneySpoken({ amountInMinorUnits, currency })}
+    </span>
+  );
+
   if (!display) {
+    const visible = formatMoney({ amountInMinorUnits, currency });
+    if (visible === formatMoneySpoken({ amountInMinorUnits, currency })) {
+      return (
+        <span className={cn("money", className)} translate="no">
+          {sign}
+          {visible}
+        </span>
+      );
+    }
     return (
       <span className={cn("money", className)} translate="no">
-        {sign}
-        {formatMoney({ amountInMinorUnits, currency })}
+        {spoken}
+        <span aria-hidden="true">
+          {sign}
+          {visible}
+        </span>
       </span>
     );
   }
@@ -38,13 +61,10 @@ export function Money({
   const parts = formatMoneyParts({ amountInMinorUnits, currency });
   return (
     <span className={cn("money", className)} translate="no">
-      <span className="sr-only">
-        {sign}
-        {formatMoney({ amountInMinorUnits, currency })}
-      </span>
+      {spoken}
       <span aria-hidden="true">
         {sign}
-        {parts.sign}
+        {parts.open}
         <span className="mr-[0.08em] text-[0.6em] font-semibold opacity-70">
           {parts.symbol}
         </span>
@@ -52,6 +72,7 @@ export function Money({
         <span className="text-[0.6em] font-semibold opacity-70">
           .{parts.fraction}
         </span>
+        {parts.close}
       </span>
     </span>
   );
