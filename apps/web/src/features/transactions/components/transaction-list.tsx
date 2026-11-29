@@ -11,8 +11,8 @@ import { useCategoryColors } from "@/features/categories/hooks/use-category-colo
 import { TagChipList } from "@/features/tags/components/tag-chip";
 import { useOpenRecordDialog } from "@/features/transactions/components/record-transaction-dialog";
 import {
+  isOutflow,
   TRANSACTION_TYPE_LABELS,
-  TRANSACTION_TYPE_SIGNS,
 } from "@/features/transactions/transaction-labels";
 import { EmptyState } from "@/shared/components/empty-state";
 import { listCardClass } from "@/shared/components/list-section";
@@ -170,7 +170,7 @@ export function TransactionList({
                 </div>
                 <Money
                   amount={transaction.amount}
-                  sign={TRANSACTION_TYPE_SIGNS[transaction.type]}
+                  outflow={isOutflow(transaction.type)}
                   className="col-start-2 row-start-1 self-start text-base leading-snug"
                 />
               </div>

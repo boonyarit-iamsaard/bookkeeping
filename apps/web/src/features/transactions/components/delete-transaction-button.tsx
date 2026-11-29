@@ -9,10 +9,7 @@ import { useState } from "react";
 import { apiClient } from "@/core/api/client";
 import { transactionQueries } from "@/core/api/queries";
 import { useFormWrites } from "@/core/api/use-form-writes";
-import {
-  TRANSACTION_TYPE_LABELS,
-  TRANSACTION_TYPE_SIGNS,
-} from "@/features/transactions/transaction-labels";
+import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { describeTransactionBlocker } from "@/features/transactions/transaction-rejection";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import { Button } from "@/shared/components/ui/button";
@@ -97,10 +94,7 @@ export function DeleteTransactionDialog({
     currency: "THB",
   });
   const figure = parsed.ok
-    ? `${TRANSACTION_TYPE_SIGNS[transaction.type]}${formatMoney({
-        amountInMinorUnits: parsed.value,
-        currency: "THB",
-      })}`
+    ? formatMoney({ amountInMinorUnits: parsed.value, currency: "THB" })
     : undefined;
   const noun = TRANSACTION_TYPE_LABELS[transaction.type].toLowerCase();
 

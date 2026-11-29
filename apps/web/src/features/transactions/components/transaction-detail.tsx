@@ -13,8 +13,8 @@ import {
 import { useCategoryColors } from "@/features/categories/hooks/use-category-colors";
 import { TagChip } from "@/features/tags/components/tag-chip";
 import {
+  isOutflow,
   TRANSACTION_TYPE_LABELS,
-  TRANSACTION_TYPE_SIGNS,
 } from "@/features/transactions/transaction-labels";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
 import { DisplayFigure } from "@/shared/components/display-figure";
@@ -56,7 +56,7 @@ export function TransactionAmount({
   return (
     <DisplayFigure
       amount={transaction.amount}
-      sign={TRANSACTION_TYPE_SIGNS[transaction.type]}
+      outflow={isOutflow(transaction.type)}
       heading="Amount"
       headingId="transaction-amount-heading"
       caption={`${TRANSACTION_TYPE_LABELS[transaction.type]} · ${formatCalendarDate(transaction.transactionDate)}`}
@@ -77,7 +77,7 @@ export function TransactionFacts({
             params={{ transactionId: transaction.refundOf.id }}
             className="text-link font-semibold underline underline-offset-4"
           >
-            <Money amount={transaction.refundOf.amount} sign="−" /> on{" "}
+            <Money amount={transaction.refundOf.amount} outflow /> on{" "}
             {formatCalendarDate(transaction.refundOf.transactionDate)}
           </Link>
         </Row>

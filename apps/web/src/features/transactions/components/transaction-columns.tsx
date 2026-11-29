@@ -7,7 +7,7 @@ import {
   walletName,
 } from "@/features/transactions/components/transaction-table";
 import { TransactionTagsCell } from "@/features/transactions/components/transaction-tags-cell";
-import { TRANSACTION_TYPE_SIGNS } from "@/features/transactions/transaction-labels";
+import { isOutflow } from "@/features/transactions/transaction-labels";
 import type { DataTableColumn } from "@/shared/components/data-table";
 import { dataTableColumns } from "@/shared/components/data-table";
 import { Money } from "@/shared/components/money";
@@ -127,7 +127,7 @@ export function transactionColumns(
         // Desktop rows read lighter than the phone: medium, still tabular.
         <Money
           amount={row.original.amount}
-          sign={TRANSACTION_TYPE_SIGNS[row.original.type]}
+          outflow={isOutflow(row.original.type)}
           className="font-medium"
         />
       ),

@@ -108,14 +108,14 @@ test("a wallet's page sorts and pages its transactions, keeping the view in the 
   await amount.getByRole("button").click();
   await expect(page).toHaveURL(/pageSize=10&sort=amount&order=desc$/);
   await expect(pageLabel).toHaveText("Page 1 of 3");
-  await expect(rows.first()).toContainText("−฿250.00");
+  await expect(rows.first()).toContainText("(฿250.00)");
 
   // A reload shows the same view.
   await page.getByRole("button", { name: "Last page" }).click();
   await expect(rows).toHaveCount(5);
   await page.reload();
   await expect(pageLabel).toHaveText("Page 3 of 3");
-  await expect(rows.first()).toContainText("−฿50.00");
+  await expect(rows.first()).toContainText("(฿50.00)");
 
   // More rows per page returns to page 1.
   await chooseOption(page.getByLabel("Rows per page"), "25");

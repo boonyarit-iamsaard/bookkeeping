@@ -114,7 +114,7 @@ test("desktop history's row menu edits, refunds and deletes in place", {
   const edit = page.getByRole("dialog", { name: "Edit expense" });
   await expect(edit).toBeVisible();
   await edit.getByLabel("Amount").fill("70");
-  await edit.getByRole("button", { name: "Save −฿70.00 · Cash" }).click();
+  await edit.getByRole("button", { name: "Save ฿70.00 · Cash" }).click();
   await expect(edit).toHaveCount(0);
   await expect(page.getByText("Changes saved.")).toBeVisible();
   await expect(row("70.00")).toHaveCount(1);
@@ -125,7 +125,7 @@ test("desktop history's row menu edits, refunds and deletes in place", {
   await page.getByRole("menuitem", { name: "Refund" }).click();
   const refund = page.getByRole("dialog", { name: "Record refund" });
   await refund.getByLabel("Amount").fill("10");
-  await refund.getByRole("button", { name: "Save +฿10.00 · Cash" }).click();
+  await refund.getByRole("button", { name: "Save ฿10.00 · Cash" }).click();
   await expect(refund).toHaveCount(0);
   await expect(page.getByText("Refund saved.")).toBeVisible();
   await expect(row("10.00").filter({ hasText: "Refund" })).toHaveCount(1);

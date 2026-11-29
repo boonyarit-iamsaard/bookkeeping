@@ -14,10 +14,7 @@ import type {
   LinkedExpenseView,
   WalletOption,
 } from "@/features/transactions/transaction.types";
-import {
-  TRANSACTION_TYPE_LABELS,
-  TRANSACTION_TYPE_SIGNS,
-} from "@/features/transactions/transaction-labels";
+import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { WalletTypeIcon } from "@/features/wallets/components/wallet-type-icon";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
 import { Button } from "@/shared/components/ui/button";
@@ -43,7 +40,7 @@ interface SaveLabelProps {
   destinationWalletName?: string;
 }
 
-/** "Save −฿120.00 · Cash" once the amount parses; plain "Save" before that. */
+/** "Save ฿120.00 · Cash" once the amount parses; plain "Save" before that. */
 export function SaveLabel({
   type,
   amountText,
@@ -79,7 +76,6 @@ export function SaveLabel({
       <span className="shrink-0 whitespace-pre">
         Save{" "}
         <span className="money" translate="no">
-          {TRANSACTION_TYPE_SIGNS[type]}
           {figure}
         </span>{" "}
         ·{" "}
@@ -160,7 +156,7 @@ export function LinkedExpenseChip({
         </span>
         <span className="text-muted-foreground block text-sm wrap-break-word">
           <span className="money" translate="no">
-            −{expense.amountLabel}
+            ({expense.amountLabel})
           </span>{" "}
           ·{" "}
           <span className="whitespace-nowrap">

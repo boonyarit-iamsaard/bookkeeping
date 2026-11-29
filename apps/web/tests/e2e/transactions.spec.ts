@@ -201,11 +201,11 @@ test("editing loads the saved values, keeps the type fixed, and replaces the bal
     .click();
   await expect(category).toHaveText("Food & Drink › Groceries");
   await page.getByLabel("Note", { exact: false }).fill("Coffee and cake");
-  await page.getByRole("button", { name: "Save −฿150.50 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿150.50 · Cash" }).click();
 
   await expectSavedRecord(page);
   const row = page.locator("[data-transaction-row][data-saved]");
-  await expect(row).toContainText("−฿150.50");
+  await expect(row).toContainText("(฿150.50)");
   await expect(row).toContainText("Groceries");
   await expect(row).toContainText("2 Sep 2026");
   await expect(row).toContainText("Coffee and cake");
@@ -237,7 +237,7 @@ test("an invalid edit keeps the values and names the field; deleting removes the
   await page.getByRole("link", { name: "Edit" }).click();
 
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-08-31");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "history starts on 1 Sep 2026" }),
   ).toBeVisible();
@@ -256,7 +256,7 @@ test("an invalid edit keeps the values and names the field; deleting removes the
   });
   // The confirmation reads the saved record back, not the unsaved edit.
   await expect(dialog).toContainText(
-    `−฿80.00 · Cash on ${formatCalendarDate(todayIn({ timeZone: APP_TIME_ZONE }))}`,
+    `฿80.00 · Cash on ${formatCalendarDate(todayIn({ timeZone: APP_TIME_ZONE }))}`,
   );
   await dialog.getByRole("button", { name: "Keep it" }).click();
   await expect(dialog).toBeHidden();
@@ -310,7 +310,7 @@ test("a correction keeps its archived wallet, cannot go below its refunds, and a
     page.getByRole("heading", { name: "Record refund" }),
   ).toBeVisible();
   await page.getByLabel("Amount").fill("100");
-  await page.getByRole("button", { name: "Save +฿100.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿100.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   // Archive Cash: new entries lose it, but the expense keeps it on edit.
@@ -350,7 +350,7 @@ test("a correction keeps its archived wallet, cannot go below its refunds, and a
 
   // The server holds the amount to what its refunds return; values stay.
   await page.getByLabel("Amount").fill("50");
-  await page.getByRole("button", { name: "Save −฿50.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿50.00 · Cash" }).click();
   await expect(page.locator("#amount-error")).toHaveText(
     "฿100.00 of this expense has been refunded; the amount cannot go below that",
   );
@@ -389,7 +389,7 @@ test("a correction keeps its archived wallet, cannot go below its refunds, and a
   await expect(page.getByLabel("Received in")).toContainText("Cash");
   await expect(page.getByLabel("Received in")).toContainText("Archived");
   await page.getByLabel("Amount").fill("150");
-  await page.getByRole("button", { name: "Save +฿150.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿150.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.goto(`/transactions/${expenseId}`);
   await expect(page.getByText("฿150.00 refunded")).toBeVisible();

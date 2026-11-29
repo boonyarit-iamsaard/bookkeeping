@@ -7,10 +7,7 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   refund: "Refund",
 };
 
-/** The sign that carries the type in figures; colour only ever reinforces it. */
-export const TRANSACTION_TYPE_SIGNS: Record<TransactionType, string> = {
-  income: "+",
-  expense: "−",
-  transfer: "",
-  refund: "+",
-};
+/** Whether the type's figures show as outflows, in parentheses; only an expense does. */
+export function isOutflow(type: TransactionType): boolean {
+  return type === "expense";
+}

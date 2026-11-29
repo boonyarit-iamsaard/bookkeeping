@@ -138,7 +138,7 @@ test("from 1024px Edit, Record refund and New wallet open over their screens", {
   });
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("500");
-  await page.getByRole("button", { name: "Save −฿500.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.locator("[data-transaction-row]").getByRole("link").click();
   await expect(page.getByText("None recorded")).toBeVisible();
@@ -161,7 +161,7 @@ test("from 1024px Edit, Record refund and New wallet open over their screens", {
   await expect(edit).toBeVisible();
   expect(page.url()).toBe(detailUrl);
   await edit.getByLabel("Amount").fill("450");
-  await edit.getByRole("button", { name: "Save −฿450.00 · Cash" }).click();
+  await edit.getByRole("button", { name: "Save ฿450.00 · Cash" }).click();
   await expect(edit).toHaveCount(0);
   await expect(page.getByText("Changes saved.")).toBeVisible();
   expect(page.url()).toBe(detailUrl);
@@ -171,7 +171,7 @@ test("from 1024px Edit, Record refund and New wallet open over their screens", {
   await main.getByRole("link", { name: "Record refund" }).click();
   const refund = page.getByRole("dialog", { name: "Record refund" });
   await refund.getByLabel("Amount").fill("50");
-  await refund.getByRole("button", { name: "Save +฿50.00 · Cash" }).click();
+  await refund.getByRole("button", { name: "Save ฿50.00 · Cash" }).click();
   await expect(refund).toHaveCount(0);
   await expect(page.getByText("Refund saved.")).toBeVisible();
   expect(page.url()).toBe(detailUrl);

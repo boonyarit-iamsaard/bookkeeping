@@ -4,8 +4,8 @@ import { morphProps } from "@/shared/helpers/morph";
 
 interface DisplayFigureProps {
   amount: ApiMoney;
-  /** Prefixed as given, such as "−" when the figure's meaning carries it. */
-  sign?: string;
+  /** Shows the figure as an outflow: in parentheses, read with a minus. */
+  outflow?: boolean;
   /** Names the figure; it is the card's label and the region's name. */
   heading: string;
   headingId: string;
@@ -48,7 +48,7 @@ function HeroCoin() {
  */
 export function DisplayFigure({
   amount,
-  sign,
+  outflow,
   heading,
   headingId,
   caption,
@@ -67,7 +67,12 @@ export function DisplayFigure({
       </h2>
       {/* The larger size needs the card's room as well as the viewport's, so a narrow desktop cell keeps the figure whole. */}
       <p className="mt-auto pt-4 text-4xl leading-none font-bold tracking-[-0.025em] wrap-anywhere sm:@sm:text-5xl">
-        <Money amount={amount} sign={sign} display className="font-bold" />
+        <Money
+          amount={amount}
+          outflow={outflow}
+          display
+          className="font-bold"
+        />
       </p>
       <p className="text-hero-muted mt-3 text-sm">{caption}</p>
       {children}

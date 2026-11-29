@@ -46,17 +46,17 @@ test("Home shows the total, Today, this month and the latest entries", async ({
   await page.getByRole("radio", { name: "Income" }).click();
   await page.getByLabel("Amount").fill("300");
   await chooseDate(page.getByLabel("Date", { exact: true }), earlier);
-  await page.getByRole("button", { name: "Save +฿300.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿300.00 · Cash" }).click();
   await expectSavedRecord(page);
   // The next two entries take the form's default date, Bangkok today.
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.goto("/transactions/new");
   await page.getByRole("radio", { name: "Income" }).click();
   await page.getByLabel("Amount").fill("500");
-  await page.getByRole("button", { name: "Save +฿500.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   const nav = page.getByRole("navigation", { name: "Primary" });
@@ -100,7 +100,7 @@ test("Home shows the total, Today, this month and the latest entries", async ({
   const rows = recent.getByRole("listitem");
   await expect(rows).toHaveCount(3);
   // Newest first: the income was recorded last.
-  await expect(rows.first()).toContainText("+฿500.00");
+  await expect(rows.first()).toContainText("฿500.00");
   await rows.nth(1).getByRole("link").click();
   await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+$/);
 
@@ -142,7 +142,7 @@ test("moving between summary cards shifts nothing around them", async ({
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
   await chooseDate(page.getByLabel("Date", { exact: true }), earlier);
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.goto("/");
 

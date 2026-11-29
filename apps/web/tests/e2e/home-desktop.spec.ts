@@ -48,12 +48,12 @@ test("the tiles compare this month with last, and the cash flow spans six or twe
   await page.getByRole("radio", { name: "Income" }).click();
   await page.getByLabel("Amount").fill("300");
   await chooseDate(page.getByLabel("Date", { exact: true }), lastMonth.date);
-  await page.getByRole("button", { name: "Save +฿300.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿300.00 · Cash" }).click();
   await expectSavedRecord(page);
   // The form's default date is Bangkok today, in this month.
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   await page.goto("/");
@@ -138,11 +138,11 @@ test("the desktop grid compares category spending by month, then sets the wallet
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("30");
   await chooseDate(page.getByLabel("Date", { exact: true }), lastMonth.date);
-  await page.getByRole("button", { name: "Save −฿30.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿30.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   const saved = await expectSavedRecord(page);
   const savedId = (await saved.locator("a").first().getAttribute("href"))
     ?.split("/")
@@ -231,7 +231,7 @@ test("the desktop grid compares category spending by month, then sets the wallet
   const row = recentTable.locator("[data-saved]");
   await expect(row).toContainText("Uncategorized");
   await expect(row).toContainText("Cash");
-  await expect(row).toContainText("−฿80.00");
+  await expect(row).toContainText("(฿80.00)");
   const recentBox = await boxOf(recent);
   expect(recentBox.y).toBeCloseTo(walletsBox.y, 0);
   expect(recentBox.height).toBeCloseTo(walletsBox.height, 0);

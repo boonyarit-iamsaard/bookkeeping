@@ -32,7 +32,7 @@ test("reviews income, expense, refund, transfer, and wallet balances for chosen 
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("500");
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-02");
-  await page.getByRole("button", { name: "Save −฿500.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
   await expectSavedRecord(page);
   const expenseHref = await page.locator("[data-saved] a").getAttribute("href");
   if (!expenseHref) {
@@ -43,7 +43,7 @@ test("reviews income, expense, refund, transfer, and wallet balances for chosen 
   await page.getByRole("radio", { name: "Income" }).click();
   await page.getByLabel("Amount").fill("1000");
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-03");
-  await page.getByRole("button", { name: "Save +฿1,000.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿1,000.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   await page.goto("/transactions/new");
@@ -58,7 +58,7 @@ test("reviews income, expense, refund, transfer, and wallet balances for chosen 
   await page.goto(`${expenseHref}/refund`);
   await page.getByLabel("Amount").fill("100");
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-05");
-  await page.getByRole("button", { name: "Save +฿100.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿100.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   await page.goto("/wallets");

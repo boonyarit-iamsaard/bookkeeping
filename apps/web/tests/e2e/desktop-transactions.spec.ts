@@ -153,9 +153,9 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(rows.nth(0)).toContainText("฿100.00");
   await expect(rows.nth(0)).not.toContainText(/[+−]฿/);
   await expect(rows.nth(1)).toContainText("Refund");
-  await expect(rows.nth(1)).toContainText("+฿20.00");
+  await expect(rows.nth(1)).toContainText("฿20.00");
   await expect(rows.nth(2)).toContainText("Coffee");
-  await expect(rows.nth(2)).toContainText("−฿80.00");
+  await expect(rows.nth(2)).toContainText("(฿80.00)");
   await expect(
     page.getByRole("button", { name: "Filter", exact: true }),
   ).toHaveCount(0);

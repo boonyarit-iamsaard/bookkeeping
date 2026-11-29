@@ -10,8 +10,8 @@ import { cn } from "@/shared/helpers/cn";
 
 interface MoneyProps {
   amount: ApiMoney;
-  /** Prefixed as given, such as "−" when the figure's meaning carries it. */
-  sign?: string;
+  /** Shows the figure as an outflow: in parentheses, read with a minus. */
+  outflow?: boolean;
   /** Display figures step the currency symbol and fraction down. */
   display?: boolean;
   className?: string;
@@ -23,16 +23,16 @@ interface MoneyProps {
  */
 export function Money({
   amount,
-  sign = "",
+  outflow = false,
   display = false,
   className,
 }: Readonly<MoneyProps>) {
-  const amountInMinorUnits = parseApiMoney(amount);
+  const parsed = parseApiMoney(amount);
+  const amountInMinorUnits = outflow ? -parsed : parsed;
   const currency: Currency = amount.currency;
 
   const spoken = (
     <span className="sr-only">
-      {sign}
       {formatMoneySpoken({ amountInMinorUnits, currency })}
     </span>
   );
@@ -42,7 +42,6 @@ export function Money({
     if (visible === formatMoneySpoken({ amountInMinorUnits, currency })) {
       return (
         <span className={cn("money", className)} translate="no">
-          {sign}
           {visible}
         </span>
       );
@@ -50,10 +49,7 @@ export function Money({
     return (
       <span className={cn("money", className)} translate="no">
         {spoken}
-        <span aria-hidden="true">
-          {sign}
-          {visible}
-        </span>
+        <span aria-hidden="true">{visible}</span>
       </span>
     );
   }
@@ -63,7 +59,6 @@ export function Money({
     <span className={cn("money", className)} translate="no">
       {spoken}
       <span aria-hidden="true">
-        {sign}
         {parts.open}
         <span className="mr-[0.08em] text-[0.6em] font-semibold opacity-70">
           {parts.symbol}

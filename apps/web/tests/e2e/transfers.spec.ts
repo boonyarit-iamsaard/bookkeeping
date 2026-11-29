@@ -178,7 +178,7 @@ test("one wallet explains why a transfer cannot be saved", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Save/ })).toBeDisabled();
   await page.getByRole("radio", { name: "Expense" }).click();
   await expect(
-    page.getByRole("button", { name: "Save −฿10.00 · Cash" }),
+    page.getByRole("button", { name: "Save ฿10.00 · Cash" }),
   ).toBeEnabled();
   await expect(page.getByRole("button", { name: /^Category/ })).toHaveText(
     "Uncategorized",
