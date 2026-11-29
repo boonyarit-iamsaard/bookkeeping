@@ -28,12 +28,12 @@ test("from 1024px New transaction opens over the screen and saving keeps it ther
 
   await page.goto("/transactions?type=expense");
   const screenUrl = page.url();
-  // On Transactions New transaction sits on the title row, not the top bar.
+  // On Transactions New transaction sits in the top bar, not on the title row.
   await expect(
-    page.getByRole("banner").getByRole("link", { name: "New transaction" }),
+    page.locator("main").getByRole("link", { name: "New transaction" }),
   ).toHaveCount(0);
   await page
-    .locator("main")
+    .getByRole("banner")
     .getByRole("link", { name: "New transaction" })
     .click();
   const dialog = page.getByRole("dialog", { name: "New transaction" });
@@ -199,9 +199,15 @@ test("from 1024px Edit, Record refund and New wallet open over their screens", {
   }
   await page.unroute(detailRead);
 
-  // New wallet stays on Wallets, which lists it after Save.
+  // New wallet opens from the top bar and stays on Wallets, which lists it after Save.
   await page.goto("/wallets");
-  await page.getByRole("link", { name: "New wallet" }).click();
+  await expect(
+    page.locator("main").getByRole("link", { name: "New wallet" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "New wallet" })
+    .click();
   const wallet = page.getByRole("dialog", { name: "New wallet" });
   await wallet.getByLabel("Name").fill("Bank");
   await wallet.getByLabel("Opening balance").fill("200");

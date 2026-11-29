@@ -87,13 +87,16 @@ test("Wallets lists every wallet in a table with header chrome, footer bar, and 
   await expect(
     page.getByRole("heading", { name: "Wallets", level: 1 }),
   ).toBeVisible();
-  // Desktop Wallets hides top-bar New transaction and promotes New wallet in TitleBar.
+  // Desktop Wallets places New wallet in the top bar and keeps TitleBar free of duplicate CTAs.
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "New wallet" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("banner").getByRole("link", { name: "New transaction" }),
   ).toHaveCount(0);
   await expect(
     page.locator("main").getByRole("link", { name: "New wallet" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 
   const table = page.getByRole("table", { name: "Wallets" });
   await expect(table.getByRole("columnheader")).toHaveText([
@@ -155,10 +158,13 @@ test("Wallets loads without sample money, then offers only wallet creation when 
   await expect(page.getByRole("table")).toHaveCount(0);
   if (isDesktop(page)) {
     await expect(
-      page.locator("main").getByRole("link", { name: "New wallet" }),
+      page.getByRole("banner").getByRole("link", { name: "New wallet" }),
     ).toBeVisible();
     await expect(
       page.getByRole("banner").getByRole("link", { name: "New transaction" }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator("main").getByRole("link", { name: "New wallet" }),
     ).toHaveCount(0);
   }
   await page.getByRole("link", { name: "Create your first wallet" }).click();

@@ -109,25 +109,28 @@ test("desktop history fits 10 rows above the footer within 800px and centers tit
   );
   expect(lastPageBox.y + lastPageBox.height).toBeLessThanOrEqual(800);
 
-  // #407 & #429: Transactions and Wallets carry their own Iris action on the title row, not the top bar.
+  // #433: Transactions and Wallets place their per-screen Iris action in the top bar, not the title row.
   const main = page.locator("main:not([aria-busy])");
   const header = page.locator("header");
   await expect(
     header.getByRole("link", { name: "New transaction" }),
-  ).toHaveCount(0);
-  await expectVerticallyCentered(
-    main.getByRole("heading", { level: 1, name: "Transactions" }),
-    main.getByRole("link", { name: "New transaction" }),
+  ).toBeVisible();
+  await expect(main.getByRole("link", { name: "New transaction" })).toHaveCount(
+    0,
   );
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Transactions" }),
+  ).toBeVisible();
 
   await page.goto("/wallets");
+  await expect(header.getByRole("link", { name: "New wallet" })).toBeVisible();
   await expect(
     header.getByRole("link", { name: "New transaction" }),
   ).toHaveCount(0);
-  await expectVerticallyCentered(
+  await expect(main.getByRole("link", { name: "New wallet" })).toHaveCount(0);
+  await expect(
     main.getByRole("heading", { level: 1, name: "Wallets" }),
-    main.getByRole("link", { name: "New wallet" }),
-  );
+  ).toBeVisible();
 
   // Other desktop screens keep New transaction in the top bar and center their title-row actions.
   await page.goto("/categories");

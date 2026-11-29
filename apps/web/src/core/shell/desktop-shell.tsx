@@ -89,22 +89,22 @@ interface DesktopShellProps {
   captureSearch: CaptureLinkSearch;
   /** Opens New transaction over the current screen instead of navigating. */
   onNewTransaction?: () => void;
-  /** Leaves New transaction to a screen that puts it on its own title row. */
-  hideNewTransaction?: boolean;
+  /** Per-screen primary action replacing the default New transaction button. */
+  primaryAction?: React.ReactNode;
   children: React.ReactNode;
 }
 
 /**
  * The signed-in app from 1024px: a sidebar that collapses to its icons, and a
- * top bar with today's date, New transaction and the account control. Below
- * 1024px the tab bar and title bar take over. Screens keep their own `main`,
- * so the content column here is a plain wrapper.
+ * top bar with today's date, the screen's primary action and the account
+ * control. Below 1024px the tab bar and title bar take over. Screens keep
+ * their own `main`, so the content column here is a plain wrapper.
  */
 export function DesktopShell({
   accountMenu,
   captureSearch,
   onNewTransaction,
-  hideNewTransaction,
+  primaryAction,
   children,
 }: Readonly<DesktopShellProps>) {
   const today = useToday();
@@ -138,7 +138,7 @@ export function DesktopShell({
             Today · {formatCalendarDate(today)}
           </p>
           <div className="ml-auto flex items-center gap-2">
-            {!hideNewTransaction && (
+            {primaryAction ?? (
               <NewTransactionLink
                 captureSearch={captureSearch}
                 onNewTransaction={onNewTransaction}

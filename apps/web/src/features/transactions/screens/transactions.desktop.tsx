@@ -1,13 +1,10 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { NewTransactionLink } from "@/core/shell/new-transaction-link";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
-import { captureSearchForLocation } from "@/features/transactions/capture-origin";
 import { HistoryDataTable } from "@/features/transactions/components/history-data-table";
 import { HistoryFilterPopover } from "@/features/transactions/components/history-filter-popover";
 import { HistoryToolbarChips } from "@/features/transactions/components/history-toolbar-chips";
 import { PastLastPage } from "@/features/transactions/components/past-last-page";
-import { useOpenRecordDialog } from "@/features/transactions/components/record-transaction-dialog";
 import { TRANSACTION_COLUMNS } from "@/features/transactions/components/transaction-columns";
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
 import { FilterErrorNotice } from "@/features/transactions/components/transaction-history";
@@ -30,18 +27,6 @@ import { buttonVariants } from "@/shared/components/ui/button";
 
 interface TransactionsDesktopProps {
   search: HistorySearch;
-}
-
-/** The screen's one Iris action, moved here from the top bar. */
-function TitleNewTransaction() {
-  const location = useLocation();
-  const openRecord = useOpenRecordDialog();
-  return (
-    <NewTransactionLink
-      captureSearch={captureSearchForLocation(location)}
-      onNewTransaction={openRecord}
-    />
-  );
 }
 
 /** No row matches the filters: a message in the table card and a way back to every row. */
@@ -80,7 +65,7 @@ function NoMatchingTransactions({
 export function TransactionsDesktopLoading() {
   return (
     <Page layout="wide" loading>
-      <TitleBar title="Transactions" actions={<TitleNewTransaction />} />
+      <TitleBar title="Transactions" />
       <output className="sr-only">Loading your records…</output>
       <div aria-hidden="true" className="contents">
         <TableCardSkeleton rows={5} />
@@ -152,7 +137,7 @@ export function TransactionsDesktop({
 
   return (
     <Page layout="wide">
-      <TitleBar title="Transactions" actions={<TitleNewTransaction />} />
+      <TitleBar title="Transactions" />
       {search.deleted === 1 && <TransactionDeletedNotice />}
       {lastPage !== undefined ? (
         <PastLastPage

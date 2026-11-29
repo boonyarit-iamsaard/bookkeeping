@@ -80,8 +80,10 @@ test("the tab bar navigates on phone and the sidebar from 1024px", {
       header.getByRole("button", { name: "Collapse sidebar" }),
     ).toBeVisible();
 
-    // From 1024px New transaction opens over the screen, which stays put.
-    // Navigate to a screen that keeps New transaction in the top bar (Wallets carries New wallet in its title bar).
+    // From 1024px the top bar carries New wallet on Wallets and New transaction on other screens.
+    await expect(
+      header.getByRole("link", { name: "New wallet" }),
+    ).toBeVisible();
     await nav.getByRole("link", { name: "Reports", exact: true }).click();
     await expect(page).toHaveURL(/\/reports$/);
     const urlBefore = page.url();
