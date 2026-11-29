@@ -141,11 +141,18 @@ export const TRANSACTION_COLUMNS = transactionColumns();
 export const RECENT_TRANSACTION_COLUMNS = TRANSACTION_COLUMNS.filter(
   (definition) =>
     ["date", "category", "wallet", "amount"].includes(definition.id ?? ""),
-).map((definition) =>
-  definition.id === "wallet"
-    ? { ...definition, meta: { secondary: true as const } }
-    : definition,
-);
+).map((definition) => {
+  if (definition.id === "category") {
+    return { ...definition, meta: { ...definition.meta, grow: true as const } };
+  }
+  if (definition.id === "wallet") {
+    return {
+      ...definition,
+      meta: { ...definition.meta, secondary: true as const },
+    };
+  }
+  return definition;
+});
 
 /** A transaction row's hooks, the one just saved arriving with a fade. */
 export function transactionRowProps(savedId: string | undefined) {
