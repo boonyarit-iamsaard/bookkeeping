@@ -12,6 +12,8 @@ import { TabBar } from "@/core/shell/tab-bar";
 import { AccountMenu } from "@/features/auth/components/account-menu";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
 import { RecordTransactionDialog } from "@/features/transactions/components/record-transaction-dialog";
+import { NewWalletDialog } from "@/features/wallets/components/new-wallet-dialog";
+import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
 import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
@@ -20,10 +22,6 @@ function AppLayout() {
   const isDesktop = useIsDesktop();
   const isFormScreen = useIsFormScreen();
   const location = useLocation();
-  const transactions = useMatch({
-    from: "/_app/transactions/",
-    shouldThrow: false,
-  });
   const wallets = useMatch({
     from: "/_app/wallets/",
     shouldThrow: false,
@@ -37,20 +35,26 @@ function AppLayout() {
     return (
       <RecordTransactionDialog captureSearch={captureSearch}>
         {(openRecord) => (
-          <DesktopShell
-            accountMenu={<AccountMenu email={session.user.email} />}
-            captureSearch={captureSearch}
-            // On a form page ＋ navigates, so two forms never share field ids.
-            onNewTransaction={isFormScreen ? undefined : openRecord}
-            // Transactions and Wallets carry their own Iris action in the title row;
-            // a load error has none, so the top bar keeps New transaction there.
-            hideNewTransaction={
-              (transactions !== undefined && transactions.status !== "error") ||
-              (wallets !== undefined && wallets.status !== "error")
-            }
-          >
-            <Outlet />
-          </DesktopShell>
+          <NewWalletDialog>
+            {(openNewWallet) => (
+              <DesktopShell
+                accountMenu={<AccountMenu email={session.user.email} />}
+                captureSearch={captureSearch}
+                // On a form page ＋ navigates, so two forms never share field ids.
+                onNewTransaction={isFormScreen ? undefined : openRecord}
+                primaryAction={
+                  wallets !== undefined ? (
+                    <NewWalletLink
+                      variant="default"
+                      onOpen={isFormScreen ? undefined : openNewWallet}
+                    />
+                  ) : undefined
+                }
+              >
+                <Outlet />
+              </DesktopShell>
+            )}
+          </NewWalletDialog>
         )}
       </RecordTransactionDialog>
     );

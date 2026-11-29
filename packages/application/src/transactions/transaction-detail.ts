@@ -7,6 +7,7 @@ import type {
   TransactionDetail,
 } from "@bookkeeping/domain/transactions";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import type { PgSelect } from "drizzle-orm/pg-core";
 import { alias } from "drizzle-orm/pg-core";
 import { readTagsByTransaction } from "../tags/tag-links";
 
@@ -27,9 +28,30 @@ export function ownedCurrent(ownerId: string) {
   return and(eq(transactions.userId, ownerId), isNull(transactions.deletedAt));
 }
 
+function withCoreJoins<T extends PgSelect>(query: T): T {
+  const base: PgSelect = query;
+  const joined = base
+    .innerJoin(wallets, eq(wallets.id, transactions.walletId))
+    .leftJoin(
+      refundedExpenses,
+      eq(refundedExpenses.id, transactions.refundOfTransactionId),
+    )
+    // A refund carries no category of its own: it reads its expense's
+    // current one, so category changes and removal fallbacks follow at once.
+    .leftJoin(
+      categories,
+      eq(
+        categories.id,
+        sql`coalesce(${transactions.categoryId}, ${refundedExpenses.categoryId})`,
+      ),
+    );
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: Drizzle's PgSelectJoin conditional type does not resolve over a generic selection, so we widen to PgSelect to apply the shared joins and preserve the caller's projection type T.
+  return joined as unknown as T;
+}
+
 /** Every current or past transaction joined to what its detail names; callers add the filter. */
 export function detailQuery(db: Database) {
-  return (
+  return withCoreJoins(
     db
       .select({
         id: transactions.id,
@@ -55,25 +77,25 @@ export function detailQuery(db: Database) {
         refundOfTransactionDate: refundedExpenses.transactionDate,
       })
       .from(transactions)
-      .innerJoin(wallets, eq(wallets.id, transactions.walletId))
-      .leftJoin(
-        destinationWallets,
-        eq(destinationWallets.id, transactions.destinationWalletId),
-      )
-      .leftJoin(
-        refundedExpenses,
-        eq(refundedExpenses.id, transactions.refundOfTransactionId),
-      )
-      // A refund carries no category of its own: it reads its expense's
-      // current one, so category changes and removal fallbacks follow at once.
-      .leftJoin(
-        categories,
-        eq(
-          categories.id,
-          sql`coalesce(${transactions.categoryId}, ${refundedExpenses.categoryId})`,
-        ),
-      )
-      .leftJoin(parentCategories, eq(parentCategories.id, categories.parentId))
+      .$dynamic(),
+  )
+    .leftJoin(
+      destinationWallets,
+      eq(destinationWallets.id, transactions.destinationWalletId),
+    )
+    .leftJoin(parentCategories, eq(parentCategories.id, categories.parentId));
+}
+
+/** Minimal projection with the joins `transactionWhere` filters on, for aggregate queries. */
+export function detailAggregateQuery(db: Database) {
+  return withCoreJoins(
+    db
+      .select({
+        type: transactions.type,
+        amount: transactions.amount,
+      })
+      .from(transactions)
+      .$dynamic(),
   );
 }
 

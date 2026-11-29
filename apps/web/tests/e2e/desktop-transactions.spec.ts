@@ -5,6 +5,7 @@ import { z } from "zod";
 import { chooseDate } from "./helpers/choose-date";
 import { chooseOption } from "./helpers/choose-option";
 import { createWalletThroughForm } from "./helpers/create-wallet";
+import { expectSummary } from "./helpers/expect-summary";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
@@ -51,7 +52,9 @@ async function read(page: Page, path: string) {
   return idCollectionSchema.parse(await response.json()).items;
 }
 
-const thb = (value: string) => ({ value, currency: "THB" });
+function thb(value: string) {
+  return { value, currency: "THB" };
+}
 
 /**
  * Cash and Savings with four records over two months: a tagged expense, an
@@ -137,6 +140,14 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   ]);
   const rows = table.locator("[data-transaction-row]");
   await expect(rows).toHaveCount(4);
+  await expectSummary(page, {
+    income: "฿0.00",
+    incomeCaption: "0 entries",
+    netExpenses: "฿110.00",
+    netExpensesCaption: "2 expenses · 1 refund",
+    net: "−฿110.00",
+    netCaption: "4 transactions",
+  });
   await expect(rows.nth(0)).toContainText("Transfer");
   await expect(rows.nth(0)).toContainText("Cash → Savings");
   await expect(rows.nth(0)).toContainText("฿100.00");
@@ -172,6 +183,14 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(page).toHaveURL(/\/transactions\?walletId=.+&type=expense$/);
   await expect(rows).toHaveCount(2);
   await expect(filters).toHaveText("Filters · 2");
+  await expectSummary(page, {
+    income: "฿0.00",
+    incomeCaption: "0 entries",
+    netExpenses: "฿130.00",
+    netExpensesCaption: "2 expenses",
+    net: "−฿130.00",
+    netCaption: "2 transactions",
+  });
   // Tags are pills in the same popover, not a second one.
   await bar.locator("label", { hasText: "Coffee" }).click();
   await expect(page).toHaveURL(/type=expense&tagId=/);
@@ -204,6 +223,17 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(chips).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Clear all" })).toHaveCount(0);
 
+  // Transfers-only filter keeps the 3 widgets at ฿0.00 with 1 matching transaction.
+  await page.goto("/transactions?type=transfer");
+  await expectSummary(page, {
+    income: "฿0.00",
+    incomeCaption: "0 entries",
+    netExpenses: "฿0.00",
+    netExpensesCaption: "0 expenses",
+    net: "฿0.00",
+    netCaption: "1 transaction",
+  });
+
   // No match is a message inside the card, under the same toolbar.
   await page.goto("/transactions?pageSize=25&sort=amount&order=asc");
   await filters.click();
@@ -218,6 +248,15 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     "Try a wider date range, or clear the filters to see all your history.",
   );
   await expect(table).toHaveCount(0);
+  // Filtered empty keeps the 3 summary widgets visible at ฿0.00.
+  await expectSummary(page, {
+    income: "฿0.00",
+    incomeCaption: "0 entries",
+    netExpenses: "฿0.00",
+    netExpensesCaption: "0 expenses",
+    net: "฿0.00",
+    netCaption: "0 transactions",
+  });
   // One card holds the toolbar and the message.
   const tableCard = page.locator(".shadow-card").filter({ has: filters });
   await expect(tableCard.filter({ has: card })).toHaveCount(1);
@@ -236,6 +275,14 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
 
   // An invalid filter says what is wrong inside the card, and Filters still reads it.
   await page.goto("/transactions?from=2026-09-03&to=2026-09-01");
+  await expectSummary(page, {
+    income: "—",
+    incomeCaption: "—",
+    netExpenses: "—",
+    netExpensesCaption: "—",
+    net: "—",
+    netCaption: "—",
+  });
   await expect(tableCard.getByRole("alert")).toHaveText(
     "From date must be on or before To date.",
   );
@@ -334,6 +381,13 @@ test("desktop history loads without sample money and reads an empty ledger as em
   await expect(page.getByText(/฿/)).toHaveCount(0);
 
   await expect(page.getByText("Nothing recorded yet")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Income" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Net expenses" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("region", { name: "Net", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("search")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);

@@ -1739,6 +1739,44 @@
         ],
         "additionalProperties": false
       },
+      "TransactionListSummary": {
+        "type": "object",
+        "properties": {
+          "income": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "netExpenses": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "incomeCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expenseCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "refundCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "income",
+          "netExpenses",
+          "net",
+          "incomeCount",
+          "expenseCount",
+          "refundCount"
+        ],
+        "additionalProperties": false
+      },
       "TransactionCollection": {
         "type": "object",
         "properties": {
@@ -1750,11 +1788,15 @@
           },
           "page": {
             "$ref": "#/components/schemas/TransactionPage"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TransactionListSummary"
           }
         },
         "required": [
           "items",
-          "page"
+          "page",
+          "summary"
         ],
         "additionalProperties": false
       },

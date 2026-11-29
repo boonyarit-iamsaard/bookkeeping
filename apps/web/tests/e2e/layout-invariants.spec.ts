@@ -86,48 +86,57 @@ test("seeded sample ledger has no wrapped or clipped money and no horizontal ove
   }
 });
 
-test("desktop history fits 10 rows above the footer within 800px and centers title-row actions", {
+test("desktop history fits 10 rows above the footer beneath the summary strip and places primary actions in the top bar", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "Desktop layout invariant only");
   await page.setViewportSize({ width: 1280, height: 800 });
   await signInAsDemoAccount(page);
 
-  // Desktop History: 10 rows fit above the footer within the first 800px.
+  // Desktop History: summary strip sits above the 10-row table and its footer.
   await page.goto("/transactions");
+  const summary = page.getByRole("region", { name: "Income" });
   const table = page.getByRole("table", { name: "Transactions" });
   const rows = table.locator("[data-transaction-row]");
   await expect(rows).toHaveCount(10);
 
   const rowsPerPage = page.getByLabel("Rows per page");
   const lastPage = page.getByRole("button", { name: "Last page" });
+  const summaryBox = await boxOf(summary);
+  const tableBox = await boxOf(table);
   const lastRowBox = await boxOf(rows.last());
   const rowsPerPageBox = await boxOf(rowsPerPage);
   const lastPageBox = await boxOf(lastPage);
+  expect(summaryBox.y + summaryBox.height).toBeLessThanOrEqual(
+    tableBox.y + 0.5,
+  );
   expect(lastRowBox.y + lastRowBox.height).toBeLessThanOrEqual(
     rowsPerPageBox.y + 0.5,
   );
-  expect(lastPageBox.y + lastPageBox.height).toBeLessThanOrEqual(800);
+  expect(lastPageBox.y + lastPageBox.height).toBeLessThanOrEqual(960);
 
-  // #407 & #429: Transactions and Wallets carry their own Iris action on the title row, not the top bar.
+  // #433: Transactions and Wallets place their per-screen Iris action in the top bar, not the title row.
   const main = page.locator("main:not([aria-busy])");
   const header = page.locator("header");
   await expect(
     header.getByRole("link", { name: "New transaction" }),
-  ).toHaveCount(0);
-  await expectVerticallyCentered(
-    main.getByRole("heading", { level: 1, name: "Transactions" }),
-    main.getByRole("link", { name: "New transaction" }),
+  ).toBeVisible();
+  await expect(main.getByRole("link", { name: "New transaction" })).toHaveCount(
+    0,
   );
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Transactions" }),
+  ).toBeVisible();
 
   await page.goto("/wallets");
+  await expect(header.getByRole("link", { name: "New wallet" })).toBeVisible();
   await expect(
     header.getByRole("link", { name: "New transaction" }),
   ).toHaveCount(0);
-  await expectVerticallyCentered(
+  await expect(main.getByRole("link", { name: "New wallet" })).toHaveCount(0);
+  await expect(
     main.getByRole("heading", { level: 1, name: "Wallets" }),
-    main.getByRole("link", { name: "New wallet" }),
-  );
+  ).toBeVisible();
 
   // Other desktop screens keep New transaction in the top bar and center their title-row actions.
   await page.goto("/categories");

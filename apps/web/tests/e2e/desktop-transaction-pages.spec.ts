@@ -92,6 +92,15 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   await expect(
     table.getByRole("columnheader", { name: "Date" }),
   ).toHaveAttribute("aria-sort", "descending");
+  await expect(page.getByRole("region", { name: "Income" })).toContainText(
+    "฿0.00",
+  );
+  await expect(
+    page.getByRole("region", { name: "Net expenses" }),
+  ).toContainText("฿3,250.00");
+  await expect(
+    page.getByRole("region", { name: "Net", exact: true }),
+  ).toContainText("−฿3,250.00");
 
   // A size in the address wins over the default and survives a reload.
   await chooseOption(rowsPerPage, "50");
@@ -121,6 +130,16 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   await expect(page).toHaveURL(/pageSize=10&page=2$/);
   await expect(pageLabel).toHaveText("Page 2 of 3");
   await expect(rows.first()).toContainText("15 Sep 2026");
+  // Summary widgets stay invariant across pages of the same filter set.
+  await expect(page.getByRole("region", { name: "Income" })).toContainText(
+    "฿0.00",
+  );
+  await expect(
+    page.getByRole("region", { name: "Net expenses" }),
+  ).toContainText("฿3,250.00");
+  await expect(
+    page.getByRole("region", { name: "Net", exact: true }),
+  ).toContainText("−฿3,250.00");
   await last.click();
   await expect(pageLabel).toHaveText("Page 3 of 3");
   await expect(rows).toHaveCount(5);

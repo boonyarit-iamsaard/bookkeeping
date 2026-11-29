@@ -2,12 +2,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { components } from "@/core/api/openapi.gen";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
-import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
+import { useOpenNewWalletDialog } from "@/features/wallets/components/new-wallet-dialog";
 import { WalletDataTable } from "@/features/wallets/components/wallet-data-table";
 import { WalletFilterPopover } from "@/features/wallets/components/wallet-filter-popover";
 import { EmptyWallets } from "@/features/wallets/components/wallet-list";
 import { WalletToolbarChips } from "@/features/wallets/components/wallet-toolbar-chips";
-import { WalletFormDesktop } from "@/features/wallets/screens/wallet-form.desktop";
 import type {
   WalletFilterValues,
   WalletsSearch,
@@ -16,14 +15,14 @@ import {
   buildWalletsView,
   filterWallets,
 } from "@/features/wallets/wallet-filters";
+import { walletSummaryItems } from "@/features/wallets/wallet-summary";
 import { TableCard } from "@/shared/components/dashboard-card";
 import { ErrorNotice } from "@/shared/components/error-notice";
-import {
-  EntryDialog,
-  EntrySavedNotice,
-  useEntryDialog,
-} from "@/shared/components/form/entry-dialog";
 import { TableCardSkeleton } from "@/shared/components/skeleton";
+import {
+  SummaryStrip,
+  SummaryStripSkeleton,
+} from "@/shared/components/summary-strip";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 interface WalletsDesktopProps {
@@ -87,13 +86,9 @@ export function WalletsDesktop({
   search,
 }: Readonly<WalletsDesktopProps>) {
   const navigate = useNavigate();
-  const newWallet = useEntryDialog();
+  const openNewWallet = useOpenNewWalletDialog();
   const view = buildWalletsView(search);
   const filteredWallets = filterWallets(collection.items, view);
-
-  function openNewWallet() {
-    newWallet.open();
-  }
 
   function showFilters(next: WalletFilterValues) {
     void navigate({
@@ -111,48 +106,33 @@ export function WalletsDesktop({
 
   return (
     <Page layout="wide">
-      <TitleBar
-        title="Wallets"
-        actions={<NewWalletLink variant="default" onOpen={openNewWallet} />}
-      />
+      <TitleBar title="Wallets" />
       {collection.items.length === 0 && !view.hasFilters ? (
         <div className="max-w-2xl">
           <EmptyWallets onCreateWallet={openNewWallet} />
         </div>
       ) : (
-        <TableCard className="overflow-clip">
-          <WalletDataTable
-            wallets={filteredWallets}
-            totalWalletCount={collection.items.length}
-            balance={collection.balance}
-            filtered={view.hasFilters}
-            toolbarStart={
-              <WalletToolbarChips view={view} onChange={showFilters} />
-            }
-            toolbarEnd={
-              <WalletFilterPopover
-                values={view.values}
-                onChange={showFilters}
-              />
-            }
-            empty={emptyNotice}
-          />
-        </TableCard>
+        <>
+          <SummaryStrip items={walletSummaryItems(collection.balance)} />
+          <TableCard className="overflow-clip">
+            <WalletDataTable
+              wallets={filteredWallets}
+              totalWalletCount={collection.items.length}
+              filtered={view.hasFilters}
+              toolbarStart={
+                <WalletToolbarChips view={view} onChange={showFilters} />
+              }
+              toolbarEnd={
+                <WalletFilterPopover
+                  values={view.values}
+                  onChange={showFilters}
+                />
+              }
+              empty={emptyNotice}
+            />
+          </TableCard>
+        </>
       )}
-      {newWallet.saved && (
-        <EntrySavedNotice>
-          <span className="font-semibold">Wallet created.</span> The list
-          includes it.
-        </EntrySavedNotice>
-      )}
-      <EntryDialog
-        {...newWallet.dialog}
-        title="New wallet"
-        className="sm:max-w-2xl"
-        loadError="This form could not load. Try again; nothing has been saved."
-      >
-        <WalletFormDesktop host={newWallet.host} />
-      </EntryDialog>
     </Page>
   );
 }
@@ -160,9 +140,10 @@ export function WalletsDesktop({
 export function WalletsDesktopLoading() {
   return (
     <Page layout="wide" loading>
-      <TitleBar title="Wallets" actions={<NewWalletLink variant="default" />} />
+      <TitleBar title="Wallets" />
       <output className="sr-only">Loading your records…</output>
       <div aria-hidden="true" className="contents">
+        <SummaryStripSkeleton />
         <TableCardSkeleton />
       </div>
     </Page>
