@@ -139,6 +139,31 @@ ever kill it (an equivalent mutant), on the line above, with the reason:
 // Stryker disable next-line EqualityOperator: on equal dates either argument is the answer
 ```
 
+## Verification artifacts
+
+Every kind of work leaves a concrete artifact that proves it works, with
+ephemeral outputs (`apps/web/test-results/shots/`, Stryker reports, and manual
+drill logs) kept uncommitted and their findings recorded against the ticket's
+checks in `/pr`'s `## Evidence` (**Before** / **After**, no embedded images
+required).
+
+| Work                   | Bucket                                                                                    | Artifact                                                                                                                                                    | Producer → Reader                                                                      | Where it lives                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Web UI**             | **Can do now** (`shot.spec.ts` + `ci:e2e`); **Needs setup** (`@matrix` layout assertions) | Focused Playwright / `ci:e2e` pass + `shot.spec.ts` PNGs (`SHOT_VIDEO=1` for interactions/motion), Before/After for existing-screen edits                   | Executor runs & inspects; CI runs `ci:e2e`; owner reads `/pr` + CI                     | Tests committed; PNGs/videos uncommitted in `apps/web/test-results/shots/`; findings in `/pr` `## Evidence` |
+| **API / server**       | **Can do now**                                                                            | Contract & integration test Before/After + OpenAPI/generated client diff                                                                                    | Executor runs; CI runs `ci`; owner reads `/pr` + CI                                    | Tests committed; output in `/pr` `## Evidence` + CI logs                                                    |
+| **Domain logic**       | **Can do now**                                                                            | Unit test Before/After + Stryker `test:mutation` score/survivor summary for changed `packages/domain` files                                                 | Executor runs unit + Stryker; CI runs unit; owner reads `/pr`                          | Tests committed; Stryker report uncommitted; summary in `/pr` `## Evidence`                                 |
+| **Database schema**    | **Can do now**                                                                            | Committed migration SQL + `check:database-migrations` / `check:migration-freeze` / integration tests + owner's manual `backup` run (`uploaded to manual/…`) | Executor produces SQL & checks; CI runs checks; **owner** runs `backup` & ticks PR box | Migration SQL committed; PR template box + `/pr` `## Evidence`                                              |
+| **CI workflows**       | **Can do now**                                                                            | Passing PR-branch GitHub Actions run + `lint:sh` / `format:check`                                                                                           | GitHub Actions / executor; owner reads PR checks                                       | PR check status + link in `/pr` `## Evidence`                                                               |
+| **Ops / infra**        | **Can't** (automate against live AWS/Railway in CI)                                       | Owner-run drill output (e.g. S3 restore drill, `uploaded to manual/…`) or config diff + `lint:sh`/script tests                                              | **Owner** runs live drill; owner verifies                                              | `/pr` `## Evidence` or issue comment                                                                        |
+| **Scripts / tooling**  | **Can do now**                                                                            | Failing → passing `test:scripts` + `lint:sh` / `types:check:scripts` + sample run output (or `diagrams` diff)                                               | Executor runs; CI runs `ci`; owner reads `/pr` + CI                                    | Tests committed; sample output in `/pr` `## Evidence`                                                       |
+| **Docs & ticket text** | **Can do now** (syntax/structure); **Can't** (prove prose clarity)                        | `lint:md`, `format:check`, `check:public-identifiers`, `acceptance-criteria.yaml` + human/grill review                                                      | Executor & CI run checks; owner reviews prose                                          | CI checks + `/pr` `## Evidence`                                                                             |
+
+Committed `toHaveScreenshot` PNG baselines are **Can't** at a sane cost:
+font and subpixel rendering drifts between Windows/WSL and Linux CI, and
+intentional UI changes create noisy binary churn. Deterministic `@matrix`
+layout assertions in Playwright plus agent-inspected `shot.spec.ts` PNGs and
+videos replace them.
+
 ## Local resource cost
 
 The [resource limits](../../AGENTS.md#local-resource-limits) rest on these
