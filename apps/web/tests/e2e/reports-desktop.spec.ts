@@ -32,7 +32,7 @@ test("the desktop grid pairs the net with the month, the charts, and the balance
   });
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   await page.goto("/reports");
@@ -44,7 +44,7 @@ test("the desktop grid pairs the net with the month, the charts, and the balance
   const trend = page.getByRole("region", { name: "Last six months" });
   const balances = page.getByRole("region", { name: "Wallet balances" });
   const overTime = page.getByRole("region", { name: "Balance over time" });
-  await expect(net).toContainText("−฿80.00");
+  await expect(net).toContainText("(฿80.00)");
   await expect(balances.getByLabel("Balance date")).toBeVisible();
 
   // Each row's cards share one top and one height, the left beside the right.

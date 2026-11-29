@@ -68,7 +68,8 @@ describe("editableTransaction", () => {
   test("reads a refund's category and tags as its expense's and carries the expense", () => {
     const refundOf = {
       id: "expense-1",
-      amountLabel: "฿500.00",
+      amountLabel: "(฿500.00)",
+      amountSpokenLabel: "−฿500.00",
       transactionDate: "2026-09-02",
       categoryId: "category-1",
       categoryLabel: "Food & Drink › Groceries",

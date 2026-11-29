@@ -147,7 +147,7 @@ test("desktop history's type filter link, column menu and one-line tags cell", {
     "Actions",
   ]);
   await expect(headers.nth(1).locator(".sr-only")).toHaveText("Type");
-  const income = rows.filter({ hasText: "+" }).first();
+  const income = rows.filter({ hasText: "฿500.00" });
   const incomeIcon = income.getByRole("button", { name: "Income" });
   await incomeIcon.hover();
   await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(

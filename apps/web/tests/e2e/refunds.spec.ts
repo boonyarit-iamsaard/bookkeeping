@@ -32,7 +32,7 @@ test("a linked refund starts from the expense, falls back when the original wall
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("500");
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-02");
-  await page.getByRole("button", { name: "Save −฿500.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.locator("[data-transaction-row]").getByRole("link").click();
   await expect(
@@ -51,7 +51,7 @@ test("a linked refund starts from the expense, falls back when the original wall
   ).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
   const chip = page.getByRole("link", { name: /^Refund of Uncategorized/ });
-  await expect(chip).toContainText("−฿500.00");
+  await expect(chip).toContainText("(฿500.00)");
   await expect(chip).toContainText("2 Sep 2026");
   await expect(chip).toContainText("฿500.00 left");
   expect(
@@ -68,7 +68,7 @@ test("a linked refund starts from the expense, falls back when the original wall
   await expect(page.getByLabel("Amount")).toBeFocused();
   await expect(page.getByLabel("Received in")).toContainText("Cash");
   await page.getByLabel("Amount").fill("600");
-  await page.getByRole("button", { name: "Save +฿600.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿600.00 · Cash" }).click();
   await expect(page.locator("#amount-error")).toContainText(
     "Only ฿500.00 of this expense is left",
   );
@@ -87,7 +87,8 @@ test("a linked refund starts from the expense, falls back when the original wall
   const rows = page.locator("[data-transaction-row]");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Refund · Uncategorized");
-  await expect(rows.first()).toContainText("+฿100.00");
+  await expect(rows.first()).toContainText("฿100.00");
+  await expect(rows.first().locator(".money")).not.toContainText("(");
   await expect(
     rows.first().getByRole("link", { name: "View original expense" }),
   ).toHaveAttribute("href", `/transactions/${expenseId}`);
@@ -134,12 +135,12 @@ test("a linked refund starts from the expense, falls back when the original wall
   await chooseOption(receivingWallet, "Bank");
   await page.getByLabel("Amount").fill("50");
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-02");
-  await page.getByRole("button", { name: "Save +฿50.00 · Bank" }).click();
+  await page.getByRole("button", { name: "Save ฿50.00 · Bank" }).click();
   await expect(page.locator("#transactionDate-error")).toContainText(
     "history starts on 3 Sep 2026",
   );
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-03");
-  await page.getByRole("button", { name: "Save +฿50.00 · Bank" }).click();
+  await page.getByRole("button", { name: "Save ฿50.00 · Bank" }).click();
   await expectSavedRecord(page);
   await page.goto("/wallets");
   await expect(
@@ -156,9 +157,12 @@ test("a linked refund starts from the expense, falls back when the original wall
     .first()
     .click();
   await expect(page.getByRole("heading", { name: "Refund" })).toBeVisible();
-  await expect(page.locator("dl")).toContainText(
-    "Refund of−฿500.00 on 2 Sep 2026",
-  );
+  // The link reads the expense with a true minus and shows it in parentheses.
+  const refundOf = page
+    .locator("dl")
+    .getByRole("link", { name: "−฿500.00 on 2 Sep 2026" });
+  await expect(page.locator("dl")).toContainText("Refund of");
+  await expect(refundOf.locator("[aria-hidden=true]")).toHaveText("(฿500.00)");
   await expect(page.locator("dl")).toContainText(
     "Received inCash · Cash · Archived",
   );
@@ -171,7 +175,7 @@ test("a linked refund starts from the expense, falls back when the original wall
   await chooseOption(page.getByLabel("Received in"), "Bank");
   await expect(page.getByLabel("Amount")).toHaveValue("350.00");
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-03");
-  await page.getByRole("button", { name: "Save +฿350.00 · Bank" }).click();
+  await page.getByRole("button", { name: "Save ฿350.00 · Bank" }).click();
   await expectSavedRecord(page);
   await page.goto(`/transactions/${expenseId}`);
   await expect(page.getByText("Fully refunded")).toBeVisible();

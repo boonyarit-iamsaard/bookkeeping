@@ -1,50 +1,80 @@
 import type { Currency } from "@bookkeeping/domain/money";
-import { formatMoney, formatMoneyParts } from "@bookkeeping/domain/money";
+import {
+  formatMoney,
+  formatMoneyParts,
+  formatMoneySpoken,
+} from "@bookkeeping/domain/money";
 import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney } from "@/core/api/money";
 import { cn } from "@/shared/helpers/cn";
 
 interface MoneyProps {
   amount: ApiMoney;
-  /** Prefixed as given, such as "−" when the figure's meaning carries it. */
-  sign?: string;
+  /** Shows the figure as an outflow: in parentheses, read with a minus. */
+  outflow?: boolean;
   /** Display figures step the currency symbol and fraction down. */
   display?: boolean;
+  /**
+   * In a right-aligned figure column, a figure without parentheses reserves
+   * the width of `)` so its digits line up with bracketed figures.
+   */
+  columnAligned?: boolean;
   className?: string;
 }
 
 /**
- * A THB figure in bold Inter with tabular digits, always two decimals and a
- * true minus sign, never rounded.
+ * A THB figure in bold Inter with tabular digits, always two decimals and
+ * negatives in parentheses, never rounded. Screen readers hear a true minus.
  */
 export function Money({
   amount,
-  sign = "",
+  outflow = false,
   display = false,
+  columnAligned = false,
   className,
 }: Readonly<MoneyProps>) {
-  const amountInMinorUnits = parseApiMoney(amount);
+  const parsed = parseApiMoney(amount);
+  const amountInMinorUnits = outflow ? -parsed : parsed;
   const currency: Currency = amount.currency;
+  // A pseudo-element keeps the reserved `)` out of textContent, and being
+  // invisible, out of what screen readers announce.
+  const rootClassName = cn(
+    "money",
+    columnAligned &&
+      amountInMinorUnits >= 0n &&
+      "after:invisible after:content-[')']",
+    className,
+  );
+
+  const spoken = (
+    <span className="sr-only">
+      {formatMoneySpoken({ amountInMinorUnits, currency })}
+    </span>
+  );
 
   if (!display) {
+    const visible = formatMoney({ amountInMinorUnits, currency });
+    if (amountInMinorUnits >= 0n) {
+      return (
+        <span className={rootClassName} translate="no">
+          {visible}
+        </span>
+      );
+    }
     return (
-      <span className={cn("money", className)} translate="no">
-        {sign}
-        {formatMoney({ amountInMinorUnits, currency })}
+      <span className={rootClassName} translate="no">
+        {spoken}
+        <span aria-hidden="true">{visible}</span>
       </span>
     );
   }
 
   const parts = formatMoneyParts({ amountInMinorUnits, currency });
   return (
-    <span className={cn("money", className)} translate="no">
-      <span className="sr-only">
-        {sign}
-        {formatMoney({ amountInMinorUnits, currency })}
-      </span>
+    <span className={rootClassName} translate="no">
+      {spoken}
       <span aria-hidden="true">
-        {sign}
-        {parts.sign}
+        {parts.open}
         <span className="mr-[0.08em] text-[0.6em] font-semibold opacity-70">
           {parts.symbol}
         </span>
@@ -52,6 +82,7 @@ export function Money({
         <span className="text-[0.6em] font-semibold opacity-70">
           .{parts.fraction}
         </span>
+        {parts.close}
       </span>
     </span>
   );

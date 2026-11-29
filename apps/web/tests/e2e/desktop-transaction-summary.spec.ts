@@ -34,7 +34,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await recordDialog.getByRole("radio", { name: "Income" }).click();
   await recordDialog.getByLabel("Amount").fill("500");
   await recordDialog
-    .getByRole("button", { name: "Save +฿500.00 · Cash" })
+    .getByRole("button", { name: "Save ฿500.00 · Cash" })
     .click();
   await expect(recordDialog).toHaveCount(0);
   await expectSummary(page, {
@@ -51,7 +51,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await expect(recordDialog).toBeVisible();
   await recordDialog.getByLabel("Amount").fill("80");
   await recordDialog
-    .getByRole("button", { name: "Save −฿80.00 · Cash" })
+    .getByRole("button", { name: "Save ฿80.00 · Cash" })
     .click();
   await expect(recordDialog).toHaveCount(0);
   await expectSummary(page, {
@@ -74,7 +74,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await page.getByRole("menuitem", { name: "Edit" }).click();
   const editDialog = page.getByRole("dialog", { name: "Edit expense" });
   await editDialog.getByLabel("Amount").fill("70");
-  await editDialog.getByRole("button", { name: "Save −฿70.00 · Cash" }).click();
+  await editDialog.getByRole("button", { name: "Save ฿70.00 · Cash" }).click();
   await expect(editDialog).toHaveCount(0);
   await expectSummary(page, {
     income: "฿500.00",
@@ -91,7 +91,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   const refundDialog = page.getByRole("dialog", { name: "Record refund" });
   await refundDialog.getByLabel("Amount").fill("10");
   await refundDialog
-    .getByRole("button", { name: "Save +฿10.00 · Cash" })
+    .getByRole("button", { name: "Save ฿10.00 · Cash" })
     .click();
   await expect(refundDialog).toHaveCount(0);
   await expectSummary(page, {
@@ -118,7 +118,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
     incomeCaption: "0 entries",
     netExpenses: "฿60.00",
     netExpensesCaption: "1 expense · 1 refund",
-    net: "−฿60.00",
+    net: "(฿60.00)",
     netCaption: "2 transactions",
   });
 });

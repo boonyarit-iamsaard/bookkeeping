@@ -52,7 +52,7 @@ test("a wallet's page shows its balance and only its transactions", async ({
   ).toContainText("Cash");
   const rows = page.locator("[data-transaction-row]");
   await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText("−฿80.00");
+  await expect(rows).toContainText("(฿80.00)");
   // A wallet page is a place, not a form: the tab bar stays.
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
 

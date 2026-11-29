@@ -140,7 +140,7 @@ test("creates a tag inline on an expense, filters history, merges it, and delete
   await expect(tagsField).toContainText("Corner cafe");
   await expect(page.getByLabel("Amount")).toHaveValue("60");
   await expect(page.getByLabel("Note")).toHaveValue("Morning coffee");
-  await page.getByRole("button", { name: "Save −฿60.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿60.00 · Cash" }).click();
   const saved = await expectSavedRecord(page);
   await expect(saved.getByRole("list", { name: "Tags" })).toHaveText(
     "Corner cafe",

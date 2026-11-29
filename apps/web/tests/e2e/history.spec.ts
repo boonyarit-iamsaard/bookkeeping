@@ -35,7 +35,7 @@ test("filters apply through the address and open the saved record", {
   await expect(page.getByText("Nothing recorded yet")).toBeVisible();
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("500");
-  await page.getByRole("button", { name: "Save −฿500.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
   await expectSavedRecord(page);
   await expect(page.locator("[data-saved]")).toBeInViewport();
   const expenseHref = await page.locator("[data-saved] a").getAttribute("href");
@@ -106,7 +106,7 @@ test("filters apply through the address and open the saved record", {
   await expect(
     page.getByRole("heading", { name: "Expense", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("−฿500.00");
+  await expect(page.getByRole("main")).toContainText("(฿500.00)");
   const detail = page.getByRole("definition");
   await expect(detail.filter({ hasText: "Cash · Cash" })).toBeVisible();
   await expect(detail.filter({ hasText: "No note" })).toBeVisible();

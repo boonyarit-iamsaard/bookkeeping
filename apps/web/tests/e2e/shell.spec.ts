@@ -184,7 +184,7 @@ test("back goes to the logical parent, even from a deep link", async ({
   });
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expectSavedRecord(page);
   const detailHref = await page.locator("[data-saved] a").getAttribute("href");
   if (!detailHref) {

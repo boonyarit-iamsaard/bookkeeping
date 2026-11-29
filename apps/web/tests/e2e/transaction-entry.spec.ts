@@ -54,7 +54,7 @@ test("records an expense and an income with the default wallet and chosen catego
   await expect(category).toHaveText("Food & Drink › Groceries");
 
   await page.getByLabel("Amount").fill("120");
-  await page.getByRole("button", { name: "Save −฿120.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿120.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   await page.goto("/transactions/new");
@@ -69,7 +69,7 @@ test("records an expense and an income with the default wallet and chosen catego
     .getByRole("button", { name: "Salary", exact: true })
     .click();
   await page.getByLabel("Amount").fill("250");
-  await page.getByRole("button", { name: "Save +฿250.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿250.00 · Cash" }).click();
   await expectSavedRecord(page);
 
   await page.goto("/wallets");
@@ -118,7 +118,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
   // Seed the last-used wallet as Cash before opening capture from other screens.
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("5");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   await expectSavedRecord(page);
 
   const newTransaction = page
@@ -130,7 +130,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
   expect(entryUrl.searchParams.get("origin")).toBe("/");
   expect(entryUrl.searchParams.get("wallet")).toBeNull();
   await page.getByLabel("Amount").fill("11");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   let saved = await expectSavedRecord(page);
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(saved).toHaveClass(/fade-in/);
@@ -146,7 +146,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
     "Cash",
   );
   await page.getByLabel("Amount").fill("12");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   saved = await expectSavedRecord(page);
   const transactionsUrl = new URL(page.url());
   expect(transactionsUrl.pathname).toBe("/transactions");
@@ -163,7 +163,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
     "Savings",
   );
   await page.getByLabel("Amount").fill("13");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   saved = await expectSavedRecord(page);
   expect(new URL(page.url()).pathname).toBe(savingsUrl.pathname);
   await expect(saved).toHaveClass(/fade-in/);
@@ -232,7 +232,7 @@ test("validation keeps values, rejects a date before opening, and shows server e
   const date = page.getByLabel("Date", { exact: true });
   const beforeOpening = addDays(today, -4);
   await chooseDate(date, beforeOpening);
-  await page.getByRole("button", { name: "Save −฿50.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿50.00 · Cash" }).click();
   await expect(page.locator("#transactionDate-error")).toContainText(
     `history starts on ${formatCalendarDate(openingDate)}`,
   );
@@ -259,7 +259,7 @@ test("validation keeps values, rejects a date before opening, and shows server e
       }),
     });
   });
-  await page.getByRole("button", { name: "Save −฿50.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿50.00 · Cash" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "already saved with different details",
   );
@@ -293,7 +293,7 @@ test("creating a category inline selects it for the entry", async ({
   );
 
   await page.getByLabel("Amount").fill("20");
-  await page.getByRole("button", { name: "Save −฿20.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿20.00 · Cash" }).click();
   await expectSavedRecord(page);
   await page.goto("/wallets");
   await expect(
@@ -548,7 +548,7 @@ test("a date that becomes future at Bangkok midnight keeps the chosen value and 
     "false",
   );
 
-  await page.getByRole("button", { name: "Save −฿50.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿50.00 · Cash" }).click();
   await expect(page.locator("#transactionDate-error")).toHaveText(
     "The date cannot be in the future",
   );

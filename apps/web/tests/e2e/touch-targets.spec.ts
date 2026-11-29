@@ -70,7 +70,7 @@ test("phone controls keep a 44px touch target", async ({ page }) => {
   // Record an expense so the destructive and refund actions are reachable.
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save −฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
   await expectSavedRecord(page);
   const savedHref = await page.locator("[data-saved] a").getAttribute("href");
   if (!savedHref) {

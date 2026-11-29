@@ -81,7 +81,7 @@ export function ExpenseRefundsView({
                 </span>
                 <Money
                   amount={refund.amount}
-                  sign="+"
+                  columnAligned
                   className="shrink-0 text-base"
                 />
               </Link>

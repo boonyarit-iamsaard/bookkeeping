@@ -158,7 +158,7 @@ test(
     ).toContainText("฿13,000.01");
     await expect(
       page.locator("[data-wallet-row]").filter({ hasText: /^Savings/ }),
-    ).toContainText("−฿1,000.01");
+    ).toContainText("(฿1,000.01)");
   },
 );
 
@@ -178,7 +178,7 @@ test("one wallet explains why a transfer cannot be saved", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Save/ })).toBeDisabled();
   await page.getByRole("radio", { name: "Expense" }).click();
   await expect(
-    page.getByRole("button", { name: "Save −฿10.00 · Cash" }),
+    page.getByRole("button", { name: "Save ฿10.00 · Cash" }),
   ).toBeEnabled();
   await expect(page.getByRole("button", { name: /^Category/ })).toHaveText(
     "Uncategorized",
