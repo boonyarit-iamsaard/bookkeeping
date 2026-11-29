@@ -41,7 +41,7 @@ test("from 1024px New transaction opens over the screen and saving keeps it ther
   expect(page.url()).toBe(screenUrl);
 
   await dialog.getByLabel("Amount").fill("14");
-  await dialog.getByRole("button", { name: /^Save −/ }).click();
+  await dialog.getByRole("button", { name: /^Save ฿/ }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("Transaction saved.")).toBeVisible();
   expect(page.url()).toBe(screenUrl);

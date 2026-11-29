@@ -118,7 +118,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
   // Seed the last-used wallet as Cash before opening capture from other screens.
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("5");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   await expectSavedRecord(page);
 
   const newTransaction = page
@@ -130,7 +130,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
   expect(entryUrl.searchParams.get("origin")).toBe("/");
   expect(entryUrl.searchParams.get("wallet")).toBeNull();
   await page.getByLabel("Amount").fill("11");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   let saved = await expectSavedRecord(page);
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(saved).toHaveClass(/fade-in/);
@@ -146,7 +146,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
     "Cash",
   );
   await page.getByLabel("Amount").fill("12");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   saved = await expectSavedRecord(page);
   const transactionsUrl = new URL(page.url());
   expect(transactionsUrl.pathname).toBe("/transactions");
@@ -163,7 +163,7 @@ test("capture returns to its opening screen, preserves filters, and chooses the 
     "Savings",
   );
   await page.getByLabel("Amount").fill("13");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   saved = await expectSavedRecord(page);
   expect(new URL(page.url()).pathname).toBe(savingsUrl.pathname);
   await expect(saved).toHaveClass(/fade-in/);

@@ -37,7 +37,7 @@ async function recordExpenseThroughForm(
   if (transactionDate) {
     await chooseDate(page.getByLabel("Date", { exact: true }), transactionDate);
   }
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   await expectSavedRecord(page);
   await page
     .locator("[data-transaction-row][data-saved]")
@@ -62,7 +62,7 @@ test("history rows show the whole financial date beside long wallets, notes and 
   await page.getByLabel("Amount").fill("1234567.89");
   await page.getByLabel("Note", { exact: false }).fill(note);
   await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-20");
-  await page.getByRole("button", { name: /^Save −/ }).click();
+  await page.getByRole("button", { name: /^Save ฿/ }).click();
   await expectSavedRecord(page);
   await createWalletThroughForm(page, {
     name: "Pocket",
