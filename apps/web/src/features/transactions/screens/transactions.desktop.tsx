@@ -21,8 +21,13 @@ import type {
 } from "@/features/transactions/history-schema";
 import { historyReadSearch } from "@/features/transactions/history-view";
 import { useHistoryReads } from "@/features/transactions/hooks/use-history-reads";
+import { transactionSummaryItems } from "@/features/transactions/transaction-summary";
 import { TableCard } from "@/shared/components/dashboard-card";
 import { TableCardSkeleton } from "@/shared/components/skeleton";
+import {
+  SummaryStrip,
+  SummaryStripSkeleton,
+} from "@/shared/components/summary-strip";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 interface TransactionsDesktopProps {
@@ -61,13 +66,14 @@ function NoMatchingTransactions({
   );
 }
 
-/** The desktop list's loading shape: the title and a table. */
+/** The desktop list's loading shape: the title, summary strip, and a table. */
 export function TransactionsDesktopLoading() {
   return (
     <Page layout="wide" loading>
       <TitleBar title="Transactions" />
       <output className="sr-only">Loading your records…</output>
       <div aria-hidden="true" className="contents">
+        <SummaryStripSkeleton />
         <TableCardSkeleton rows={5} />
       </div>
     </Page>
@@ -80,10 +86,19 @@ export function TransactionsDesktop({
 }: Readonly<TransactionsDesktopProps>) {
   const navigate = useNavigate();
   const readSearch = historyReadSearch(search, { desktop: true });
-  const { view, pending, transactions, total, filterErrors, ...collections } =
-    useHistoryReads(readSearch);
+  const {
+    view,
+    pending,
+    transactions,
+    total,
+    summary,
+    filterErrors,
+    ...collections
+  } = useHistoryReads(readSearch);
   const lastPage =
     view.state === "valid" ? lastHistoryPage(readSearch, total) : undefined;
+  const showSummaryStrip =
+    view.state === "invalid" || view.hasFilters || total > 0;
 
   function show(change: HistoryTableSettings) {
     void navigate({
@@ -139,6 +154,9 @@ export function TransactionsDesktop({
     <Page layout="wide">
       <TitleBar title="Transactions" />
       {search.deleted === 1 && <TransactionDeletedNotice />}
+      {showSummaryStrip && (
+        <SummaryStrip items={transactionSummaryItems(summary, total)} />
+      )}
       {lastPage !== undefined ? (
         <PastLastPage
           page={search.page ?? 1}

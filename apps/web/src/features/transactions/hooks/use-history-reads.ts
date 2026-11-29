@@ -29,6 +29,8 @@ export function useHistoryReads(search: Readonly<HistorySearch>) {
     transactions: listQuery && page ? page.items : [],
     /** The filtered list's size. */
     total: listQuery && page ? page.page.total : 0,
+    /** The filtered list's summary, or null when filters are invalid or loading. */
+    summary: listQuery && page ? page.summary : null,
     filterErrors: view.state === "invalid" ? view.errors : [],
     wallets: walletCollection.items,
     categories: categoryCollection.items,
