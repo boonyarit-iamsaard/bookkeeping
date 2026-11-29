@@ -145,7 +145,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     incomeCaption: "0 entries",
     netExpenses: "฿110.00",
     netExpensesCaption: "2 expenses · 1 refund",
-    net: "−฿110.00",
+    net: "(฿110.00)",
     netCaption: "4 transactions",
   });
   await expect(rows.nth(0)).toContainText("Transfer");
@@ -188,7 +188,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     incomeCaption: "0 entries",
     netExpenses: "฿130.00",
     netExpensesCaption: "2 expenses",
-    net: "−฿130.00",
+    net: "(฿130.00)",
     netCaption: "2 transactions",
   });
   // Tags are pills in the same popover, not a second one.
