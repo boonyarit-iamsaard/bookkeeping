@@ -408,7 +408,7 @@ A violet-blue family on tinted neutrals: Iris acts, Midnight holds the figure, a
 
 **Money:** Inter through the `money` treatment: tabular digits, the `tnum` and `cv01` features, weight 650, and -0.012em tracking.
 
-**Character:** one confident grotesque for everything. Headings are bold and tightly tracked; money is heavy and tabular, so figures stack in columns while keeping Inter's proportional shapes.
+**Character:** one confident grotesque for everything. Headings are bold and tightly tracked; money is heavy and tabular, so figures stack in columns while keeping Inter's proportional shapes. In right-aligned figure columns (phone transaction and wallet lists, Data Table amount and balance columns, refund rows) a bare figure reserves the unspoken width of `)` so its digits line up with bracketed ones; inline text, captions, buttons, the hero and summary-strip figures stay tight.
 
 ### Hierarchy
 

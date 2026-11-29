@@ -128,6 +128,7 @@ export function transactionColumns(
         <Money
           amount={row.original.amount}
           outflow={isOutflow(row.original.type)}
+          columnAligned
           className="font-medium"
         />
       ),

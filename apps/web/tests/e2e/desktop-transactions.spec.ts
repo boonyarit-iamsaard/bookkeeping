@@ -121,6 +121,26 @@ async function seedLedger(page: Page) {
   return { cash, savings, lunch };
 }
 
+/** The right edge of a figure's last visible digit, skipping the sr-only copy. */
+function lastDigitRight(element: Element) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let right = Number.NaN;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest(".sr-only")) {
+      continue;
+    }
+    const text = node.textContent ?? "";
+    const index = text.search(/\d(?!.*\d)/);
+    if (index >= 0) {
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      right = range.getBoundingClientRect().right;
+    }
+  }
+  return right;
+}
+
 test("desktop history is one table with a Filters popover, and a wallet page of the same rows", {
   tag: "@matrix",
 }, async ({ page }) => {
@@ -156,6 +176,14 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(rows.nth(1)).toContainText("฿20.00");
   await expect(rows.nth(2)).toContainText("Coffee");
   await expect(rows.nth(2)).toContainText("(฿80.00)");
+  // A bare figure reserves the width of `)`, so its last digit lines up
+  // with the bracketed figure's in the Amount column.
+  const [bareDigitRight, bracketedDigitRight] = await Promise.all(
+    [rows.nth(1), rows.nth(2)].map((row) =>
+      row.locator(".money").evaluate(lastDigitRight),
+    ),
+  );
+  expect(Math.abs(bareDigitRight - bracketedDigitRight)).toBeLessThan(1);
   await expect(
     page.getByRole("button", { name: "Filter", exact: true }),
   ).toHaveCount(0);

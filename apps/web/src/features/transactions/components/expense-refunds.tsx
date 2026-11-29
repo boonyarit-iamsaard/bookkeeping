@@ -79,7 +79,11 @@ export function ExpenseRefundsView({
                     {refund.wallet.archived && " (Archived)"}
                   </span>
                 </span>
-                <Money amount={refund.amount} className="shrink-0 text-base" />
+                <Money
+                  amount={refund.amount}
+                  columnAligned
+                  className="shrink-0 text-base"
+                />
               </Link>
             </li>
           ))}

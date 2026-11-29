@@ -14,6 +14,11 @@ interface MoneyProps {
   outflow?: boolean;
   /** Display figures step the currency symbol and fraction down. */
   display?: boolean;
+  /**
+   * In a right-aligned figure column, a figure without parentheses reserves
+   * the width of `)` so its digits line up with bracketed figures.
+   */
+  columnAligned?: boolean;
   className?: string;
 }
 
@@ -25,11 +30,21 @@ export function Money({
   amount,
   outflow = false,
   display = false,
+  columnAligned = false,
   className,
 }: Readonly<MoneyProps>) {
   const parsed = parseApiMoney(amount);
   const amountInMinorUnits = outflow ? -parsed : parsed;
   const currency: Currency = amount.currency;
+  // A pseudo-element keeps the reserved `)` out of textContent, and being
+  // invisible, out of what screen readers announce.
+  const rootClassName = cn(
+    "money",
+    columnAligned &&
+      amountInMinorUnits >= 0n &&
+      "after:invisible after:content-[')']",
+    className,
+  );
 
   const spoken = (
     <span className="sr-only">
@@ -41,13 +56,13 @@ export function Money({
     const visible = formatMoney({ amountInMinorUnits, currency });
     if (visible === formatMoneySpoken({ amountInMinorUnits, currency })) {
       return (
-        <span className={cn("money", className)} translate="no">
+        <span className={rootClassName} translate="no">
           {visible}
         </span>
       );
     }
     return (
-      <span className={cn("money", className)} translate="no">
+      <span className={rootClassName} translate="no">
         {spoken}
         <span aria-hidden="true">{visible}</span>
       </span>
@@ -56,7 +71,7 @@ export function Money({
 
   const parts = formatMoneyParts({ amountInMinorUnits, currency });
   return (
-    <span className={cn("money", className)} translate="no">
+    <span className={rootClassName} translate="no">
       {spoken}
       <span aria-hidden="true">
         {parts.open}
