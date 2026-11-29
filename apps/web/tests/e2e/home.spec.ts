@@ -101,6 +101,7 @@ test("Home shows the total, Today, this month and the latest entries", async ({
   await expect(rows).toHaveCount(3);
   // Newest first: the income was recorded last.
   await expect(rows.first()).toContainText("฿500.00");
+  await expect(rows.first().locator(".money")).not.toContainText("(");
   await rows.nth(1).getByRole("link").click();
   await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+$/);
 

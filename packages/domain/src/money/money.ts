@@ -98,8 +98,9 @@ export function formatMoney(amount: Readonly<MoneyAmount>): string {
 
 /** Formats integer satang for screen readers: negatives keep a true minus, "−฿120.50". */
 export function formatMoneySpoken(amount: Readonly<MoneyAmount>): string {
-  const { open, symbol, whole, fraction } = formatMoneyParts(amount);
-  return `${open ? MINUS_SIGN : ""}${symbol}${whole}.${fraction}`;
+  const { symbol, whole, fraction } = formatMoneyParts(amount);
+  const sign = amount.amountInMinorUnits < 0n ? MINUS_SIGN : "";
+  return `${sign}${symbol}${whole}.${fraction}`;
 }
 
 /**

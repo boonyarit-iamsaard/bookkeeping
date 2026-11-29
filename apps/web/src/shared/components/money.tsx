@@ -54,7 +54,7 @@ export function Money({
 
   if (!display) {
     const visible = formatMoney({ amountInMinorUnits, currency });
-    if (visible === formatMoneySpoken({ amountInMinorUnits, currency })) {
+    if (amountInMinorUnits >= 0n) {
       return (
         <span className={rootClassName} translate="no">
           {visible}

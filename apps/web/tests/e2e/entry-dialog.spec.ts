@@ -47,7 +47,9 @@ test("from 1024px New transaction opens over the screen and saving keeps it ther
   expect(page.url()).toBe(screenUrl);
   // The screen behind refreshed its reads, so the new row is already listed.
   await expect(
-    page.getByRole("table", { name: "Transactions" }).getByText("14.00"),
+    page
+      .getByRole("table", { name: "Transactions" })
+      .getByText("(฿14.00)", { exact: true }),
   ).toBeVisible();
 
   // A direct load is still the page, not a dialog over nothing.

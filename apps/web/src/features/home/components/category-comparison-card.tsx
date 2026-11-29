@@ -99,11 +99,9 @@ interface ChangeCellProps {
 }
 
 function ChangeCell({ row }: Readonly<ChangeCellProps>) {
-  const change = figureChange(row.current, row.previous);
   return (
     <span className="text-muted-foreground inline-flex items-center gap-1.5">
-      <ChangeMark change={change} />
-      {change.direction === "same" && "Same"}
+      <ChangeMark change={figureChange(row.current, row.previous)} />
     </span>
   );
 }

@@ -100,7 +100,7 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   ).toContainText("฿3,250.00");
   await expect(
     page.getByRole("region", { name: "Net", exact: true }),
-  ).toContainText("−฿3,250.00");
+  ).toContainText("(฿3,250.00)");
 
   // A size in the address wins over the default and survives a reload.
   await chooseOption(rowsPerPage, "50");
@@ -139,7 +139,7 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   ).toContainText("฿3,250.00");
   await expect(
     page.getByRole("region", { name: "Net", exact: true }),
-  ).toContainText("−฿3,250.00");
+  ).toContainText("(฿3,250.00)");
   await last.click();
   await expect(pageLabel).toHaveText("Page 3 of 3");
   await expect(rows).toHaveCount(5);

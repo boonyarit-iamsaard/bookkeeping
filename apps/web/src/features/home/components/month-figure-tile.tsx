@@ -36,23 +36,37 @@ const CHANGE_ARROWS = {
 
 interface ChangeMarkProps {
   change: FigureChange;
+  /** Last month's short name, read as "from Oct" or "Same as Oct". */
+  since?: string;
 }
 
 /**
  * The change's direction mark and unsigned size: an arrow named "up" or
- * "down" for screen readers, or the equal mark when nothing moved.
+ * "down" for screen readers, or the equal mark and "Same" when nothing moved.
  */
-export function ChangeMark({ change }: Readonly<ChangeMarkProps>) {
+export function ChangeMark({ change, since }: Readonly<ChangeMarkProps>) {
   if (change.direction === "same") {
-    return <Equal aria-hidden="true" strokeWidth={2.25} className="size-3.5" />;
+    return (
+      <>
+        <Equal
+          aria-hidden="true"
+          strokeWidth={2.25}
+          className="size-3.5 shrink-0"
+        />
+        <span>Same{since && ` as ${since}`}</span>
+      </>
+    );
   }
   const arrow = CHANGE_ARROWS[change.direction];
   return (
-    <span className="whitespace-nowrap">
-      <span role="img" aria-label={arrow.label}>
-        {arrow.glyph}
-      </span>{" "}
-      <Money amount={change.amount} />
+    <span>
+      <span className="whitespace-nowrap">
+        <span role="img" aria-label={arrow.label}>
+          {arrow.glyph}
+        </span>{" "}
+        <Money amount={change.amount} />
+      </span>
+      {since && ` from ${since}`}
     </span>
   );
 }
@@ -102,16 +116,7 @@ export function MonthFigureTile({
       </p>
       {change && (
         <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-sm">
-          {change.direction === "same" ? (
-            <>
-              <ChangeMark change={change} />
-              <span>Same as {lastMonth}</span>
-            </>
-          ) : (
-            <span>
-              <ChangeMark change={change} /> from {lastMonth}
-            </span>
-          )}
+          <ChangeMark change={change} since={lastMonth} />
         </p>
       )}
     </section>

@@ -88,6 +88,7 @@ test("a linked refund starts from the expense, falls back when the original wall
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Refund · Uncategorized");
   await expect(rows.first()).toContainText("฿100.00");
+  await expect(rows.first().locator(".money")).not.toContainText("(");
   await expect(
     rows.first().getByRole("link", { name: "View original expense" }),
   ).toHaveAttribute("href", `/transactions/${expenseId}`);
@@ -156,7 +157,12 @@ test("a linked refund starts from the expense, falls back when the original wall
     .first()
     .click();
   await expect(page.getByRole("heading", { name: "Refund" })).toBeVisible();
-  await expect(page.locator("dl")).toContainText("(฿500.00) on 2 Sep 2026");
+  // The link reads the expense with a true minus and shows it in parentheses.
+  const refundOf = page
+    .locator("dl")
+    .getByRole("link", { name: "−฿500.00 on 2 Sep 2026" });
+  await expect(page.locator("dl")).toContainText("Refund of");
+  await expect(refundOf.locator("[aria-hidden=true]")).toHaveText("(฿500.00)");
   await expect(page.locator("dl")).toContainText(
     "Received inCash · Cash · Archived",
   );

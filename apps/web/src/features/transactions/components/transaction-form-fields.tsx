@@ -141,7 +141,7 @@ export function LinkedExpenseChip({
     <Link
       to="/transactions/$transactionId"
       params={{ transactionId: expense.id }}
-      aria-label={`Refund of ${expense.categoryLabel}, ${expense.amountLabel} on ${formatCalendarDate(expense.transactionDate)}, ${refundAllowanceLabel(expense)} left to refund. Open the expense.`}
+      aria-label={`Refund of ${expense.categoryLabel}, ${expense.amountSpokenLabel} on ${formatCalendarDate(expense.transactionDate)}, ${refundAllowanceLabel(expense)} left to refund. Open the expense.`}
       className="bg-muted hover:bg-accent focus-visible:ring-ring/45 flex min-h-16 min-w-0 items-center gap-3.5 rounded-xl px-3 py-2.5 transition-colors duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none"
     >
       <CategoryTile
@@ -156,7 +156,7 @@ export function LinkedExpenseChip({
         </span>
         <span className="text-muted-foreground block text-sm wrap-break-word">
           <span className="money" translate="no">
-            ({expense.amountLabel})
+            {expense.amountLabel}
           </span>{" "}
           ·{" "}
           <span className="whitespace-nowrap">
