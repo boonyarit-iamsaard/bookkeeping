@@ -1,8 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { z } from "zod";
+import { cashWalletId, signInAsDemoAccount } from "./helpers/demo-account";
 
 // Screenshots for a visual check, not a test: `pnpm test:e2e:shot` sets these.
 const routes = process.env.SHOT_ROUTES?.split(",").filter(Boolean) ?? [];
@@ -10,47 +8,6 @@ const widths = (process.env.SHOT_WIDTHS ?? "1024,1440").split(",").map(Number);
 const directory = process.env.SHOT_DIR ?? "test-results/shots";
 // `SHOT_VIDEO=1` also records the run, such as a popover opening.
 test.use({ video: process.env.SHOT_VIDEO ? "on" : "off" });
-
-const credentialsSchema = z.object({ email: z.string(), password: z.string() });
-const walletsSchema = z.object({
-  items: z.array(z.object({ id: z.string(), name: z.string() })),
-});
-
-/** The test API writes the seeded demo Account's credentials to this file. */
-async function readDemoCredentials() {
-  const file = process.env.TEST_DEMO_CREDENTIALS_FILE;
-  if (!file) {
-    throw new Error("The shot spec needs TEST_DEMO_CREDENTIALS_FILE");
-  }
-  return credentialsSchema.parse(JSON.parse(await readFile(file, "utf8")));
-}
-
-/** Signs in as the demo Account the test API seeded at startup. */
-async function signInAsDemoAccount(page: Page) {
-  const { email, password } = await readDemoCredentials();
-  await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Home", exact: true }),
-  ).toBeVisible();
-}
-
-/** The sample ledger's Cash wallet id, for a route that names it as `:cash`. */
-async function cashWalletId(page: Page): Promise<string> {
-  const response = await page.request.get(
-    `${process.env.VITE_API_ORIGIN}/v1/wallets`,
-    { headers: { origin: new URL(page.url()).origin } },
-  );
-  const cash = walletsSchema
-    .parse(await response.json())
-    .items.find((wallet) => wallet.name === "Cash");
-  if (!cash) {
-    throw new Error("The sample ledger has no Cash wallet");
-  }
-  return cash.id;
-}
 
 test("shot", { tag: "@matrix" }, async ({ page }, testInfo) => {
   test.skip(routes.length === 0, "Runs only through pnpm test:e2e:shot");
