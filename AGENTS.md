@@ -32,6 +32,20 @@ explicit request, at a migration checkpoint, or in CI. The local resource limits
 remain unchanged. Run `pnpm run ci` before pushing; it excludes browser
 tests. `pnpm run ci:e2e` is the explicit production-build browser gate.
 
+### Verification artifacts
+
+Follow the artifact matrix in
+`docs/development/testing.md#verification-artifacts`:
+
+- Keep ephemeral artifacts (`apps/web/test-results/shots/`, Stryker reports)
+  uncommitted; inspect them and record what each artifact proved against the
+  ticket's checks in `/pr`'s `## Evidence` (no embedded images required).
+- Capture a pre-edit `shot.spec.ts` "Before" screenshot when modifying an
+  existing Web UI screen (or note "did not exist" for new screens).
+- Run `pnpm --filter @bookkeeping/domain test:mutation` when touching
+  `packages/domain` and summarize the score and survivors in `/pr`'s
+  `## Evidence`.
+
 ### Git workflow
 
 Before editing tracked files, read `docs/development/workflow.md#git-workflow`
