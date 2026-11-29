@@ -1,7 +1,6 @@
 import { TRANSACTION_TYPES } from "@bookkeeping/domain/transactions";
 import { ListFilter } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
-import { FilterSelect } from "@/features/transactions/components/filter-select";
 import {
   categoryGroups,
   TagFilter,
@@ -18,6 +17,7 @@ import { HISTORY_FILTER_KEYS } from "@/features/transactions/history-schema";
 import { useShowHistoryFilters } from "@/features/transactions/hooks/use-show-history-filters";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { DatePicker } from "@/shared/components/date-picker";
+import { FilterSelect } from "@/shared/components/filter-select";
 import { Button } from "@/shared/components/ui/button";
 import {
   Popover,

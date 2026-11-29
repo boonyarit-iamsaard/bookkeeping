@@ -36,9 +36,10 @@ interface FilterSelectProps {
 }
 
 /**
- * One history filter: an uncontrolled Select that submits with the native
- * GET form. "All …" is a real, selectable first item rather than a
- * placeholder, so the filter can be lifted from the same list that set it.
+ * One filter select: an uncontrolled Select that submits with a native GET
+ * form, or a controlled Select when `onValueChange` is given. "All …" is a
+ * real, selectable first item rather than a placeholder, so the filter can be
+ * lifted from the same list that set it.
  */
 export function FilterSelect({
   id,

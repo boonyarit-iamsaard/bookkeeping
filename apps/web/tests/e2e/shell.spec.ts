@@ -81,6 +81,9 @@ test("the tab bar navigates on phone and the sidebar from 1024px", {
     ).toBeVisible();
 
     // From 1024px New transaction opens over the screen, which stays put.
+    // Navigate to a screen that keeps New transaction in the top bar (Wallets carries New wallet in its title bar).
+    await nav.getByRole("link", { name: "Reports", exact: true }).click();
+    await expect(page).toHaveURL(/\/reports$/);
     const urlBefore = page.url();
     await header.getByRole("link", { name: "New transaction" }).click();
     await expect(

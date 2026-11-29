@@ -34,7 +34,7 @@ test("shot", { tag: "@matrix" }, async ({ page }, testInfo) => {
         if ((await filters.count()) > 0) {
           await filters.click();
           await expect(
-            page.getByRole("search", { name: "Filter transactions" }),
+            page.getByRole("search", { name: /^Filter / }),
           ).toBeVisible();
           const open = path.replace(/\.png$/, "-filters.png");
           await page.screenshot({ path: open, fullPage: true });

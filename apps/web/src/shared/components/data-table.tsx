@@ -32,9 +32,13 @@ import {
 import type * as React from "react";
 import { useId } from "react";
 import {
-  ColumnsMenu,
-  useStoredColumnVisibility,
-} from "@/shared/components/data-table-columns";
+  columnDefaultsOf,
+  DataTableEmptySlot,
+  DataTableToolbar,
+  menuColumnsOf,
+  STICKY_TABLE_HEADER_CLASS,
+} from "@/shared/components/data-table-chrome";
+import { useStoredColumnVisibility } from "@/shared/components/data-table-columns";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import {
   Select,
@@ -337,17 +341,7 @@ export function DataTable<TData extends RowData>({
 }: Readonly<DataTableProps<TData>>) {
   const [columnVisibility, setColumnVisibility] = useStoredColumnVisibility(
     columnsStorageKey,
-    columns.flatMap(({ id, enableHiding, meta }) =>
-      id
-        ? [
-            {
-              id,
-              hideable: enableHiding ?? false,
-              hiddenByDefault: meta?.hiddenByDefault ?? false,
-            },
-          ]
-        : [],
-    ),
+    columnDefaultsOf(columns),
   );
   const table = useTable({
     features,
@@ -374,31 +368,18 @@ export function DataTable<TData extends RowData>({
   const pageSizeLabelId = useId();
   return (
     <div className="flex flex-col">
-      <div className="flex items-start gap-4 pt-4 pb-1">
-        <div className="min-w-0 flex-1 self-center">{toolbarStart}</div>
-        <div className="flex shrink-0 items-center gap-2">
-          {toolbarEnd}
-          <ColumnsMenu
-            columns={table.getAllLeafColumns().map((column) => ({
-              id: column.id,
-              label:
-                typeof column.columnDef.header === "string"
-                  ? column.columnDef.header
-                  : column.id,
-              visible: column.getIsVisible(),
-              hideable: column.getCanHide(),
-              setVisible: (visible) => column.toggleVisibility(visible),
-            }))}
-          />
-        </div>
-      </div>
+      <DataTableToolbar
+        toolbarStart={toolbarStart}
+        toolbarEnd={toolbarEnd}
+        columns={menuColumnsOf(table)}
+      />
       {rows.length === 0 && empty ? (
-        <div className="pt-3 pb-6">{empty}</div>
+        <DataTableEmptySlot>{empty}</DataTableEmptySlot>
       ) : (
         <>
           {/* No scroll box, so the header can stick under the 64px top bar. */}
           <Table aria-label={label} containerClassName="overflow-x-visible">
-            <TableHeader className="bg-card sticky top-16 z-10 shadow-[-1.5rem_0_0_var(--card),1.5rem_0_0_var(--card)]">
+            <TableHeader className={STICKY_TABLE_HEADER_CLASS}>
               <DataTableHeaderRows
                 table={table}
                 hasRowActions={Boolean(renderRowActions)}

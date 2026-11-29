@@ -20,16 +20,19 @@ function readStored(key: string) {
   }
 }
 
-/** One table's column choice, kept per browser under `storageKey`. */
+/** One table's column choice, kept per browser under `storageKey` when provided. */
 export function useStoredColumnVisibility(
-  storageKey: string,
+  storageKey: string | undefined,
   columns: readonly ColumnDefaults[],
 ) {
   const [visibility, setVisibility] = useState(() =>
-    readColumnVisibility(readStored(storageKey), columns),
+    readColumnVisibility(storageKey ? readStored(storageKey) : null, columns),
   );
   function change(next: Record<string, boolean>) {
     setVisibility(next);
+    if (!storageKey) {
+      return;
+    }
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
@@ -39,7 +42,7 @@ export function useStoredColumnVisibility(
   return [visibility, change] as const;
 }
 
-interface MenuColumn {
+export interface MenuColumn {
   id: string;
   label: string;
   visible: boolean;

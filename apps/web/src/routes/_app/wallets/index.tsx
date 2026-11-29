@@ -9,19 +9,16 @@ import {
   WalletsPhone,
   WalletsPhoneLoading,
 } from "@/features/wallets/screens/wallets.phone";
+import { walletsSearchSchema } from "@/features/wallets/wallet-filters";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
-
-interface WalletsSearch {
-  created?: string;
-}
 
 function WalletsPage() {
   const { data } = useSuspenseQuery(walletQueries.list());
-  const { created } = Route.useSearch();
+  const search = Route.useSearch();
   return useIsDesktop() ? (
-    <WalletsDesktop collection={data} />
+    <WalletsDesktop collection={data} search={search} />
   ) : (
-    <WalletsPhone collection={data} createdId={created} />
+    <WalletsPhone collection={data} createdId={search.created} />
   );
 }
 
@@ -31,9 +28,7 @@ function WalletsLoading() {
 
 export const Route = createFileRoute("/_app/wallets/")({
   head: () => ({ meta: [{ title: "Wallets" }] }),
-  validateSearch: (search): WalletsSearch => ({
-    created: typeof search.created === "string" ? search.created : undefined,
-  }),
+  validateSearch: walletsSearchSchema,
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(walletQueries.list()),
   pendingComponent: WalletsLoading,
