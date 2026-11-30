@@ -8,6 +8,9 @@ import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney } from "@/core/api/money";
 import { cn } from "@/shared/helpers/cn";
 
+/** Reserves the width of a closing `)` so bare figures and headers align with bracketed outflows. */
+export const COLUMN_ALIGNED_CLOSE_CLASS = "after:invisible after:content-[')']";
+
 interface MoneyProps {
   amount: ApiMoney;
   /** Shows the figure as an outflow: in parentheses, read with a minus. */
@@ -40,9 +43,7 @@ export function Money({
   // invisible, out of what screen readers announce.
   const rootClassName = cn(
     "money",
-    columnAligned &&
-      amountInMinorUnits >= 0n &&
-      "after:invisible after:content-[')']",
+    columnAligned && amountInMinorUnits >= 0n && COLUMN_ALIGNED_CLOSE_CLASS,
     className,
   );
 

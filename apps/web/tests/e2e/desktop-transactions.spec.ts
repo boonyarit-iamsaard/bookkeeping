@@ -170,6 +170,14 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     ),
   );
   expect(Math.abs(bareDigitRight - bracketedDigitRight)).toBeLessThan(1);
+  // A refund row keeps the same height as an expense row.
+  const [refundBox, expenseBox] = await Promise.all([
+    rows.nth(1).boundingBox(),
+    rows.nth(2).boundingBox(),
+  ]);
+  expect(
+    Math.abs((refundBox?.height ?? 0) - (expenseBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1);
   await expect(
     page.getByRole("button", { name: "Filter", exact: true }),
   ).toHaveCount(0);

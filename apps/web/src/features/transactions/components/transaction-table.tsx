@@ -72,43 +72,48 @@ export function TransactionCategoryCell({
 }: Readonly<TransactionCategoryCellProps>) {
   const category = transaction.category;
   const path = category && categoryLabel(category);
+  const hasRefundBadge = transaction.type === "refund" && Boolean(category);
+  const link = (
+    <Link
+      to="/transactions/$transactionId"
+      params={{ transactionId: transaction.id }}
+      // The full path names the link. No title: it showed over the whole row.
+      aria-label={path || undefined}
+      // One line in the width its column gives it; the link is unpositioned,
+      // so its stretched ::after is not clipped.
+      className={cn(
+        hasRefundBadge ? "min-w-0 truncate" : "block truncate",
+        tableRowLinkClass,
+      )}
+    >
+      {category?.parentName ? (
+        <>
+          <span className="text-muted-foreground font-normal">
+            {category.parentName}
+          </span>
+          <span className="text-muted-foreground px-1 font-normal">›</span>
+          <span>{category.name}</span>
+        </>
+      ) : (
+        (category?.name ?? TRANSACTION_TYPE_LABELS[transaction.type])
+      )}
+    </Link>
+  );
   return (
     <>
-      <Link
-        to="/transactions/$transactionId"
-        params={{ transactionId: transaction.id }}
-        // The full path names the link. No title: it showed over the whole row.
-        aria-label={path || undefined}
-        // One line in the width its column gives it; the link is unpositioned,
-        // so its stretched ::after is not clipped.
-        className={cn(
-          category?.parentName ? "flex min-w-0" : "block truncate",
-          tableRowLinkClass,
-        )}
-      >
-        {category?.parentName ? (
-          <>
-            {/* The quieter parent gives way first, so the leaf stays whole. */}
-            <span className="text-muted-foreground min-w-0 shrink-[100] truncate font-normal">
-              {category.parentName}
-            </span>
-            <span className="text-muted-foreground shrink-0 px-1 font-normal">
-              ›
-            </span>
-            <span className="min-w-0 truncate">{category.name}</span>
-          </>
-        ) : (
-          (category?.name ?? TRANSACTION_TYPE_LABELS[transaction.type])
-        )}
-      </Link>
-      {/* Captions are text, not links: the row is the link. */}
-      {transaction.type === "refund" && transaction.category && (
-        <span className="text-muted-foreground block text-xs font-normal">
-          Refund
-        </span>
+      {hasRefundBadge ? (
+        // Unpositioned flex wrapper keeps the stretched row link's ::after covering the row.
+        <div className="flex min-w-0 items-center gap-2">
+          {link}
+          <span className="bg-muted text-muted-foreground -my-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-normal">
+            Refund
+          </span>
+        </div>
+      ) : (
+        link
       )}
       {showTransfer && transfer && (
-        <span className="text-muted-foreground block text-xs font-normal">
+        <span className="text-muted-foreground block truncate text-xs font-normal">
           {transfer}
         </span>
       )}
