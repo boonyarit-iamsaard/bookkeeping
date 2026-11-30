@@ -122,7 +122,7 @@ export function transactionColumns(
       header: "Amount",
       enableHiding: true,
       enableSorting: true,
-      meta: { align: "end", width: 128 },
+      meta: { align: "end", columnAligned: true, width: 128 },
       cell: ({ row }) => (
         // Desktop rows read lighter than the phone: medium, still tabular.
         <Money
