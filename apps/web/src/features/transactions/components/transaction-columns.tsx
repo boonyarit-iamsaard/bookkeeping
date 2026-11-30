@@ -45,6 +45,7 @@ export function transactionColumns(
       id: "date",
       header: "Date",
       enableSorting: true,
+      meta: { width: 104 },
       cell: ({ getValue }) => (
         <span className="text-muted-foreground whitespace-nowrap">
           {formatCalendarDate(getValue())}
@@ -55,17 +56,16 @@ export function transactionColumns(
       id: "type",
       header: "Type",
       enableHiding: true,
-      meta: { srOnlyHeader: true },
+      meta: { srOnlyHeader: true, width: 48 },
       cell: ({ row }) => <TransactionTypeIcon type={row.original.type} />,
     }),
     column.display({
       id: "category",
       header: "Category",
-      // A wallet's page has no Wallet column, so Category takes the spare
-      // width; elsewhere it stops at 224px to leave room at 1024px.
-      meta: pageWalletId ? { grow: true } : undefined,
+      // Flexible primary column; shares spare width with Note when Note is visible.
+      meta: { minWidth: 184 },
       cell: ({ row, table }) => (
-        <span className={cn("block font-medium", !pageWalletId && "max-w-56")}>
+        <span className="block font-medium">
           <TransactionCategoryCell
             transaction={row.original}
             transfer={transferOf(row.original, pageWalletId)}
@@ -82,9 +82,7 @@ export function transactionColumns(
       id: "wallet",
       header: "Wallet",
       enableHiding: true,
-      // Category and Tags keep capped widths, so Wallet takes what is left
-      // and a long name gives way.
-      meta: { grow: true },
+      meta: { width: 152 },
       cell: ({ row }) => {
         const wallet =
           transferOf(row.original, pageWalletId) ??
@@ -97,6 +95,8 @@ export function transactionColumns(
       id: "tags",
       header: "Tags",
       enableHiding: true,
+      // Fixed width keeps empty-tag pages aligned with tagged pages (w-36 + px-3).
+      meta: { width: 168 },
       // A transfer carries no tags.
       cell: ({ row }) =>
         row.original.type === "transfer" ? null : (
@@ -110,7 +110,7 @@ export function transactionColumns(
       id: "note",
       header: "Note",
       enableHiding: true,
-      meta: { grow: true, hiddenByDefault: true },
+      meta: { minWidth: 180, hiddenByDefault: true },
       cell: ({ getValue }) => (
         <span className="text-muted-foreground block truncate">
           {getValue()}
@@ -122,14 +122,14 @@ export function transactionColumns(
       header: "Amount",
       enableHiding: true,
       enableSorting: true,
-      meta: { align: "end" },
+      meta: { align: "end", width: 128 },
       cell: ({ row }) => (
         // Desktop rows read lighter than the phone: medium, still tabular.
         <Money
           amount={row.original.amount}
           outflow={isOutflow(row.original.type)}
           columnAligned
-          className="font-medium"
+          className="font-medium whitespace-nowrap"
         />
       ),
     }),
@@ -149,7 +149,11 @@ export const RECENT_TRANSACTION_COLUMNS = TRANSACTION_COLUMNS.filter(
   if (definition.id === "wallet") {
     return {
       ...definition,
-      meta: { ...definition.meta, secondary: true as const },
+      meta: {
+        ...definition.meta,
+        grow: true as const,
+        secondary: true as const,
+      },
     };
   }
   return definition;

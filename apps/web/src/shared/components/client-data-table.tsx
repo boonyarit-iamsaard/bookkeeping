@@ -8,8 +8,7 @@ import type * as React from "react";
 import { useMemo, useState } from "react";
 import type { DataTableColumn, RowProps } from "@/shared/components/data-table";
 import {
-  DataTableBody,
-  DataTableHeaderRows,
+  DataTableGrid,
   dataTableFeatures,
 } from "@/shared/components/data-table";
 import {
@@ -18,10 +17,9 @@ import {
   DataTablePaginationBar,
   DataTableToolbar,
   menuColumnsOf,
-  STICKY_TABLE_HEADER_CLASS,
 } from "@/shared/components/data-table-chrome";
 import { useStoredColumnVisibility } from "@/shared/components/data-table-columns";
-import { Table, TableFooter, TableHeader } from "@/shared/components/ui/table";
+import { TableFooter } from "@/shared/components/ui/table";
 
 interface ClientDataTableProps<TData extends RowData> {
   /** Names the table for assistive technology. */
@@ -185,25 +183,14 @@ export function ClientDataTable<TData extends RowData>({
   const hasToolbar = Boolean(toolbarStart || toolbarEnd || columnsStorageKey);
   const hasFooter = Boolean(pageSizes);
   const tableElement = (
-    <Table
-      aria-label={label}
-      containerClassName={stickyHeader ? "overflow-x-visible" : undefined}
-    >
-      <TableHeader
-        className={stickyHeader ? STICKY_TABLE_HEADER_CLASS : undefined}
-      >
-        <DataTableHeaderRows
-          table={table}
-          hasRowActions={Boolean(renderRowActions)}
-        />
-      </TableHeader>
-      <DataTableBody
-        table={table}
-        rowProps={rowProps}
-        renderRowActions={renderRowActions}
-      />
-      {footer && <TableFooter>{footer}</TableFooter>}
-    </Table>
+    <DataTableGrid
+      label={label}
+      table={table}
+      rowProps={rowProps}
+      renderRowActions={renderRowActions}
+      stickyHeader={stickyHeader}
+      footer={footer ? <TableFooter>{footer}</TableFooter> : undefined}
+    />
   );
 
   if (!hasToolbar && !empty && !hasFooter) {

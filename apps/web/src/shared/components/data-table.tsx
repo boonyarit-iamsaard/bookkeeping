@@ -23,6 +23,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import type * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   columnDefaultsOf,
   DataTableEmptySlot,
@@ -42,6 +43,11 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { cn } from "@/shared/helpers/cn";
+import {
+  computeTableColumnLayout,
+  isTableOverflowing,
+  ROW_ACTIONS_COLUMN_WIDTH,
+} from "@/shared/helpers/table-column-sizing";
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<
@@ -53,6 +59,10 @@ declare module "@tanstack/react-table" {
     align?: "end";
     /** Takes the table's spare width and truncates first when there is none. */
     grow?: true;
+    /** Fixed pixel width for compact or predictable columns under fixed layout. */
+    width?: number;
+    /** Minimum pixel width for flexible columns sharing remaining space under fixed layout. */
+    minWidth?: number;
     /** Drops out when the table sits in a narrow card container. */
     secondary?: true;
     /** An optional column the owner must choose to show. */
@@ -127,11 +137,70 @@ interface DataTableProps<TData extends RowData> {
 /** The classes a column's meta sets, the same for its header and its cells. */
 function columnMetaClass(
   meta: Readonly<{ align?: "end"; grow?: true; secondary?: true }> | undefined,
+  options?: Readonly<{ fixed?: boolean }>,
 ) {
   return cn(
     meta?.align === "end" && "text-right",
-    meta?.grow && "w-full max-w-0",
+    meta?.grow && !options?.fixed && "w-full max-w-0",
     meta?.secondary && SECONDARY_COLUMN,
+  );
+}
+
+/** Tracks whether a fixed-layout table's minimum width exceeds its container. */
+export function useTableHorizontalOverflow(minTableWidth: number | undefined) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+
+  useEffect(() => {
+    if (minTableWidth === undefined) {
+      setOverflows(false);
+      return;
+    }
+    const element = containerRef.current;
+    if (!element) {
+      return;
+    }
+    const update = () => {
+      setOverflows(isTableOverflowing(element.clientWidth, minTableWidth));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [minTableWidth]);
+
+  return {
+    containerRef,
+    overflows: minTableWidth !== undefined && overflows,
+  };
+}
+
+interface DataTableColGroupProps<TData extends RowData> {
+  table: ReactTable<DataTableFeatures, TData>;
+  hasRowActions?: boolean;
+}
+
+/** Column widths for a `table-layout: fixed` table, derived from visible column meta. */
+export function DataTableColGroup<TData extends RowData>({
+  table,
+  hasRowActions = false,
+}: Readonly<DataTableColGroupProps<TData>>) {
+  return (
+    <colgroup>
+      {table.getVisibleLeafColumns().map((column) => (
+        <col
+          key={column.id}
+          style={
+            column.columnDef.meta?.width
+              ? { width: `${column.columnDef.meta.width}px` }
+              : undefined
+          }
+        />
+      ))}
+      {hasRowActions && (
+        <col style={{ width: `${ROW_ACTIONS_COLUMN_WIDTH}px` }} />
+      )}
+    </colgroup>
   );
 }
 
@@ -151,7 +220,11 @@ function SortGlyph({ sorted }: Readonly<{ sorted: false | "asc" | "desc" }>) {
 
 export function HeaderCell<TData extends RowData>({
   header,
-}: Readonly<{ header: Header<DataTableFeatures, TData, unknown> }>) {
+  fixed = false,
+}: Readonly<{
+  header: Header<DataTableFeatures, TData, unknown>;
+  fixed?: boolean;
+}>) {
   const { column } = header;
   const sorted = column.getIsSorted();
   const end = column.columnDef.meta?.align === "end";
@@ -165,7 +238,7 @@ export function HeaderCell<TData extends RowData>({
   return (
     <TableHead
       aria-sort={sorted ? ARIA_SORTS[sorted] : undefined}
-      className={columnMetaClass(column.columnDef.meta)}
+      className={columnMetaClass(column.columnDef.meta, { fixed })}
     >
       {column.getCanSort() ? (
         <button
@@ -204,6 +277,7 @@ interface DataTableBodyProps<TData extends RowData>
   extends Pick<DataTableProps<TData>, "renderRowActions"> {
   table: ReactTable<DataTableFeatures, TData>;
   rowProps: CompactDataTableProps<TData>["rowProps"];
+  fixed?: boolean;
 }
 
 /** A row, then the rows nested under it, so a tree reads as one flat list. */
@@ -217,6 +291,7 @@ export function DataTableBody<TData extends RowData>({
   table,
   rowProps,
   renderRowActions,
+  fixed = false,
 }: Readonly<DataTableBodyProps<TData>>) {
   return (
     <TableBody>
@@ -234,13 +309,20 @@ export function DataTableBody<TData extends RowData>({
               {row.getVisibleCells().map((cell) => (
                 <TableCell
                   key={cell.id}
-                  className={columnMetaClass(cell.column.columnDef.meta)}
+                  className={columnMetaClass(cell.column.columnDef.meta, {
+                    fixed,
+                  })}
                 >
                   <FlexRender cell={cell} />
                 </TableCell>
               ))}
               {renderRowActions && (
-                <TableCell className="relative z-1 w-px py-1.5 text-right">
+                <TableCell
+                  className={cn(
+                    "relative z-1 py-1.5 text-right",
+                    !fixed && "w-px",
+                  )}
+                >
                   {renderRowActions(row.original)}
                 </TableCell>
               )}
@@ -255,22 +337,92 @@ export function DataTableBody<TData extends RowData>({
 export function DataTableHeaderRows<TData extends RowData>({
   table,
   hasRowActions = false,
+  fixed = false,
 }: Readonly<{
   table: ReactTable<DataTableFeatures, TData>;
   hasRowActions?: boolean;
+  fixed?: boolean;
 }>) {
   return table.getHeaderGroups().map((group) => (
     <TableRow key={group.id}>
       {group.headers.map((header) => (
-        <HeaderCell key={header.id} header={header} />
+        <HeaderCell key={header.id} header={header} fixed={fixed} />
       ))}
       {hasRowActions && (
-        <TableHead className="w-px">
+        <TableHead className={fixed ? undefined : "w-px"}>
           <span className="sr-only">Actions</span>
         </TableHead>
       )}
     </TableRow>
   ));
+}
+
+interface DataTableGridProps<TData extends RowData> {
+  label: string;
+  table: ReactTable<DataTableFeatures, TData>;
+  rowProps?: CompactDataTableProps<TData>["rowProps"];
+  renderRowActions?: (row: TData) => React.ReactNode;
+  stickyHeader?: boolean;
+  footer?: React.ReactNode;
+}
+
+/** Shared table grid with fixed-column sizing, sticky-header/overflow switching, and optional footer. */
+export function DataTableGrid<TData extends RowData>({
+  label,
+  table,
+  rowProps,
+  renderRowActions,
+  stickyHeader = false,
+  footer,
+}: Readonly<DataTableGridProps<TData>>) {
+  const hasRowActions = Boolean(renderRowActions);
+  const layout = computeTableColumnLayout(
+    table.getVisibleLeafColumns().map((column) => column.columnDef.meta),
+    { hasRowActions },
+  );
+  const { containerRef, overflows } = useTableHorizontalOverflow(
+    layout.minTableWidth,
+  );
+  const shouldStick = stickyHeader && !overflows;
+  return (
+    <Table
+      aria-label={label}
+      containerRef={containerRef}
+      containerClassName={
+        shouldStick
+          ? "overflow-x-visible"
+          : stickyHeader
+            ? "overflow-x-auto"
+            : undefined
+      }
+      className={layout.fixed ? "table-fixed" : undefined}
+      style={
+        layout.minTableWidth
+          ? { minWidth: `${layout.minTableWidth}px` }
+          : undefined
+      }
+    >
+      {layout.fixed && (
+        <DataTableColGroup table={table} hasRowActions={hasRowActions} />
+      )}
+      <TableHeader
+        className={shouldStick ? STICKY_TABLE_HEADER_CLASS : undefined}
+      >
+        <DataTableHeaderRows
+          table={table}
+          hasRowActions={hasRowActions}
+          fixed={layout.fixed}
+        />
+      </TableHeader>
+      <DataTableBody
+        table={table}
+        rowProps={rowProps}
+        renderRowActions={renderRowActions}
+        fixed={layout.fixed}
+      />
+      {footer}
+    </Table>
+  );
 }
 
 /**
@@ -361,20 +513,14 @@ export function DataTable<TData extends RowData>({
         <DataTableEmptySlot>{empty}</DataTableEmptySlot>
       ) : (
         <>
-          {/* No scroll box, so the header can stick under the 64px top bar. */}
-          <Table aria-label={label} containerClassName="overflow-x-visible">
-            <TableHeader className={STICKY_TABLE_HEADER_CLASS}>
-              <DataTableHeaderRows
-                table={table}
-                hasRowActions={Boolean(renderRowActions)}
-              />
-            </TableHeader>
-            <DataTableBody
-              table={table}
-              rowProps={rowProps}
-              renderRowActions={renderRowActions}
-            />
-          </Table>
+          {/* Stick under the 64px top bar when columns fit; scroll horizontally otherwise. */}
+          <DataTableGrid
+            label={label}
+            table={table}
+            rowProps={rowProps}
+            renderRowActions={renderRowActions}
+            stickyHeader
+          />
           <DataTablePaginationBar
             table={table}
             pagination={pagination}

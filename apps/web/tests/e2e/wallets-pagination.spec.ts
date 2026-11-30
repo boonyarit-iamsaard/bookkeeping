@@ -30,6 +30,7 @@ test("Wallets paginates client-side with 10 rows per page default and resets to 
 
   await page.goto("/wallets");
   const table = page.getByRole("table", { name: "Wallets" });
+  const headers = table.locator("thead").getByRole("columnheader");
   const rows = table.locator("[data-wallet-row]");
   const firstPage = page.getByRole("button", { name: "First page" });
   const prevPage = page.getByRole("button", { name: "Previous page" });
@@ -44,6 +45,12 @@ test("Wallets paginates client-side with 10 rows per page default and resets to 
   await expect(nextPage).toBeEnabled();
   await expect(lastPage).toBeEnabled();
 
+  const measureHeaderWidths = () =>
+    headers.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().width),
+    );
+  const page1Widths = await measureHeaderWidths();
+
   await nextPage.click();
   await expect(rows).toHaveCount(2);
   await expect(page.getByText("11–12 of 12 wallets")).toBeVisible();
@@ -52,6 +59,12 @@ test("Wallets paginates client-side with 10 rows per page default and resets to 
   await expect(prevPage).toBeEnabled();
   await expect(nextPage).toBeDisabled();
   await expect(lastPage).toBeDisabled();
+
+  const page2Widths = await measureHeaderWidths();
+  expect(page2Widths).toHaveLength(page1Widths.length);
+  for (const [index, width] of page1Widths.entries()) {
+    expect(Math.abs(width - (page2Widths[index] ?? 0))).toBeLessThanOrEqual(1);
+  }
 
   await prevPage.click();
   await expect(rows).toHaveCount(10);
@@ -85,4 +98,26 @@ test("Wallets paginates client-side with 10 rows per page default and resets to 
   await expect(rows).toHaveCount(12);
   await expect(page.getByText("12 wallets").last()).toBeVisible();
   await expect(page.getByText("Page 1 of 1")).toBeVisible();
+
+  // At 1024px with Opening balance shown, the table container scrolls horizontally without overflowing the page.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page
+    .getByRole("menu")
+    .getByRole("menuitemcheckbox", { name: "Opening balance" })
+    .click();
+  await page.keyboard.press("Escape");
+
+  const container = page.locator('[data-slot="table-container"]');
+  await expect
+    .poll(() =>
+      container.evaluate(
+        (element) => element.scrollWidth > element.clientWidth,
+      ),
+    )
+    .toBe(true);
+  const pageOverflows = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(pageOverflows).toBe(false);
 });

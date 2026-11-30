@@ -108,7 +108,7 @@ export function TransactionCategoryCell({
         </span>
       )}
       {showTransfer && transfer && (
-        <span className="text-muted-foreground block text-xs font-normal">
+        <span className="text-muted-foreground block truncate text-xs font-normal">
           {transfer}
         </span>
       )}

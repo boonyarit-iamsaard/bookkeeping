@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { z } from "zod";
 import { createWalletThroughForm } from "./helpers/create-wallet";
+import { signInAsDemoAccount } from "./helpers/demo-account";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
@@ -242,4 +243,54 @@ test("desktop history's type filter link, column menu and one-line tags cell", {
   await expect(page).toHaveURL(/pageSize=10&tagId=/);
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Five tags");
+});
+
+test("desktop history keeps consistent column widths across pages and scrolls horizontally at 1024px when Note is shown", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its month sections");
+  await signInAsDemoAccount(page);
+  await page.goto("/transactions?pageSize=10");
+
+  const table = page.getByRole("table", { name: "Transactions" });
+  const headers = table.locator("thead").getByRole("columnheader");
+  await expect(headers).toHaveCount(7);
+
+  const measureHeaderWidths = () =>
+    headers.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().width),
+    );
+
+  const page1Widths = await measureHeaderWidths();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByText(/Page 2 of /)).toBeVisible();
+  const page2Widths = await measureHeaderWidths();
+
+  expect(page2Widths).toHaveLength(page1Widths.length);
+  for (const [index, width] of page1Widths.entries()) {
+    expect(Math.abs(width - (page2Widths[index] ?? 0))).toBeLessThanOrEqual(1);
+  }
+
+  // At 1024px with optional Note shown, the table container scrolls horizontally without overflowing the page.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page
+    .getByRole("menu")
+    .getByRole("menuitemcheckbox", { name: "Note" })
+    .click();
+  await page.keyboard.press("Escape");
+  await expect(headers).toHaveCount(8);
+
+  const container = page.locator('[data-slot="table-container"]');
+  await expect
+    .poll(() =>
+      container.evaluate(
+        (element) => element.scrollWidth > element.clientWidth,
+      ),
+    )
+    .toBe(true);
+  const pageOverflows = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(pageOverflows).toBe(false);
 });
