@@ -86,7 +86,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar w-fit px-2 py-3 [--cell-size:--spacing(11)] sm:p-3 sm:[--cell-size:--spacing(10)]",
+        "group/calendar [--cell-size:--spacing(11)] sm:[--cell-size:--spacing(10)] w-fit px-2 py-3 sm:p-3",
         className,
       )}
       classNames={{
