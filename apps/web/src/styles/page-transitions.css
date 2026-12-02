@@ -79,6 +79,14 @@
   }
 }
 
+/* Base morph crossfade before directional page-push/pop overrides. */
+::view-transition-old(*.morph) {
+  animation: page-fade-out 200ms ease-in both;
+}
+::view-transition-new(*.morph) {
+  animation: page-fade-in 120ms ease-out both;
+}
+
 /* A skeleton crossfades away rather than sliding. */
 :root:active-view-transition-type(page-load) {
   &::view-transition-old(root) {
@@ -140,12 +148,4 @@
   animation-timing-function: var(--ease-spring);
   border-radius: 1.5rem;
   overflow: clip;
-}
-/* The hero is in before the card is out, so the shape never thins to the
-   ground between them. */
-::view-transition-old(*.morph) {
-  animation: page-fade-out 200ms ease-in both;
-}
-::view-transition-new(*.morph) {
-  animation: page-fade-in 120ms ease-out both;
 }
