@@ -190,8 +190,19 @@ test("desktop history's type filter link, column menu and one-line tags cell", {
   await expect(headers).toHaveText(chosen);
   await page.reload();
   await expect(headers).toHaveText(chosen);
-  // With Wallet hidden, a transfer's wallets move under Category.
-  await expect(rows.filter({ hasText: "Transfer" })).toContainText("Savings");
+  // With Wallet hidden, a transfer's wallets move inline beside Transfer in Category.
+  const transferRow = rows.filter({
+    has: page.getByRole("link", { name: "Transfer · Cash → Savings" }),
+  });
+  await expect(transferRow).toBeVisible();
+  const incomeRow = rows.filter({ hasText: "500.00" });
+  const [transferBox, incomeBox] = await Promise.all([
+    transferRow.boundingBox(),
+    incomeRow.boundingBox(),
+  ]);
+  expect(
+    Math.abs((transferBox?.height ?? 0) - (incomeBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1);
 
   // Tags: one chip cut short, then +4 naming all five, on one line.
   const tagged = rows.filter({ hasText: "Five tags" });

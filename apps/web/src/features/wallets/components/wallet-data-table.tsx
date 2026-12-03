@@ -43,24 +43,34 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
     enableHiding: false,
     sortFn: sortFn_text,
     meta: { minWidth: 180 },
-    cell: ({ row }) => (
-      <span className="font-semibold">
+    cell: ({ row }) => {
+      const archived = Boolean(row.original.archivedAt);
+      const link = (
         <Link
           to="/wallets/$walletId"
           params={{ walletId: row.original.id }}
           title={row.original.name}
-          className={cn(tableRowLinkClass, "block truncate")}
+          className={cn(
+            tableRowLinkClass,
+            "font-semibold",
+            archived ? "min-w-0 truncate" : "block truncate",
+          )}
         >
           {row.original.name}
         </Link>
-        {/* A caption is text, not a link: the row is the link. */}
-        {row.original.archivedAt && (
-          <span className="text-muted-foreground block text-sm font-normal">
+      );
+      return archived ? (
+        // Unpositioned flex wrapper keeps the stretched row link's ::after covering the row.
+        <div className="flex min-w-0 items-center gap-2">
+          {link}
+          <span className="bg-muted text-muted-foreground -my-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-normal">
             Archived
           </span>
-        )}
-      </span>
-    ),
+        </div>
+      ) : (
+        link
+      );
+    },
   }),
   column.accessor((wallet) => WALLET_TYPE_LABELS[wallet.type], {
     id: "type",

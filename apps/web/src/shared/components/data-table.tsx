@@ -368,10 +368,19 @@ export function DataTableHeaderRows<TData extends RowData>({
   ));
 }
 
+function resolveTableContainerClassName(
+  options: Readonly<{ stickyHeader: boolean; overflows: boolean }>,
+) {
+  if (!options.stickyHeader) {
+    return undefined;
+  }
+  return options.overflows ? "overflow-x-auto" : "overflow-x-visible";
+}
+
 interface DataTableGridProps<TData extends RowData> {
   label: string;
   table: ReactTable<DataTableFeatures, TData>;
-  rowProps?: CompactDataTableProps<TData>["rowProps"];
+  rowProps: CompactDataTableProps<TData>["rowProps"];
   renderRowActions?: (row: TData) => React.ReactNode;
   stickyHeader?: boolean;
   footer?: React.ReactNode;
@@ -395,17 +404,15 @@ export function DataTableGrid<TData extends RowData>({
     layout.minTableWidth,
   );
   const shouldStick = stickyHeader && !overflows;
+  const containerClassName = resolveTableContainerClassName({
+    stickyHeader,
+    overflows,
+  });
   return (
     <Table
       aria-label={label}
       containerRef={containerRef}
-      containerClassName={
-        shouldStick
-          ? "overflow-x-visible"
-          : stickyHeader
-            ? "overflow-x-auto"
-            : undefined
-      }
+      containerClassName={containerClassName}
       className={layout.fixed ? "table-fixed" : undefined}
       style={
         layout.minTableWidth

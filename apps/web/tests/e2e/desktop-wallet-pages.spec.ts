@@ -299,6 +299,22 @@ test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by 
   await expect(expensesCard).toContainText("฿980.00");
   await expect(expensesCard).toContainText("10 expenses · 1 refund");
 
+  // Transfer rows stay single-line ("Transfer · To X") so they match expense/income row height.
+  const initialTable = page.getByRole("table", { name: "Transactions" });
+  const initialRows = initialTable.locator("[data-transaction-row]");
+  const transferRow = initialRows.filter({
+    has: page.getByRole("link", { name: "Transfer · To Savings" }),
+  });
+  const expenseRow = initialRows.filter({ hasText: "Food & Drink" });
+  await expect(transferRow).toBeVisible();
+  const [transferBox, expenseBox] = await Promise.all([
+    transferRow.boundingBox(),
+    expenseRow.boundingBox(),
+  ]);
+  expect(
+    Math.abs((transferBox?.height ?? 0) - (expenseBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1);
+
   // SummaryStrip remains invariant across pages.
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page).toHaveURL(/page=2$/);

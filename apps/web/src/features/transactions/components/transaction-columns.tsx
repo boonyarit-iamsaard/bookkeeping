@@ -69,7 +69,7 @@ export function transactionColumns(
           <TransactionCategoryCell
             transaction={row.original}
             transfer={transferOf(row.original, pageWalletId)}
-            // A hidden or absent Wallet column moves a transfer's wallets here.
+            // A hidden or absent Wallet column moves a transfer's wallets inline here.
             showTransfer={
               Boolean(pageWalletId) ||
               !table.getColumn("wallet")?.getIsVisible()
