@@ -69,6 +69,15 @@ test("Wallets lists every wallet in a table with header chrome, footer bar, and 
   await expect(oldCard).toContainText("2 Sep 2026");
   await expect(oldCard).toContainText("฿50.00");
 
+  // Archived rows stay single-line ("Archived" pill inline) and match active row height.
+  const [cashBox, oldCardBox] = await Promise.all([
+    cash.boundingBox(),
+    oldCard.boundingBox(),
+  ]);
+  expect(
+    Math.abs((cashBox?.height ?? 0) - (oldCardBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1);
+
   // Top 3-widget summary strip renders account-wide figures (including Set aside at ฿0.00 when 0 savings).
   const totalCard = page.getByRole("region", { name: "Total balance" });
   const spendableCard = page.getByRole("region", { name: "Spendable" });
