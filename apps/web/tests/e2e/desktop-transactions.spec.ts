@@ -345,7 +345,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await rows.nth(2).click({ position: { x: 300, y: 10 } });
   await expect(page).toHaveURL(new RegExp(`/transactions/${lunch}$`));
 
-  // Wallet page: name and Manage left, the balance as a figure right, no filters.
+  // Wallet page: TitleBar (name left, Manage right), SummaryStrip below, and Filters button.
   await page.goto(`/wallets/${cash}`);
   const heading = page.getByRole("heading", { name: "Cash", level: 1 });
   const balance = page.getByRole("region", { name: "Current balance" });
@@ -356,10 +356,10 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     .boundingBox();
   const balanceBox = await balance.boundingBox();
   if (!(headingBox && manageBox && balanceBox)) {
-    throw new Error("The wallet header has no box");
+    throw new Error("The wallet header or summary strip has no box");
   }
   expect(manageBox.x).toBeGreaterThan(headingBox.x);
-  expect(manageBox.x).toBeLessThan(balanceBox.x);
+  expect(balanceBox.y).toBeGreaterThan(headingBox.y);
   const walletTable = page.getByRole("table", { name: "Transactions" });
   await expect(
     walletTable.locator("thead").getByRole("columnheader"),
