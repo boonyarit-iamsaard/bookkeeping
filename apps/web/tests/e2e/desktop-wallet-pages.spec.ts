@@ -165,6 +165,32 @@ test("a wallet's row menu deletes and stays on the wallet's page", {
   await expect(newest).toHaveCount(0);
 });
 
+function createApiHelpers(page: Page) {
+  const headers = { origin: new URL(page.url()).origin };
+  async function read(path: string) {
+    return itemsSchema.parse(
+      await (await page.request.get(apiUrl(path), { headers })).json(),
+    ).items;
+  }
+  async function post(path: string, data?: Record<string, unknown>) {
+    const response = await page.request.post(apiUrl(path), {
+      headers: { ...headers, "idempotency-key": randomUUID() },
+      ...(data && { data }),
+    });
+    expect(response.ok()).toBe(true);
+    return response;
+  }
+  async function patch(path: string, data: Record<string, unknown>) {
+    const response = await page.request.patch(apiUrl(path), {
+      headers,
+      data,
+    });
+    expect(response.ok()).toBe(true);
+    return response;
+  }
+  return { read, post, patch };
+}
+
 test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by date, type, category, and tag", {
   tag: "@matrix",
 }, async ({ page }) => {
@@ -178,19 +204,11 @@ test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by 
     openingAmount: "10000",
     openingDate: "2026-09-01",
   });
-  const headers = { origin: new URL(page.url()).origin };
-  const read = async (path: string) =>
-    itemsSchema.parse(
-      await (await page.request.get(apiUrl(path), { headers })).json(),
-    ).items;
-  const post = async (path: string, data: Record<string, unknown>) => {
-    const response = await page.request.post(apiUrl(path), {
-      headers: { ...headers, "idempotency-key": randomUUID() },
-      data,
-    });
-    expect(response.ok()).toBe(true);
+  const { read, post } = createApiHelpers(page);
+  async function postId(path: string, data: Record<string, unknown>) {
+    const response = await post(path, data);
     return z.object({ id: z.string() }).parse(await response.json()).id;
-  };
+  }
 
   const cash = (await read("wallets"))[0]?.id;
   const categories = await read("categories");
@@ -206,8 +224,8 @@ test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by 
   if (!(cash && food && uncategorizedExpense && uncategorizedIncome)) {
     throw new Error("Seeded wallet or categories not found");
   }
-  const coffeeTag = await post("tags", { name: "Coffee" });
-  const savings = await post("wallets", {
+  const coffeeTag = await postId("tags", { name: "Coffee" });
+  const savings = await postId("wallets", {
     name: "Savings",
     type: "bank_account",
     savings: true,
@@ -228,7 +246,7 @@ test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by 
   });
   let firstExpense = "";
   for (let day = 2; day <= 11; day += 1) {
-    const id = await post("transactions", {
+    const id = await postId("transactions", {
       type: "expense",
       amount: { value: "100.00", currency: "THB" },
       walletId: cash,
@@ -347,19 +365,7 @@ test("desktop wallet detail covers empty, filtered-empty, invalid filters, archi
     openingAmount: "500",
     openingDate: "2026-09-01",
   });
-  const headers = { origin: new URL(page.url()).origin };
-  const read = async (path: string) =>
-    itemsSchema.parse(
-      await (await page.request.get(apiUrl(path), { headers })).json(),
-    ).items;
-  const post = async (path: string, data?: Record<string, unknown>) => {
-    const response = await page.request.post(apiUrl(path), {
-      headers: { ...headers, "idempotency-key": randomUUID() },
-      ...(data && { data }),
-    });
-    expect(response.ok()).toBe(true);
-    return response;
-  };
+  const { read, post, patch } = createApiHelpers(page);
   const cash = (await read("wallets"))[0]?.id;
   const uncategorizedExpense = (await read("categories")).find(
     (item) => item.name === "Uncategorized" && item.kind === "expense",
@@ -462,11 +468,7 @@ test("desktop wallet detail covers empty, filtered-empty, invalid filters, archi
   const vaultId = z
     .object({ id: z.string() })
     .parse(await archiveRes.json()).id;
-  const patchRes = await page.request.patch(apiUrl(`wallets/${vaultId}`), {
-    headers,
-    data: { archived: true },
-  });
-  expect(patchRes.ok()).toBe(true);
+  await patch(`wallets/${vaultId}`, { archived: true });
   await page.goto(`/wallets/${vaultId}`);
   const vaultBalance = page.getByRole("region", { name: "Current balance" });
   await expect(vaultBalance).toContainText("฿3,000.00");

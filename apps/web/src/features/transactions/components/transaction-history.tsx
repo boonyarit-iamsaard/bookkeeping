@@ -27,10 +27,14 @@ export function FilterErrorNotice({
   );
 }
 
+interface NoMatchingTransactionsProps {
+  clearLink: ReactNode;
+}
+
 /** No row matches the filters: a message in the table card and a way back to every row. */
 export function NoMatchingTransactions({
   clearLink,
-}: Readonly<{ clearLink: ReactNode }>) {
+}: Readonly<NoMatchingTransactionsProps>) {
   return (
     <section
       aria-labelledby="no-matches-heading"
