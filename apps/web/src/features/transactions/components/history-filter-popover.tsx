@@ -32,7 +32,8 @@ type ApiCategory = components["schemas"]["Category"];
 type ApiTag = components["schemas"]["TagSummary"];
 
 interface HistoryFilterPopoverProps {
-  wallets: readonly ApiWallet[];
+  walletId?: string;
+  wallets?: readonly ApiWallet[];
   categories: readonly ApiCategory[];
   tags: readonly ApiTag[];
   /** The address's raw filter values: the one source of truth, so a bad value shows as typed. */
@@ -65,10 +66,14 @@ function Field({
 }
 
 /** Single-choice filters that are set, plus one per chosen tag. */
-function activeFilterCount(values: Readonly<HistoryFilterValues>) {
+function activeFilterCount(
+  values: Readonly<HistoryFilterValues>,
+  walletId?: string,
+) {
   return (
-    HISTORY_FILTER_KEYS.filter((key) => values[key] !== undefined).length +
-    (values.tagId?.length ?? 0)
+    HISTORY_FILTER_KEYS.filter(
+      (key) => !(walletId && key === "walletId") && values[key] !== undefined,
+    ).length + (values.tagId?.length ?? 0)
   );
 }
 
@@ -77,12 +82,13 @@ function activeFilterCount(values: Readonly<HistoryFilterValues>) {
  * writes the address at once, so there is nothing to apply.
  */
 function HistoryFilterFields({
-  wallets,
+  walletId,
+  wallets = [],
   categories,
   tags,
   values,
 }: Readonly<HistoryFilterPopoverProps>) {
-  const show = useShowHistoryFilters();
+  const show = useShowHistoryFilters(walletId);
   const today = useToday();
 
   function change(key: HistoryFilterKey) {
@@ -115,25 +121,27 @@ function HistoryFilterFields({
           keepMalformed
         />
       </Field>
-      <Field id="history-walletId" label="Wallet">
-        <FilterSelect
-          id="history-walletId"
-          name="walletId"
-          value={values.walletId ?? ""}
-          onValueChange={change("walletId")}
-          allLabel="All wallets"
-          groups={[
-            {
-              options: wallets.map((wallet) => ({
-                value: wallet.id,
-                label: wallet.name,
-                hint: wallet.archivedAt ? "Archived" : undefined,
-              })),
-            },
-          ]}
-        />
-      </Field>
-      <Field id="history-type" label="Type">
+      {!walletId && (
+        <Field id="history-walletId" label="Wallet">
+          <FilterSelect
+            id="history-walletId"
+            name="walletId"
+            value={values.walletId ?? ""}
+            onValueChange={change("walletId")}
+            allLabel="All wallets"
+            groups={[
+              {
+                options: wallets.map((wallet) => ({
+                  value: wallet.id,
+                  label: wallet.name,
+                  hint: wallet.archivedAt ? "Archived" : undefined,
+                })),
+              },
+            ]}
+          />
+        </Field>
+      )}
+      <Field id="history-type" label="Type" wide={Boolean(walletId)}>
         <FilterSelect
           id="history-type"
           name="type"
@@ -177,7 +185,7 @@ function HistoryFilterFields({
 export function HistoryFilterPopover(
   props: Readonly<HistoryFilterPopoverProps>,
 ) {
-  const count = activeFilterCount(props.values);
+  const count = activeFilterCount(props.values, props.walletId);
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="outline" size="sm" />}>

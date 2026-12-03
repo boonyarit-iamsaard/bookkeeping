@@ -10,7 +10,7 @@ import type {
   HistoryFilterKey,
   HistoryFilterValues,
   HistorySearch,
-  HistoryTableSearch,
+  WalletHistorySearch,
 } from "@/features/transactions/history-schema";
 import { HISTORY_FILTER_KEYS } from "@/features/transactions/history-schema";
 
@@ -167,17 +167,37 @@ export function buildHistoryView(search: Readonly<HistorySearch>): HistoryView {
   };
 }
 
-/** One wallet's history: the list's own address, pinned to this wallet. */
-export function walletHistoryList(
-  walletId: string,
-  search: Readonly<HistoryTableSearch>,
-): TransactionListQuery {
+/**
+ * The settings and filters for a wallet's list read. Phone month sections
+ * ignore desktop filters and table settings (keeping only `page`, `created`,
+ * and `deleted`); desktop reads 10 rows unless the address names a size.
+ */
+export function walletHistoryReadSearch(
+  search: Readonly<WalletHistorySearch>,
+  { desktop }: Readonly<{ desktop: boolean }>,
+): WalletHistorySearch {
+  if (desktop) {
+    return historyReadSearch(search, { desktop: true });
+  }
+  const { page, created, deleted } = search;
   return {
-    walletId,
-    page: String(search.page ?? 1),
-    // The size is sent so the Older link counts pages the way the server does.
-    pageSize: `${historyPageSize(search)}`,
-    ...(search.sort && { sort: search.sort }),
-    ...(search.order && { order: search.order }),
+    ...(page !== undefined && { page }),
+    ...(created !== undefined && { created }),
+    ...(deleted !== undefined && { deleted }),
+  };
+}
+
+/** One wallet's history parsed once: its filter values and either the list to read or what is wrong. */
+export function buildWalletHistoryView(
+  walletId: string,
+  search: Readonly<WalletHistorySearch>,
+): HistoryView {
+  const view = buildHistoryView({ ...search, walletId: undefined });
+  if (view.state !== "valid") {
+    return view;
+  }
+  return {
+    ...view,
+    list: { ...view.list, walletId },
   };
 }

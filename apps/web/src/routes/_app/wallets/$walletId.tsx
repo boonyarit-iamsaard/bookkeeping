@@ -3,14 +3,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   categoryQueries,
+  tagQueries,
   transactionQueries,
   walletQueries,
 } from "@/core/api/queries";
-import { olderHistoryPage } from "@/features/transactions/history-pages";
-import { historySearchSchema } from "@/features/transactions/history-schema";
+import { walletHistorySearchSchema } from "@/features/transactions/history-schema";
 import {
-  historyReadSearch,
-  walletHistoryList,
+  buildWalletHistoryView,
+  walletHistoryReadSearch,
 } from "@/features/transactions/history-view";
 import { WalletPageErrorBoundary } from "@/features/wallets/components/wallet-page-error-boundary";
 import {
@@ -27,19 +27,12 @@ function WalletPage() {
   const { walletId } = Route.useParams();
   const desktop = useIsDesktop();
   const search = Route.useSearch();
-  const readSearch = historyReadSearch(search, { desktop });
   const { data: wallet } = useSuspenseQuery(walletQueries.detail(walletId));
-  const { data: page } = useSuspenseQuery(
-    transactionQueries.list(walletHistoryList(walletId, readSearch)),
+  return desktop ? (
+    <WalletDesktop wallet={wallet} search={search} />
+  ) : (
+    <WalletPhone wallet={wallet} search={search} />
   );
-  const screen = {
-    wallet,
-    page,
-    search,
-    createdId: search.created,
-    olderPage: olderHistoryPage(readSearch, page.page.total),
-  };
-  return desktop ? <WalletDesktop {...screen} /> : <WalletPhone {...screen} />;
 }
 
 function WalletPageLoading() {
@@ -47,30 +40,23 @@ function WalletPageLoading() {
 }
 
 export const Route = createFileRoute("/_app/wallets/$walletId")({
-  validateSearch: historySearchSchema.pick({
-    page: true,
-    pageSize: true,
-    sort: true,
-    order: true,
-    created: true,
-    deleted: true,
-  }),
+  validateSearch: walletHistorySearchSchema,
   loaderDeps: ({ search }) => ({ search }),
   loader: async ({ context, params, deps }) => {
+    const desktop = isDesktopViewport();
+    const view = buildWalletHistoryView(
+      params.walletId,
+      walletHistoryReadSearch(deps.search, { desktop }),
+    );
     const [wallet] = await Promise.all([
       context.queryClient.ensureQueryData(
         walletQueries.detail(params.walletId),
       ),
-      context.queryClient.ensureQueryData(
-        transactionQueries.list(
-          walletHistoryList(
-            params.walletId,
-            historyReadSearch(deps.search, { desktop: isDesktopViewport() }),
-          ),
-        ),
-      ),
+      view.state === "valid" &&
+        context.queryClient.ensureQueryData(transactionQueries.list(view.list)),
       // Rows take their category color from this read.
       context.queryClient.ensureQueryData(categoryQueries.list()),
+      desktop && context.queryClient.ensureQueryData(tagQueries.list()),
     ]);
     return { walletName: wallet.name };
   },

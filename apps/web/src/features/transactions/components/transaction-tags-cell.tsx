@@ -39,27 +39,50 @@ export function TransactionTagsCell({
     <ul aria-label="Tags" className="-my-0.5 flex w-36 gap-1.5">
       {shown.map((tag) => (
         <li key={tag.id} className="flex min-w-0">
-          <Link
-            to="/transactions"
-            search={(previous) => ({
-              ...changeHistoryTable(previous, {}),
-              ...(pageWalletId && { walletId: pageWalletId }),
-              tagId: [tag.id],
-            })}
-            title={tag.name}
-            aria-label={`Show transactions tagged ${tag.name}`}
-            className={cn(
-              CHIP_TARGET,
-              "hover:[&>span]:bg-accent flex min-w-0 overflow-hidden",
-            )}
-          >
-            <TagChip
-              name={tag.name}
-              truncate
-              size="table"
-              className="min-w-0"
-            />
-          </Link>
+          {pageWalletId ? (
+            <Link
+              to="/wallets/$walletId"
+              params={{ walletId: pageWalletId }}
+              search={(previous) => ({
+                ...changeHistoryTable(previous, {}),
+                tagId: [tag.id],
+              })}
+              title={tag.name}
+              aria-label={`Show transactions tagged ${tag.name}`}
+              className={cn(
+                CHIP_TARGET,
+                "hover:[&>span]:bg-accent flex min-w-0 overflow-hidden",
+              )}
+            >
+              <TagChip
+                name={tag.name}
+                truncate
+                size="table"
+                className="min-w-0"
+              />
+            </Link>
+          ) : (
+            <Link
+              to="/transactions"
+              search={(previous) => ({
+                ...changeHistoryTable(previous, {}),
+                tagId: [tag.id],
+              })}
+              title={tag.name}
+              aria-label={`Show transactions tagged ${tag.name}`}
+              className={cn(
+                CHIP_TARGET,
+                "hover:[&>span]:bg-accent flex min-w-0 overflow-hidden",
+              )}
+            >
+              <TagChip
+                name={tag.name}
+                truncate
+                size="table"
+                className="min-w-0"
+              />
+            </Link>
+          )}
         </li>
       ))}
       {hidden.length > 0 && (

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { z } from "zod";
+import { chooseDate } from "./helpers/choose-date";
 import { chooseOption } from "./helpers/choose-option";
 import { createWalletThroughForm } from "./helpers/create-wallet";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
@@ -162,4 +163,313 @@ test("a wallet's row menu deletes and stays on the wallet's page", {
     page.getByText("1–10 of 24 transactions", { exact: true }),
   ).toBeVisible();
   await expect(newest).toHaveCount(0);
+});
+
+test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by date, type, category, and tag", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(
+    !isDesktop(page),
+    "Desktop summary strip and filters are desktop-only",
+  );
+  await signUpFreshUser(page);
+  await createWalletThroughForm(page, {
+    name: "Cash",
+    openingAmount: "10000",
+    openingDate: "2026-09-01",
+  });
+  const headers = { origin: new URL(page.url()).origin };
+  const read = async (path: string) =>
+    itemsSchema.parse(
+      await (await page.request.get(apiUrl(path), { headers })).json(),
+    ).items;
+  const post = async (path: string, data: Record<string, unknown>) => {
+    const response = await page.request.post(apiUrl(path), {
+      headers: { ...headers, "idempotency-key": randomUUID() },
+      data,
+    });
+    expect(response.ok()).toBe(true);
+    return z.object({ id: z.string() }).parse(await response.json()).id;
+  };
+
+  const cash = (await read("wallets"))[0]?.id;
+  const categories = await read("categories");
+  const food = categories.find(
+    (item) => item.name === "Food & Drink" && item.kind === "expense",
+  )?.id;
+  const uncategorizedExpense = categories.find(
+    (item) => item.name === "Uncategorized" && item.kind === "expense",
+  )?.id;
+  const uncategorizedIncome = categories.find(
+    (item) => item.name === "Uncategorized" && item.kind === "income",
+  )?.id;
+  if (!(cash && food && uncategorizedExpense && uncategorizedIncome)) {
+    throw new Error("Seeded wallet or categories not found");
+  }
+  const coffeeTag = await post("tags", { name: "Coffee" });
+  const savings = await post("wallets", {
+    name: "Savings",
+    type: "bank_account",
+    savings: true,
+    openingAmount: { value: "0.00", currency: "THB" },
+    openingDate: "2026-09-01",
+  });
+
+  // 1 income (฿2,000.00), 10 expenses (฿100.00 each, 1 tagged Coffee under Food & Drink),
+  // 1 refund (฿20.00), and 1 transfer (฿500.00) -> 13 rows (2 pages at pageSize=10).
+  await post("transactions", {
+    type: "income",
+    amount: { value: "2000.00", currency: "THB" },
+    walletId: cash,
+    categoryId: uncategorizedIncome,
+    transactionDate: "2026-09-01",
+    note: "Allowance",
+    tagIds: [],
+  });
+  let firstExpense = "";
+  for (let day = 2; day <= 11; day += 1) {
+    const id = await post("transactions", {
+      type: "expense",
+      amount: { value: "100.00", currency: "THB" },
+      walletId: cash,
+      categoryId: day === 11 ? food : uncategorizedExpense,
+      transactionDate: `2026-09-${String(day).padStart(2, "0")}`,
+      note: day === 11 ? "Morning coffee" : `Day ${day}`,
+      tagIds: day === 11 ? [coffeeTag] : [],
+    });
+    if (day === 2) {
+      firstExpense = id;
+    }
+  }
+  await post("transactions", {
+    type: "refund",
+    amount: { value: "20.00", currency: "THB" },
+    walletId: cash,
+    refundOfTransactionId: firstExpense,
+    transactionDate: "2026-09-12",
+    note: "",
+  });
+  await post("transactions", {
+    type: "transfer",
+    amount: { value: "500.00", currency: "THB" },
+    walletId: cash,
+    destinationWalletId: savings,
+    transactionDate: "2026-09-13",
+    note: "",
+  });
+
+  await page.goto(`/wallets/${cash}`);
+  await expect(
+    page.getByRole("link", { name: "Back to Wallets" }),
+  ).toHaveAttribute("href", "/wallets");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Cash" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage" })).toHaveAttribute(
+    "href",
+    `/wallets/${cash}/manage`,
+  );
+
+  // Current balance: 10000 + 2000 - 1000 + 20 - 500 = ฿10,520.00
+  const balanceCard = page.getByRole("region", { name: "Current balance" });
+  const incomeCard = page.getByRole("region", { name: "Income" });
+  const expensesCard = page.getByRole("region", { name: "Net expenses" });
+  await expect(balanceCard).toContainText("฿10,520.00");
+  await expect(balanceCard).toContainText("Cash · Spendable");
+  await expect(incomeCard).toContainText("฿2,000.00");
+  await expect(incomeCard).toContainText("1 entry");
+  await expect(expensesCard).toContainText("฿980.00");
+  await expect(expensesCard).toContainText("10 expenses · 1 refund");
+
+  // SummaryStrip remains invariant across pages.
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/page=2$/);
+  await expect(incomeCard).toContainText("฿2,000.00");
+  await expect(expensesCard).toContainText("฿980.00");
+
+  // Open Filters popover: Wallet filter is omitted; filters reset page to 1.
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  await filters.click();
+  const bar = page.getByRole("search", { name: "Filter transactions" });
+  await expect(bar.getByLabel("Wallet", { exact: true })).toHaveCount(0);
+
+  await chooseDate(bar.getByLabel("From", { exact: true }), "2026-09-10");
+  await expect(page).toHaveURL(
+    new RegExp(`/wallets/${cash}\\?from=2026-09-10$`),
+  );
+  await chooseOption(bar.getByLabel("Type", { exact: true }), "Expense");
+  await chooseOption(
+    bar.getByLabel("Category", { exact: true }),
+    "Food & Drink",
+  );
+  await bar.locator("label", { hasText: "Coffee" }).click();
+  await expect(filters).toHaveText("Filters · 4");
+  await page.keyboard.press("Escape");
+
+  const table = page.getByRole("table", { name: "Transactions" });
+  const rows = table.locator("[data-transaction-row]");
+  await expect(rows).toHaveCount(1);
+  // Current balance stays live while Income and Net expenses reflect active filters.
+  await expect(balanceCard).toContainText("฿10,520.00");
+  await expect(incomeCard).toContainText("฿0.00");
+  await expect(incomeCard).toContainText("0 entries");
+  await expect(expensesCard).toContainText("฿100.00");
+  await expect(expensesCard).toContainText("1 expense");
+
+  // Removable chips and Clear all.
+  const chips = page.getByRole("list", { name: "Active filters" });
+  await expect(chips.getByRole("listitem")).toHaveCount(4);
+  await page
+    .getByRole("button", { name: "Remove type filter: Expense" })
+    .click();
+  await expect(chips.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(chips).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/wallets/${cash}$`));
+
+  // Clicking a row Tag chip filters this Wallet in place.
+  await page
+    .getByRole("link", { name: "Show transactions tagged Coffee" })
+    .click();
+  await expect(page).toHaveURL(
+    new RegExp(`/wallets/${cash}\\?tagId=.*${coffeeTag}`),
+  );
+  await expect(rows).toHaveCount(1);
+  await expect(filters).toHaveText("Filters · 1");
+});
+
+test("desktop wallet detail covers empty, filtered-empty, invalid filters, archived savings, and phone URL resilience", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  await signUpFreshUser(page);
+  await createWalletThroughForm(page, {
+    name: "Cash",
+    openingAmount: "500",
+    openingDate: "2026-09-01",
+  });
+  const headers = { origin: new URL(page.url()).origin };
+  const read = async (path: string) =>
+    itemsSchema.parse(
+      await (await page.request.get(apiUrl(path), { headers })).json(),
+    ).items;
+  const post = async (path: string, data?: Record<string, unknown>) => {
+    const response = await page.request.post(apiUrl(path), {
+      headers: { ...headers, "idempotency-key": randomUUID() },
+      ...(data && { data }),
+    });
+    expect(response.ok()).toBe(true);
+    return response;
+  };
+  const cash = (await read("wallets"))[0]?.id;
+  const uncategorizedExpense = (await read("categories")).find(
+    (item) => item.name === "Uncategorized" && item.kind === "expense",
+  )?.id;
+  if (!(cash && uncategorizedExpense)) {
+    throw new Error("Seeded wallet or category not found");
+  }
+
+  if (!isDesktop(page)) {
+    // Phone viewport ignores desktop filters cleanly without errors.
+    await post("transactions", {
+      type: "expense",
+      amount: { value: "50.00", currency: "THB" },
+      walletId: cash,
+      categoryId: uncategorizedExpense,
+      transactionDate: "2026-09-02",
+      note: "Lunch",
+      tagIds: [],
+    });
+    await page.goto(`/wallets/${cash}?type=income&from=bogus`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Cash" }),
+    ).toBeVisible();
+    await expect(page.getByText("Lunch")).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    return;
+  }
+
+  // 1. Unfiltered empty wallet: SummaryStrip visible + "No transactions yet", no table/toolbar.
+  await page.goto(`/wallets/${cash}`);
+  await expect(
+    page.getByRole("region", { name: "Current balance" }),
+  ).toContainText("฿500.00");
+  await expect(page.getByRole("region", { name: "Income" })).toContainText(
+    "฿0.00",
+  );
+  await expect(
+    page.getByRole("region", { name: "Net expenses" }),
+  ).toContainText("฿0.00");
+  await expect(page.getByText("No transactions yet")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Transactions" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
+
+  // Seed one expense for filtered-empty and invalid-filter checks.
+  await post("transactions", {
+    type: "expense",
+    amount: { value: "50.00", currency: "THB" },
+    walletId: cash,
+    categoryId: uncategorizedExpense,
+    transactionDate: "2026-09-02",
+    note: "Lunch",
+    tagIds: [],
+  });
+
+  // 2. Filtered empty keeps SummaryStrip + TableCard + Clear filters (preserving table settings).
+  await page.goto(
+    `/wallets/${cash}?type=income&sort=amount&order=asc&pageSize=25`,
+  );
+  await expect(
+    page.getByRole("region", { name: "Current balance" }),
+  ).toContainText("฿450.00");
+  await expect(page.getByRole("region", { name: "Income" })).toContainText(
+    "฿0.00",
+  );
+  const noMatch = page.getByRole("region", {
+    name: "No matching transactions",
+  });
+  await expect(noMatch).toBeVisible();
+  await noMatch.getByRole("link", { name: "Clear filters" }).click();
+  await expect(page.getByRole("table", { name: "Transactions" })).toBeVisible();
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+    sort: "amount",
+    order: "asc",
+    pageSize: "25",
+  });
+
+  // 3. Invalid filter keeps Current balance live, shows "—" on Income/Net expenses, and keeps Filters/Columns reachable.
+  await page.goto(`/wallets/${cash}?from=bogus`);
+  await expect(
+    page.getByRole("region", { name: "Current balance" }),
+  ).toContainText("฿450.00");
+  await expect(page.getByRole("region", { name: "Income" })).toContainText("—");
+  await expect(
+    page.getByRole("region", { name: "Net expenses" }),
+  ).toContainText("—");
+  await expect(page.getByRole("alert")).toHaveText("Choose a valid From date.");
+  await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Columns" })).toBeVisible();
+
+  // 4. Archived Savings wallet shows quiet "· Archived" caption without an extra alert banner.
+  const archiveRes = await post("wallets", {
+    name: "Old Vault",
+    type: "bank_account",
+    savings: true,
+    openingAmount: { value: "3000.00", currency: "THB" },
+    openingDate: "2026-09-01",
+  });
+  const vaultId = z
+    .object({ id: z.string() })
+    .parse(await archiveRes.json()).id;
+  const patchRes = await page.request.patch(apiUrl(`wallets/${vaultId}`), {
+    headers,
+    data: { archived: true },
+  });
+  expect(patchRes.ok()).toBe(true);
+  await page.goto(`/wallets/${vaultId}`);
+  const vaultBalance = page.getByRole("region", { name: "Current balance" });
+  await expect(vaultBalance).toContainText("฿3,000.00");
+  await expect(vaultBalance).toContainText("Bank account · Savings · Archived");
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
