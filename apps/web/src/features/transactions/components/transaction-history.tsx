@@ -27,6 +27,35 @@ export function FilterErrorNotice({
   );
 }
 
+interface NoMatchingTransactionsProps {
+  clearLink: ReactNode;
+}
+
+/** No row matches the filters: a message in the table card and a way back to every row. */
+export function NoMatchingTransactions({
+  clearLink,
+}: Readonly<NoMatchingTransactionsProps>) {
+  return (
+    <section
+      aria-labelledby="no-matches-heading"
+      className="flex flex-col items-start gap-4"
+    >
+      <div className="flex flex-col gap-1.5">
+        <h2
+          id="no-matches-heading"
+          className="text-lg font-bold tracking-tight"
+        >
+          No matching transactions
+        </h2>
+        <p className="text-muted-foreground max-w-prose text-sm leading-normal">
+          Try a wider date range, or clear the filters to see all your history.
+        </p>
+      </div>
+      {clearLink}
+    </section>
+  );
+}
+
 export function TransactionHistory({
   transactions,
   filterErrors,

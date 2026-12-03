@@ -7,7 +7,10 @@ import { HistoryToolbarChips } from "@/features/transactions/components/history-
 import { PastLastPage } from "@/features/transactions/components/past-last-page";
 import { TRANSACTION_COLUMNS } from "@/features/transactions/components/transaction-columns";
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
-import { FilterErrorNotice } from "@/features/transactions/components/transaction-history";
+import {
+  FilterErrorNotice,
+  NoMatchingTransactions,
+} from "@/features/transactions/components/transaction-history";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionRowActions } from "@/features/transactions/components/transaction-row-actions";
 import {
@@ -32,38 +35,6 @@ import { buttonVariants } from "@/shared/components/ui/button";
 
 interface TransactionsDesktopProps {
   search: HistorySearch;
-}
-
-/** No row matches the filters: a message in the table card and a way back to every row. */
-function NoMatchingTransactions({
-  search,
-}: Readonly<{ search: HistorySearch }>) {
-  return (
-    <section
-      aria-labelledby="no-matches-heading"
-      className="flex flex-col items-start gap-4"
-    >
-      <div className="flex flex-col gap-1.5">
-        <h2
-          id="no-matches-heading"
-          className="text-lg font-bold tracking-tight"
-        >
-          No matching transactions
-        </h2>
-        <p className="text-muted-foreground max-w-prose text-sm leading-normal">
-          Try a wider date range, or clear the filters to see all your history.
-        </p>
-      </div>
-      <Link
-        to="/transactions"
-        // The table settings alone: every filter, the page and notices go.
-        search={historyTableSettings(search)}
-        className={buttonVariants({ variant: "secondary", size: "lg" })}
-      >
-        Clear filters
-      </Link>
-    </section>
-  );
 }
 
 /** The desktop list's loading shape: the title, summary strip, and a table. */
@@ -116,7 +87,18 @@ export function TransactionsDesktop({
     filterErrors.length > 0 ? (
       <FilterErrorNotice errors={filterErrors} />
     ) : (
-      <NoMatchingTransactions search={search} />
+      <NoMatchingTransactions
+        clearLink={
+          <Link
+            to="/transactions"
+            // The table settings alone: every filter, the page and notices go.
+            search={historyTableSettings(search)}
+            className={buttonVariants({ variant: "secondary", size: "lg" })}
+          >
+            Clear filters
+          </Link>
+        }
+      />
     );
   const historyTable = (
     // Clips the sticky header's side fill to the card's corners.

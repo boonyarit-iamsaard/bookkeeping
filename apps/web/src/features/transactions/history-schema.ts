@@ -87,6 +87,12 @@ export const historySearchSchema = z.object({
 
 export type HistorySearch = z.infer<typeof historySearchSchema>;
 
+export const walletHistorySearchSchema = historySearchSchema.omit({
+  walletId: true,
+});
+
+export type WalletHistorySearch = z.infer<typeof walletHistorySearchSchema>;
+
 /** How a table shows the history: which page, how many rows, in what order. */
 export type HistoryTableSettings = Pick<
   HistorySearch,

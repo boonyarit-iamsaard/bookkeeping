@@ -1,5 +1,7 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { components } from "@/core/api/openapi.gen";
+import { transactionQueries } from "@/core/api/queries";
 import { Page } from "@/core/shell/page";
 import { BackLink, TitleBar } from "@/core/shell/title-bar";
 import { MonthSections } from "@/features/transactions/components/month-sections";
@@ -7,9 +9,13 @@ import { PastLastPage } from "@/features/transactions/components/past-last-page"
 import {
   changeHistoryTable,
   lastHistoryPage,
+  olderHistoryPage,
 } from "@/features/transactions/history-pages";
-import type { HistoryTableSearch } from "@/features/transactions/history-schema";
-import { historyReadSearch } from "@/features/transactions/history-view";
+import type { WalletHistorySearch } from "@/features/transactions/history-schema";
+import {
+  buildWalletHistoryView,
+  walletHistoryReadSearch,
+} from "@/features/transactions/history-view";
 import { WalletBalance } from "@/features/wallets/components/wallet-balance";
 import { WalletHistory } from "@/features/wallets/components/wallet-history";
 import { WalletManageLink } from "@/features/wallets/components/wallet-manage-link";
@@ -23,25 +29,21 @@ import { buttonVariants } from "@/shared/components/ui/button";
 
 interface WalletPhoneProps {
   wallet: components["schemas"]["Wallet"];
-  page: components["schemas"]["TransactionCollection"];
-  search: HistoryTableSearch;
-  createdId: string | undefined;
-  /** The page after this one; none on the last. */
-  olderPage: number | undefined;
+  search: WalletHistorySearch;
 }
 
 /** Below 1024px: the title bar, the balance hero, then month sections. */
-export function WalletPhone({
-  wallet,
-  page,
-  search,
-  createdId,
-  olderPage,
-}: Readonly<WalletPhoneProps>) {
-  const lastPage = lastHistoryPage(
-    historyReadSearch(search, { desktop: false }),
-    page.page.total,
+export function WalletPhone({ wallet, search }: Readonly<WalletPhoneProps>) {
+  const readSearch = walletHistoryReadSearch(search, { desktop: false });
+  const view = buildWalletHistoryView(wallet.id, readSearch);
+  const { data: page } = useSuspenseQuery(
+    transactionQueries.list(
+      view.state === "valid" ? view.list : { walletId: wallet.id },
+    ),
   );
+  const olderPage = olderHistoryPage(readSearch, page.page.total);
+  const lastPage = lastHistoryPage(readSearch, page.page.total);
+
   return (
     <Page layout="wide">
       <TitleBar
@@ -56,7 +58,7 @@ export function WalletPhone({
             transactions={page.items}
             idPrefix="wallet"
             level={3}
-            savedId={createdId}
+            savedId={search.created}
             pageWalletId={wallet.id}
           />
         </WalletHistory>

@@ -37,31 +37,38 @@ export function TransactionTagsCell({
     // A reserved width, so a narrow table never squeezes the chips onto
     // Amount; they overhang the text line rather than heighten the row.
     <ul aria-label="Tags" className="-my-0.5 flex w-36 gap-1.5">
-      {shown.map((tag) => (
-        <li key={tag.id} className="flex min-w-0">
-          <Link
-            to="/transactions"
-            search={(previous) => ({
-              ...changeHistoryTable(previous, {}),
-              ...(pageWalletId && { walletId: pageWalletId }),
-              tagId: [tag.id],
-            })}
-            title={tag.name}
-            aria-label={`Show transactions tagged ${tag.name}`}
-            className={cn(
-              CHIP_TARGET,
-              "hover:[&>span]:bg-accent flex min-w-0 overflow-hidden",
-            )}
-          >
-            <TagChip
-              name={tag.name}
-              truncate
-              size="table"
-              className="min-w-0"
-            />
-          </Link>
-        </li>
-      ))}
+      {shown.map((tag) => {
+        const target = pageWalletId
+          ? ({
+              to: "/wallets/$walletId",
+              params: { walletId: pageWalletId },
+            } as const)
+          : ({ to: "/transactions" } as const);
+        return (
+          <li key={tag.id} className="flex min-w-0">
+            <Link
+              {...target}
+              search={(previous) => ({
+                ...changeHistoryTable(previous, {}),
+                tagId: [tag.id],
+              })}
+              title={tag.name}
+              aria-label={`Show transactions tagged ${tag.name}`}
+              className={cn(
+                CHIP_TARGET,
+                "hover:[&>span]:bg-accent flex min-w-0 overflow-hidden",
+              )}
+            >
+              <TagChip
+                name={tag.name}
+                truncate
+                size="table"
+                className="min-w-0"
+              />
+            </Link>
+          </li>
+        );
+      })}
       {hidden.length > 0 && (
         <li className="flex shrink-0">
           <Tooltip>

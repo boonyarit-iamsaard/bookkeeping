@@ -1,45 +1,103 @@
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { components } from "@/core/api/openapi.gen";
+import {
+  categoryQueries,
+  tagQueries,
+  transactionQueries,
+} from "@/core/api/queries";
 import { Page } from "@/core/shell/page";
+import { BackLink, TitleBar } from "@/core/shell/title-bar";
 import { HistoryDataTable } from "@/features/transactions/components/history-data-table";
+import { HistoryFilterPopover } from "@/features/transactions/components/history-filter-popover";
+import { HistoryToolbarChips } from "@/features/transactions/components/history-toolbar-chips";
 import { PastLastPage } from "@/features/transactions/components/past-last-page";
 import { transactionColumns } from "@/features/transactions/components/transaction-columns";
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
+import {
+  FilterErrorNotice,
+  NoMatchingTransactions,
+} from "@/features/transactions/components/transaction-history";
 import { TransactionRowActions } from "@/features/transactions/components/transaction-row-actions";
 import {
   changeHistoryTable,
+  historyTableSettings,
   lastHistoryPage,
 } from "@/features/transactions/history-pages";
 import type {
-  HistoryTableSearch,
   HistoryTableSettings,
+  WalletHistorySearch,
 } from "@/features/transactions/history-schema";
-import { historyReadSearch } from "@/features/transactions/history-view";
-import { WalletDesktopHeader } from "@/features/wallets/components/wallet-desktop-header";
+import {
+  buildWalletHistoryView,
+  walletHistoryReadSearch,
+} from "@/features/transactions/history-view";
 import { WalletHistory } from "@/features/wallets/components/wallet-history";
 import { WalletManageLink } from "@/features/wallets/components/wallet-manage-link";
+import { walletDetailSummaryItems } from "@/features/wallets/wallet-summary";
 import { TableCard } from "@/shared/components/dashboard-card";
 import { Skeleton, TableCardSkeleton } from "@/shared/components/skeleton";
+import {
+  SummaryStrip,
+  SummaryStripSkeleton,
+} from "@/shared/components/summary-strip";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 interface WalletDesktopProps {
   wallet: components["schemas"]["Wallet"];
-  page: components["schemas"]["TransactionCollection"];
-  search: HistoryTableSearch;
+  search: WalletHistorySearch;
 }
 
-/** From 1024px: a header with the balance as a figure, then one data table. */
+/** The desktop wallet page in neutral blocks: title bar, summary strip, then a table. */
+export function WalletDesktopLoading() {
+  return (
+    <Page layout="wide" loading>
+      <output className="sr-only">Loading your records…</output>
+      <div aria-hidden="true" className="contents">
+        <div className="flex items-center justify-between gap-6">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-10 w-28" />
+        </div>
+        <SummaryStripSkeleton />
+        <TableCardSkeleton rows={5} />
+      </div>
+    </Page>
+  );
+}
+
+/** From 1024px: TitleBar, 3-card SummaryStrip, and filterable transaction table. */
 export function WalletDesktop({
   wallet,
-  page,
   search,
 }: Readonly<WalletDesktopProps>) {
   const navigate = useNavigate();
   const columns = useMemo(() => transactionColumns(wallet.id), [wallet.id]);
-  const { total } = page.page;
-  const readSearch = historyReadSearch(search, { desktop: true });
-  const lastPage = lastHistoryPage(readSearch, total);
+  const readSearch = walletHistoryReadSearch(search, { desktop: true });
+  const view = buildWalletHistoryView(wallet.id, readSearch);
+  const listQuery =
+    view.state === "valid" ? transactionQueries.list(view.list) : null;
+  const { data: page } = useQuery({
+    ...(listQuery ?? transactionQueries.list()),
+    enabled: listQuery !== null,
+    throwOnError: true,
+  });
+  const { data: categoryCollection } = useSuspenseQuery(categoryQueries.list());
+  const { data: tagCollection } = useSuspenseQuery(tagQueries.list());
+
+  const pending = listQuery !== null && page === undefined;
+  if (pending) {
+    return <WalletDesktopLoading />;
+  }
+
+  const transactions = listQuery && page ? page.items : [];
+  const total = listQuery && page ? page.page.total : 0;
+  const summary = listQuery && page ? page.summary : null;
+  const filterErrors = view.state === "invalid" ? view.errors : [];
+  const lastPage =
+    view.state === "valid" ? lastHistoryPage(readSearch, total) : undefined;
+  const unfilteredEmpty =
+    total === 0 && !view.hasFilters && view.state === "valid";
 
   function show(change: HistoryTableSettings) {
     void navigate({
@@ -49,13 +107,34 @@ export function WalletDesktop({
     });
   }
 
+  const empty =
+    filterErrors.length > 0 ? (
+      <FilterErrorNotice errors={filterErrors} />
+    ) : (
+      <NoMatchingTransactions
+        clearLink={
+          <Link
+            to="/wallets/$walletId"
+            params={{ walletId: wallet.id }}
+            // Keep sort, order, and pageSize while clearing every filter.
+            search={historyTableSettings(search)}
+            className={buttonVariants({ variant: "secondary", size: "lg" })}
+          >
+            Clear filters
+          </Link>
+        }
+      />
+    );
+
   return (
     <Page layout="wide">
-      <WalletDesktopHeader
-        wallet={wallet}
-        manage={<WalletManageLink walletId={wallet.id} />}
+      <TitleBar
+        title={wallet.name}
+        back={<BackLink to="/wallets" aria-label="Back to Wallets" />}
+        actions={<WalletManageLink walletId={wallet.id} />}
       />
       {search.deleted === 1 && <TransactionDeletedNotice />}
+      <SummaryStrip items={walletDetailSummaryItems(wallet, summary)} />
       {lastPage !== undefined ? (
         <PastLastPage
           page={search.page ?? 1}
@@ -72,7 +151,7 @@ export function WalletDesktop({
           </Link>
         </PastLastPage>
       ) : (
-        <WalletHistory empty={total === 0}>
+        <WalletHistory empty={unfilteredEmpty}>
           {/* Clips the sticky header's side fill to the card's corners. */}
           <TableCard className="overflow-clip">
             <TransactionRowActions>
@@ -81,9 +160,26 @@ export function WalletDesktop({
                   columns={columns}
                   columnsStorageKey="bookkeeping.wallet-transactions-columns"
                   search={readSearch}
-                  transactions={page.items}
+                  transactions={transactions}
                   total={total}
                   onChange={show}
+                  toolbarStart={
+                    <HistoryToolbarChips
+                      walletId={wallet.id}
+                      categories={categoryCollection.items}
+                      tags={tagCollection.items}
+                      view={view}
+                    />
+                  }
+                  toolbarEnd={
+                    <HistoryFilterPopover
+                      walletId={wallet.id}
+                      categories={categoryCollection.items}
+                      tags={tagCollection.items}
+                      values={view.values}
+                    />
+                  }
+                  empty={empty}
                   renderRowActions={renderRowActions}
                 />
               )}
@@ -91,22 +187,6 @@ export function WalletDesktop({
           </TableCard>
         </WalletHistory>
       )}
-    </Page>
-  );
-}
-
-/** The desktop wallet page in neutral blocks: the header, then a table. */
-export function WalletDesktopLoading() {
-  return (
-    <Page layout="wide" loading>
-      <output className="sr-only">Loading your records…</output>
-      <div aria-hidden="true" className="flex flex-col gap-6 sm:gap-8">
-        <div className="flex items-center justify-between gap-6">
-          <Skeleton className="h-9 w-64" />
-          <Skeleton className="h-14 w-56" />
-        </div>
-        <TableCardSkeleton rows={5} />
-      </div>
     </Page>
   );
 }

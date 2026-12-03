@@ -4,7 +4,10 @@ import { pluralize } from "@/shared/helpers/pluralize";
 
 type TransactionListSummary = components["schemas"]["TransactionListSummary"];
 
-function netExpensesCaption(expenseCount: number, refundCount: number): string {
+export function netExpensesCaption(
+  expenseCount: number,
+  refundCount: number,
+): string {
   const expenses = pluralize(expenseCount, "expense");
   return refundCount > 0
     ? `${expenses} · ${pluralize(refundCount, "refund")}`

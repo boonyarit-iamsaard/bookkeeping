@@ -2,8 +2,9 @@ import { describe, expect, test } from "vitest";
 import { historySearchSchema } from "./history-schema";
 import {
   buildHistoryView,
+  buildWalletHistoryView,
   historyReadSearch,
-  walletHistoryList,
+  walletHistoryReadSearch,
 } from "./history-view";
 
 const CASH = "00000000-0000-4000-8000-000000000001";
@@ -161,7 +162,10 @@ describe("the phone and desktop reads of one address", () => {
     expect(buildHistoryView(read)).toMatchObject({
       list: { pageSize: "10" },
     });
-    expect(walletHistoryList(CASH, read)).toMatchObject({ pageSize: "10" });
+    expect(buildWalletHistoryView(CASH, read)).toMatchObject({
+      state: "valid",
+      list: { walletId: CASH, pageSize: "10" },
+    });
   });
 
   test("the desktop reads the size the address names over its default", () => {
@@ -188,18 +192,87 @@ describe("the phone and desktop reads of one address", () => {
     });
   });
 
-  test("a wallet's list is pinned to it and sends the size", () => {
-    expect(walletHistoryList(CASH, {})).toEqual({
-      walletId: CASH,
-      page: "1",
-      pageSize: "50",
+  test("a wallet's desktop read keeps filters and defaults to 10 rows", () => {
+    const read = walletHistoryReadSearch(
+      { from: "2026-09-01", type: "expense", tagId: [COFFEE] },
+      { desktop: true },
+    );
+    expect(read).toEqual({
+      from: "2026-09-01",
+      type: "expense",
+      tagId: [COFFEE],
+      pageSize: 10,
     });
-    expect(walletHistoryList(CASH, address)).toEqual({
-      walletId: CASH,
-      page: "2",
-      pageSize: "10",
-      sort: "amount",
-      order: "asc",
+    expect(buildWalletHistoryView(CASH, read)).toEqual({
+      state: "valid",
+      hasFilters: true,
+      values: {
+        from: "2026-09-01",
+        type: "expense",
+        tagId: [COFFEE],
+      },
+      list: {
+        walletId: CASH,
+        from: "2026-09-01",
+        type: "expense",
+        tagId: [COFFEE],
+        page: "1",
+        pageSize: "10",
+        sort: "date",
+        order: "desc",
+      },
     });
+  });
+
+  test("a wallet's phone read strips desktop filters and table settings, keeping page and notices", () => {
+    const read = walletHistoryReadSearch(
+      {
+        from: "bogus",
+        to: "2026-09-30",
+        type: "expense",
+        categoryId: COFFEE,
+        tagId: [COFFEE],
+        page: 2,
+        pageSize: 10,
+        sort: "amount",
+        order: "asc",
+        created: CASH,
+        deleted: 1,
+      },
+      { desktop: false },
+    );
+    expect(read).toEqual({ page: 2, created: CASH, deleted: 1 });
+    expect(buildWalletHistoryView(CASH, read)).toEqual({
+      state: "valid",
+      hasFilters: false,
+      values: {},
+      list: {
+        walletId: CASH,
+        page: "2",
+        pageSize: "50",
+        sort: "date",
+        order: "desc",
+      },
+    });
+  });
+
+  test("a wallet's invalid filters skip the list and report field errors", () => {
+    const view = buildWalletHistoryView(CASH, {
+      from: "2026-09-05",
+      to: "2026-09-01",
+      tagId: [COFFEE, "bad-tag"],
+    });
+    expect(view).not.toHaveProperty("list");
+    expect(view).toMatchObject({
+      state: "invalid",
+      hasFilters: true,
+      errors: [
+        "Choose tags from the list.",
+        "From date must be on or before To date.",
+      ],
+    });
+    expect(view.state === "invalid" && [...view.invalidKeys]).toEqual([
+      "tagId:bad-tag",
+    ]);
   });
 });

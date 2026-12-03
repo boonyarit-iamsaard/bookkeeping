@@ -25,10 +25,10 @@ export function historyTableSettings({
  * change returns to page 1. Page 1, the saved highlight and the deletion
  * notice leave the address.
  */
-export function changeHistoryTable(
-  search: Readonly<HistorySearch>,
+export function changeHistoryTable<T extends HistorySearch>(
+  search: Readonly<T>,
   change: Readonly<HistoryTableSettings>,
-): HistorySearch {
+): Omit<T, "page" | "created" | "deleted"> & HistoryTableSettings {
   const {
     page: _currentPage,
     created: _created,

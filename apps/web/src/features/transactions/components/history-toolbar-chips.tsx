@@ -5,7 +5,8 @@ import { useShowHistoryFilters } from "@/features/transactions/hooks/use-show-hi
 import { ToolbarFilterChips } from "@/shared/components/toolbar-filter-chips";
 
 interface HistoryToolbarChipsProps {
-  wallets: readonly components["schemas"]["Wallet"][];
+  walletId?: string;
+  wallets?: readonly components["schemas"]["Wallet"][];
   categories: readonly components["schemas"]["Category"][];
   tags: readonly components["schemas"]["TagSummary"][];
   view: Readonly<HistoryView>;
@@ -17,12 +18,13 @@ interface HistoryToolbarChipsProps {
  * once there are two.
  */
 export function HistoryToolbarChips({
-  wallets,
+  walletId,
+  wallets = [],
   categories,
   tags,
   view,
 }: Readonly<HistoryToolbarChipsProps>) {
-  const show = useShowHistoryFilters();
+  const show = useShowHistoryFilters(walletId);
   const chips = historyFilterChips(view, { wallets, categories, tags });
 
   return (
