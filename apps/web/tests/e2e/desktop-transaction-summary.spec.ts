@@ -118,7 +118,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
     incomeCaption: "0 entries",
     netExpenses: "฿60.00",
     netExpensesCaption: "1 expense · 1 refund",
-    net: "(฿60.00)",
+    net: "−฿60.00",
     netCaption: "2 transactions",
   });
 });

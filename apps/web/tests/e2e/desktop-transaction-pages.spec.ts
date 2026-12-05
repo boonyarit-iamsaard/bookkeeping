@@ -100,7 +100,7 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   ).toContainText("฿3,250.00");
   await expect(
     page.getByRole("region", { name: "Net", exact: true }),
-  ).toContainText("(฿3,250.00)");
+  ).toContainText("−฿3,250.00");
 
   // A size in the address wins over the default and survives a reload.
   await chooseOption(rowsPerPage, "50");
@@ -139,7 +139,7 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   ).toContainText("฿3,250.00");
   await expect(
     page.getByRole("region", { name: "Net", exact: true }),
-  ).toContainText("(฿3,250.00)");
+  ).toContainText("−฿3,250.00");
   await last.click();
   await expect(pageLabel).toHaveText("Page 3 of 3");
   await expect(rows).toHaveCount(5);
@@ -157,16 +157,16 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   await expect(page).toHaveURL(/pageSize=10&sort=amount&order=desc$/);
   await expect(amount).toHaveAttribute("aria-sort", "descending");
   await expect(pageLabel).toHaveText("Page 1 of 3");
-  await expect(rows.first()).toContainText("(฿250.00)");
+  await expect(rows.first()).toContainText("−฿250.00");
   await amount.getByRole("button").click();
   await expect(page).toHaveURL(/sort=amount&order=asc$/);
-  await expect(rows.first()).toContainText("(฿10.00)");
+  await expect(rows.first()).toContainText("−฿10.00");
 
   // A reload shows the same view.
   await next.click();
   await page.reload();
   await expect(pageLabel).toHaveText("Page 2 of 3");
-  await expect(rows.first()).toContainText("(฿110.00)");
+  await expect(rows.first()).toContainText("−฿110.00");
 
   // A filter keeps the sort and rows per page and returns to page 1.
   await page.getByRole("button", { name: /^Filters/ }).click();

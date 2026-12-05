@@ -122,13 +122,12 @@ export function transactionColumns(
       header: "Amount",
       enableHiding: true,
       enableSorting: true,
-      meta: { align: "end", columnAligned: true, width: 128 },
+      meta: { align: "end", width: 128 },
       cell: ({ row }) => (
         // Desktop rows read lighter than the phone: medium, still tabular.
         <Money
           amount={row.original.amount}
           outflow={isOutflow(row.original.type)}
-          columnAligned
           className="font-medium whitespace-nowrap"
         />
       ),

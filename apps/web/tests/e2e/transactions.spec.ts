@@ -205,7 +205,7 @@ test("editing loads the saved values, keeps the type fixed, and replaces the bal
 
   await expectSavedRecord(page);
   const row = page.locator("[data-transaction-row][data-saved]");
-  await expect(row).toContainText("(฿150.50)");
+  await expect(row).toContainText("−฿150.50");
   await expect(row).toContainText("Groceries");
   await expect(row).toContainText("2 Sep 2026");
   await expect(row).toContainText("Coffee and cake");

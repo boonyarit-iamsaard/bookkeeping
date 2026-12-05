@@ -116,14 +116,12 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
     sortFn: sortFn_basic,
     meta: {
       align: "end",
-      columnAligned: true,
       hiddenByDefault: true,
       width: 164,
     },
     cell: ({ row }) => (
       <Money
         amount={row.original.openingAmount}
-        columnAligned
         className="font-medium whitespace-nowrap"
       />
     ),
@@ -134,13 +132,9 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
     enableSorting: true,
     enableHiding: false,
     sortFn: sortFn_basic,
-    meta: { align: "end", columnAligned: true, width: 136 },
+    meta: { align: "end", width: 136 },
     cell: ({ row }) => (
-      <Money
-        amount={row.original.balance}
-        columnAligned
-        className="whitespace-nowrap"
-      />
+      <Money amount={row.original.balance} className="whitespace-nowrap" />
     ),
   }),
 ];

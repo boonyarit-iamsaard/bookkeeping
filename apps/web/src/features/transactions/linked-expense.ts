@@ -1,4 +1,4 @@
-import { formatMoney, formatMoneySpoken } from "@bookkeeping/domain/money";
+import { formatMoney } from "@bookkeeping/domain/money";
 import { parseApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
@@ -25,7 +25,6 @@ export function linkedExpenseView({
   return {
     id: expense.id,
     amountLabel: formatMoney(outflow),
-    amountSpokenLabel: formatMoneySpoken(outflow),
     transactionDate: expense.transactionDate,
     categoryId: expense.category?.id ?? null,
     categoryLabel: expense.category

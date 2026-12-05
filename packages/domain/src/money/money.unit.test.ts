@@ -3,7 +3,6 @@ import {
   formatMoney,
   formatMoneyInput,
   formatMoneyParts,
-  formatMoneySpoken,
   parseMoneyInput,
 } from "./money";
 
@@ -127,9 +126,9 @@ describe("formatMoney", () => {
     );
   });
 
-  test("formats negatives in accounting parentheses", () => {
+  test("formats negatives with a true minus", () => {
     expect(formatMoney({ amountInMinorUnits: -12_050n, currency: "THB" })).toBe(
-      "(฿120.50)",
+      "−฿120.50",
     );
   });
 
@@ -146,49 +145,30 @@ describe("formatMoney", () => {
   });
 });
 
-describe("formatMoneySpoken", () => {
-  test("keeps a true minus for negatives", () => {
-    expect(
-      formatMoneySpoken({ amountInMinorUnits: -12_050n, currency: "THB" }),
-    ).toBe("−฿120.50");
-  });
-
-  test("leaves positives and zero unsigned", () => {
-    expect(
-      formatMoneySpoken({ amountInMinorUnits: 1_200_000n, currency: "THB" }),
-    ).toBe("฿12,000.00");
-    expect(formatMoneySpoken({ amountInMinorUnits: 0n, currency: "THB" })).toBe(
-      "฿0.00",
-    );
-  });
-});
-
 describe("formatMoneyParts", () => {
-  test("wraps negatives in opening and closing marks", () => {
+  test("marks negatives with a true minus sign", () => {
     expect(
       formatMoneyParts({ amountInMinorUnits: -123_405n, currency: "THB" }),
     ).toEqual({
-      open: "(",
-      close: ")",
+      sign: "−",
       symbol: "฿",
       whole: "1,234",
       fraction: "05",
     });
   });
 
-  test("leaves positives and zero without marks", () => {
+  test("leaves positives and zero without a sign", () => {
     expect(
       formatMoneyParts({ amountInMinorUnits: 12_050n, currency: "THB" }),
     ).toEqual({
-      open: "",
-      close: "",
+      sign: "",
       symbol: "฿",
       whole: "120",
       fraction: "50",
     });
     expect(
       formatMoneyParts({ amountInMinorUnits: 0n, currency: "THB" }),
-    ).toEqual({ open: "", close: "", symbol: "฿", whole: "0", fraction: "00" });
+    ).toEqual({ sign: "", symbol: "฿", whole: "0", fraction: "00" });
   });
 });
 

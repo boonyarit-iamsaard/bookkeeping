@@ -4,7 +4,7 @@ import { morphProps } from "@/shared/helpers/morph";
 
 interface DisplayFigureProps {
   amount: ApiMoney;
-  /** Shows the figure as an outflow: in parentheses, read with a minus. */
+  /** Shows the figure as an outflow with a true minus. */
   outflow?: boolean;
   /** Names the figure; it is the card's label and the region's name. */
   heading: string;

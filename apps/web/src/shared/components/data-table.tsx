@@ -33,7 +33,6 @@ import {
   STICKY_TABLE_HEADER_CLASS,
 } from "@/shared/components/data-table-chrome";
 import { useStoredColumnVisibility } from "@/shared/components/data-table-columns";
-import { COLUMN_ALIGNED_CLOSE_CLASS } from "@/shared/components/money";
 import { buttonVariants } from "@/shared/components/ui/button";
 import {
   Table,
@@ -58,8 +57,6 @@ declare module "@tanstack/react-table" {
   > {
     /** Figures sit at the column's end, header included. */
     align?: "end";
-    /** Reserves the width of `)` on the header so it aligns with bare figures' digits. */
-    columnAligned?: true;
     /** Takes the table's spare width and truncates first when there is none. */
     grow?: true;
     /** Fixed pixel width for compact or predictable columns under fixed layout. */
@@ -231,14 +228,7 @@ export function HeaderCell<TData extends RowData>({
   const { column } = header;
   const sorted = column.getIsSorted();
   const end = column.columnDef.meta?.align === "end";
-  const columnAligned = column.columnDef.meta?.columnAligned;
-  const content = columnAligned ? (
-    <span className={COLUMN_ALIGNED_CLOSE_CLASS}>
-      <FlexRender header={header} />
-    </span>
-  ) : (
-    <FlexRender header={header} />
-  );
+  const content = <FlexRender header={header} />;
   const label = column.columnDef.meta?.srOnlyHeader ? (
     <span className="sr-only">
       <FlexRender header={header} />

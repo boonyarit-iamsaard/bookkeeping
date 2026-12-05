@@ -146,7 +146,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     incomeCaption: "0 entries",
     netExpenses: "฿110.00",
     netExpensesCaption: "2 expenses · 1 refund",
-    net: "(฿110.00)",
+    net: "−฿110.00",
     netCaption: "4 transactions",
   });
   await expect(rows.nth(0)).toContainText("Transfer");
@@ -155,21 +155,20 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(rows.nth(0)).not.toContainText(/[+−]฿/);
   await expect(rows.nth(1)).toContainText("Refund");
   await expect(rows.nth(1)).toContainText("฿20.00");
-  await expect(rows.nth(1).locator(".money")).not.toContainText("(");
+  await expect(rows.nth(1).locator(".money")).not.toContainText(/[+−]/);
   await expect(rows.nth(2)).toContainText("Coffee");
-  await expect(rows.nth(2)).toContainText("(฿80.00)");
+  await expect(rows.nth(2)).toContainText("−฿80.00");
   // Screen readers hear the expense with a true minus.
   await expect(
     rows.nth(2).getByRole("cell", { name: "−฿80.00", exact: true }),
   ).toBeVisible();
-  // A bare figure reserves the width of `)`, so its last digit lines up
-  // with the bracketed figure's in the Amount column.
-  const [bareDigitRight, bracketedDigitRight] = await Promise.all(
+  // A bare figure's last digit aligns with a signed figure's in the Amount column.
+  const [bareDigitRight, negativeDigitRight] = await Promise.all(
     [rows.nth(1), rows.nth(2)].map((row) =>
       row.locator(".money").evaluate(lastDigitRight),
     ),
   );
-  expect(Math.abs(bareDigitRight - bracketedDigitRight)).toBeLessThan(1);
+  expect(Math.abs(bareDigitRight - negativeDigitRight)).toBeLessThan(1);
   // A refund row keeps the same height as an expense row.
   const [refundBox, expenseBox] = await Promise.all([
     rows.nth(1).boundingBox(),
@@ -210,7 +209,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     incomeCaption: "0 entries",
     netExpenses: "฿130.00",
     netExpensesCaption: "2 expenses",
-    net: "(฿130.00)",
+    net: "−฿130.00",
     netCaption: "2 transactions",
   });
   // Tags are pills in the same popover, not a second one.

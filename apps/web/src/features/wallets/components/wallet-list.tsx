@@ -99,7 +99,6 @@ export function WalletList({
               </p>
               <Money
                 amount={wallet.balance}
-                columnAligned
                 className="mt-auto pt-3 text-xl leading-snug font-bold"
               />
             </div>
