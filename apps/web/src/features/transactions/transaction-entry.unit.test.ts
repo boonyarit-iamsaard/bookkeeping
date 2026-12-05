@@ -52,8 +52,7 @@ const today = "2026-11-10";
 
 const expense: LinkedExpenseView = {
   id: "expense-1",
-  amountLabel: "(฿500.00)",
-  amountSpokenLabel: "−฿500.00",
+  amountLabel: "−฿500.00",
   transactionDate: "2026-09-02",
   categoryId: "groceries",
   categoryLabel: "Groceries",

@@ -1,6 +1,6 @@
 import type { CalendarDate } from "@bookkeeping/domain/dates";
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
-import { formatMoneySpoken } from "@bookkeeping/domain/money";
+import { formatMoney } from "@bookkeeping/domain/money";
 import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
@@ -65,7 +65,7 @@ function washPoints(run: readonly BalancePoint[]): string {
 }
 
 function moneyText(money: Readonly<ApiMoney>): string {
-  return formatMoneySpoken({
+  return formatMoney({
     amountInMinorUnits: parseApiMoney(money),
     currency: money.currency,
   });

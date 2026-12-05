@@ -41,8 +41,7 @@ describe("linkedExpenseView", () => {
   test("shows the API allowance for a new refund", () => {
     expect(linkedExpenseView({ expense, refunds })).toEqual({
       id: "expense-1",
-      amountLabel: "(฿500.00)",
-      amountSpokenLabel: "−฿500.00",
+      amountLabel: "−฿500.00",
       transactionDate: "2026-09-02",
       categoryId: "category-1",
       categoryLabel: "Food & Drink › Groceries",

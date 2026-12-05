@@ -139,9 +139,8 @@ function ShareOfSpending({ shareLabel }: Readonly<ShareOfSpendingProps>) {
  * The level 3 category breakdown bar: one bar split by each parent's share of
  * the month's positive spending, with a legend row per parent stating its
  * exact amount and share, so the bar itself is decorative. Parents with more
- * refunded than spent sit beneath it, their amount in parentheses and read
- * with a minus, and no bar is drawn when the month's Net expenses is zero or
- * less.
+ * refunded than spent sit beneath it with a true minus, and no bar is
+ * drawn when the month's Net expenses is zero or less.
  */
 export function SpendingByCategory({
   breakdown,

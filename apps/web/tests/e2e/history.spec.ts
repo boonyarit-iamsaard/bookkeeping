@@ -106,7 +106,10 @@ test("filters apply through the address and open the saved record", {
   await expect(
     page.getByRole("heading", { name: "Expense", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("(฿500.00)");
+  await expect(page.getByRole("main")).toContainText("−฿500.00");
+  await expect(
+    page.getByRole("main").locator(".money .sr-only").first(),
+  ).toHaveText("−฿500.00");
   const detail = page.getByRole("definition");
   await expect(detail.filter({ hasText: "Cash · Cash" })).toBeVisible();
   await expect(detail.filter({ hasText: "No note" })).toBeVisible();

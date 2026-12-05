@@ -158,7 +158,7 @@ test(
     ).toContainText("฿13,000.01");
     await expect(
       page.locator("[data-wallet-row]").filter({ hasText: /^Savings/ }),
-    ).toContainText("(฿1,000.01)");
+    ).toContainText("−฿1,000.01");
   },
 );
 

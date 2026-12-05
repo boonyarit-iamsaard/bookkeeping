@@ -171,7 +171,6 @@ export function TransactionList({
                 <Money
                   amount={transaction.amount}
                   outflow={isOutflow(transaction.type)}
-                  columnAligned
                   className="col-start-2 row-start-1 self-start text-base leading-snug"
                 />
               </div>

@@ -49,7 +49,7 @@ test("from 1024px New transaction opens over the screen and saving keeps it ther
   await expect(
     page
       .getByRole("table", { name: "Transactions" })
-      .getByText("(฿14.00)", { exact: true }),
+      .getByText("−฿14.00", { exact: true }),
   ).toBeVisible();
 
   // A direct load is still the page, not a dialog over nothing.

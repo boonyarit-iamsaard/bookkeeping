@@ -62,10 +62,8 @@ export function parseMoneyInput({
 const wholeAmountFormatter = new Intl.NumberFormat("en-US");
 
 export interface MoneyParts {
-  /** "(" for negative amounts, otherwise "". */
-  open: string;
-  /** ")" for negative amounts, otherwise "". */
-  close: string;
+  /** "−" (U+2212) for negative amounts, otherwise "". */
+  sign: string;
   symbol: string;
   /** Grouped whole baht, e.g. "12,000". */
   whole: string;
@@ -82,24 +80,16 @@ export function formatMoneyParts({
   const negative = amountInMinorUnits < 0n;
   const magnitude = negative ? -amountInMinorUnits : amountInMinorUnits;
   return {
-    open: negative ? "(" : "",
-    close: negative ? ")" : "",
+    sign: negative ? MINUS_SIGN : "",
     symbol,
     whole: wholeAmountFormatter.format(magnitude / minorUnitsPerMajorUnit),
     fraction: (magnitude % minorUnitsPerMajorUnit).toString().padStart(2, "0"),
   };
 }
 
-/** Formats integer satang as "฿12,000.00"; negatives in accounting parentheses, "(฿120.50)". */
+/** Formats integer satang as "฿12,000.00"; negatives with a true minus, "−฿120.50". */
 export function formatMoney(amount: Readonly<MoneyAmount>): string {
-  const { open, close, symbol, whole, fraction } = formatMoneyParts(amount);
-  return `${open}${symbol}${whole}.${fraction}${close}`;
-}
-
-/** Formats integer satang for screen readers: negatives keep a true minus, "−฿120.50". */
-export function formatMoneySpoken(amount: Readonly<MoneyAmount>): string {
-  const { symbol, whole, fraction } = formatMoneyParts(amount);
-  const sign = amount.amountInMinorUnits < 0n ? MINUS_SIGN : "";
+  const { sign, symbol, whole, fraction } = formatMoneyParts(amount);
   return `${sign}${symbol}${whole}.${fraction}`;
 }
 

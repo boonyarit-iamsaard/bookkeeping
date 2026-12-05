@@ -23,10 +23,8 @@ export type CategoryOption = CategorySummary;
  */
 export interface LinkedExpenseView {
   id: string;
-  /** The expense as an outflow, "(฿500.00)". */
+  /** The expense as an outflow, "−฿500.00". */
   amountLabel: string;
-  /** The same for screen readers, "−฿500.00". */
-  amountSpokenLabel: string;
   transactionDate: CalendarDate;
   /** The expense's category, for its hue; null when Uncategorized. */
   categoryId: string | null;

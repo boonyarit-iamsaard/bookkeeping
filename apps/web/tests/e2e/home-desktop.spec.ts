@@ -70,7 +70,7 @@ test("the tiles compare this month with last, and the cash flow spans six or twe
   await expect(tile("Net expenses")).toContainText(
     `↑ ฿80.00 from ${lastMonth.name}`,
   );
-  await expect(tile("Net")).toContainText("(฿80.00)");
+  await expect(tile("Net")).toContainText("−฿80.00");
   await expect(tile("Net")).toContainText(`↓ ฿380.00 from ${lastMonth.name}`);
   await expect(tile("Income").getByRole("img", { name: "down" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Today" })).toHaveCount(0);
@@ -107,7 +107,7 @@ test("the tiles compare this month with last, and the cash flow spans six or twe
     .click();
   await expect(
     page.getByRole("region", { name: "Net", exact: true }),
-  ).toContainText("(฿80.00)", { timeout: 2_000 });
+  ).toContainText("−฿80.00", { timeout: 2_000 });
 });
 
 test("the desktop grid compares category spending by month, then sets the wallets beside the recent records", {
@@ -231,7 +231,7 @@ test("the desktop grid compares category spending by month, then sets the wallet
   const row = recentTable.locator("[data-saved]");
   await expect(row).toContainText("Uncategorized");
   await expect(row).toContainText("Cash");
-  await expect(row).toContainText("(฿80.00)");
+  await expect(row).toContainText("−฿80.00");
   const recentBox = await boxOf(recent);
   expect(recentBox.y).toBeCloseTo(walletsBox.y, 0);
   expect(recentBox.height).toBeCloseTo(walletsBox.height, 0);
