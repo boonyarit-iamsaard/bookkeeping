@@ -1,6 +1,12 @@
 "use client";
 
 import { useNavigate } from "@tanstack/react-router";
+import {
+  ENTRY_CARD_CLASS,
+  ENTRY_GRID_CLASS,
+  ENTRY_RAIL_CLASS,
+  EntrySection,
+} from "@/features/transactions/components/entry-layout";
 import { EntrySummaryPanel } from "@/features/transactions/components/entry-summary-panel";
 import {
   TransactionEditFooter,
@@ -83,24 +89,6 @@ function SaveButton({ entryForm, unchanged }: Readonly<SaveButtonProps>) {
   );
 }
 
-interface FormSectionProps {
-  title: string;
-  children: React.ReactNode;
-}
-
-/** One compact titled group of fields, keeping visual order aligned with entry order. */
-function FormSection({ title, children }: Readonly<FormSectionProps>) {
-  return (
-    // Unnamed on purpose: a section named "Amount and wallet" would answer to the Amount label too.
-    <section className="flex flex-col gap-4 border-t py-5 first:border-t-0">
-      <h2 className="text-foreground text-base font-semibold">{title}</h2>
-      <div className="grid grid-cols-1 items-start gap-5 *:min-w-0">
-        {children}
-      </div>
-    </section>
-  );
-}
-
 interface FixedTypeStripProps {
   entryForm: TransactionEntryForm;
 }
@@ -132,21 +120,17 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
   const { form, wallets, editing, linked, entry, pending, submit } = entryForm;
 
   return (
-    <form
-      noValidate
-      className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
-      onSubmit={submit}
-    >
+    <form noValidate className={ENTRY_GRID_CLASS} onSubmit={submit}>
       <div className="flex min-w-0 flex-col gap-6">
         <ServerErrorNotice entryForm={entryForm} />
-        <div className="bg-card shadow-card rounded-2xl px-6">
+        <div className={ENTRY_CARD_CLASS}>
           <FixedTypeStrip entryForm={entryForm} />
           <TransactionFieldset entryForm={entryForm}>
             {(busy) => (
               <form.Subscribe selector={(state) => state.values.type}>
                 {(type) => (
                   <>
-                    <FormSection
+                    <EntrySection
                       title={
                         type === "transfer"
                           ? "Amount and wallets"
@@ -164,9 +148,9 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
                           desktop
                         />
                       )}
-                    </FormSection>
+                    </EntrySection>
                     {type !== "transfer" && (
-                      <FormSection
+                      <EntrySection
                         title={
                           type === "refund" &&
                           (!linked || linked.tags.length === 0)
@@ -186,12 +170,12 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
                             desktop
                           />
                         </div>
-                      </FormSection>
+                      </EntrySection>
                     )}
-                    <FormSection title="Date and note">
+                    <EntrySection title="Date and note">
                       <DateSection entryForm={entryForm} busy={busy} desktop />
                       <NoteSection entryForm={entryForm} />
-                    </FormSection>
+                    </EntrySection>
                   </>
                 )}
               </form.Subscribe>
@@ -199,7 +183,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
           </TransactionFieldset>
         </div>
         {editing && (
-          <div className="bg-card shadow-card rounded-2xl px-6 pb-6 [&>footer]:border-t-0">
+          <div className={cn(ENTRY_CARD_CLASS, "pb-6 [&>footer]:border-t-0")}>
             <TransactionEditFooter
               transaction={editing}
               wallets={wallets}
@@ -210,7 +194,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
       </div>
       <EntrySummaryPanel
         entryForm={entryForm}
-        className="sticky top-24 max-h-[calc(100dvh-7rem)] min-w-0"
+        className={ENTRY_RAIL_CLASS}
         actions={({ unchanged }) => (
           <>
             <SaveButton entryForm={entryForm} unchanged={unchanged} />

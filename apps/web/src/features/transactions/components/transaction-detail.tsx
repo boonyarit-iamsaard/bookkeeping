@@ -27,7 +27,7 @@ interface TransactionDetailsProps {
   transaction: ApiTransaction;
 }
 
-function walletTerm(transaction: Readonly<ApiTransaction>) {
+export function walletTerm(transaction: Readonly<ApiTransaction>) {
   if (transaction.destinationWallet) {
     return "From";
   }
@@ -64,82 +64,134 @@ export function TransactionAmount({
   );
 }
 
+type ApiWallet = ApiTransaction["wallet"];
+
+interface WalletValueProps {
+  wallet: ApiWallet;
+}
+
+/** A wallet with its type, and "· Archived" once archived. */
+export function WalletValue({ wallet }: Readonly<WalletValueProps>) {
+  return (
+    <>
+      {wallet.name}
+      <span className="text-muted-foreground">
+        {" "}
+        · {WALLET_TYPE_LABELS[wallet.type]}
+        {wallet.archived && " · Archived"}
+      </span>
+    </>
+  );
+}
+
+interface CategoryValueProps {
+  category: NonNullable<ApiTransaction["category"]>;
+}
+
+export function CategoryValue({ category }: Readonly<CategoryValueProps>) {
+  const colorOf = useCategoryColors();
+  return (
+    <span className="flex items-center gap-3">
+      <CategoryTile color={colorOf(category.id)}>
+        <CategoryIcon iconId={category.iconId} />
+      </CategoryTile>
+      {categoryLabel(category)}
+    </span>
+  );
+}
+
+interface TagsValueProps {
+  tags: ApiTransaction["tags"];
+}
+
+/** Each tag as a link to the transactions it tags, or "No tags". */
+export function TagsValue({ tags }: Readonly<TagsValueProps>) {
+  if (tags.length === 0) {
+    return <span className="text-muted-foreground">No tags</span>;
+  }
+  return (
+    <ul aria-label="Tags" className="-my-2 flex flex-wrap gap-x-1.5">
+      {tags.map((tag) => (
+        <li key={tag.id} className="flex max-w-full">
+          <Link
+            to="/transactions"
+            search={{ tagId: [tag.id] }}
+            aria-label={`Transactions tagged ${tag.name}`}
+            className="group/tag focus-visible:ring-ring/45 flex min-h-11 max-w-full items-center rounded-full outline-none focus-visible:ring-[3px]"
+          >
+            <TagChip
+              name={tag.name}
+              className="group-hover/tag:bg-accent transition-colors duration-150 motion-reduce:transition-none"
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface NoteValueProps {
+  note: string;
+}
+
+export function NoteValue({ note }: Readonly<NoteValueProps>) {
+  return note || <span className="text-muted-foreground">No note</span>;
+}
+
+interface RefundOfLinkProps {
+  refundOf: NonNullable<ApiTransaction["refundOf"]>;
+  children?: React.ReactNode;
+}
+
+/** The refunded expense as a link to it, after any lead-in. */
+export function RefundOfLink({
+  refundOf,
+  children,
+}: Readonly<RefundOfLinkProps>) {
+  return (
+    <Link
+      to="/transactions/$transactionId"
+      params={{ transactionId: refundOf.id }}
+      className="text-link font-semibold underline underline-offset-4"
+    >
+      {children}
+      <Money amount={refundOf.amount} outflow /> on{" "}
+      {formatCalendarDate(refundOf.transactionDate)}
+    </Link>
+  );
+}
+
 export function TransactionFacts({
   transaction,
 }: Readonly<TransactionDetailsProps>) {
-  const colorOf = useCategoryColors();
   return (
     <dl className={listCardClass}>
       {transaction.refundOf && (
         <Row term="Refund of">
-          <Link
-            to="/transactions/$transactionId"
-            params={{ transactionId: transaction.refundOf.id }}
-            className="text-link font-semibold underline underline-offset-4"
-          >
-            <Money amount={transaction.refundOf.amount} outflow /> on{" "}
-            {formatCalendarDate(transaction.refundOf.transactionDate)}
-          </Link>
+          <RefundOfLink refundOf={transaction.refundOf} />
         </Row>
       )}
       {transaction.category && (
         <Row term="Category">
-          <span className="flex items-center gap-3">
-            <CategoryTile color={colorOf(transaction.category.id)}>
-              <CategoryIcon iconId={transaction.category.iconId} />
-            </CategoryTile>
-            {categoryLabel(transaction.category)}
-          </span>
+          <CategoryValue category={transaction.category} />
         </Row>
       )}
       {transaction.type !== "transfer" && (
         <Row term="Tags">
-          {transaction.tags.length > 0 ? (
-            <ul aria-label="Tags" className="-my-2 flex flex-wrap gap-x-1.5">
-              {transaction.tags.map((tag) => (
-                <li key={tag.id} className="flex max-w-full">
-                  <Link
-                    to="/transactions"
-                    search={{ tagId: [tag.id] }}
-                    aria-label={`Transactions tagged ${tag.name}`}
-                    className="group/tag focus-visible:ring-ring/45 flex min-h-11 max-w-full items-center rounded-full outline-none focus-visible:ring-[3px]"
-                  >
-                    <TagChip
-                      name={tag.name}
-                      className="group-hover/tag:bg-accent transition-colors duration-150 motion-reduce:transition-none"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <span className="text-muted-foreground">No tags</span>
-          )}
+          <TagsValue tags={transaction.tags} />
         </Row>
       )}
       <Row term={walletTerm(transaction)}>
-        {transaction.wallet.name}
-        <span className="text-muted-foreground">
-          {" "}
-          · {WALLET_TYPE_LABELS[transaction.wallet.type]}
-          {transaction.wallet.archived && " · Archived"}
-        </span>
+        <WalletValue wallet={transaction.wallet} />
       </Row>
       {transaction.destinationWallet && (
         <Row term="To">
-          {transaction.destinationWallet.name}
-          <span className="text-muted-foreground">
-            {" "}
-            · {WALLET_TYPE_LABELS[transaction.destinationWallet.type]}
-            {transaction.destinationWallet.archived && " · Archived"}
-          </span>
+          <WalletValue wallet={transaction.destinationWallet} />
         </Row>
       )}
       <Row term="Date">{formatCalendarDate(transaction.transactionDate)}</Row>
       <Row term="Note">
-        {transaction.note || (
-          <span className="text-muted-foreground">No note</span>
-        )}
+        <NoteValue note={transaction.note} />
       </Row>
       <Row term="Recorded">
         {formatInstant({

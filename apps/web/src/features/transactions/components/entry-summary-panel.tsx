@@ -4,6 +4,7 @@ import { parseApiMoney } from "@/core/api/money";
 import { walletQueries } from "@/core/api/queries";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
 import { editTransactionTitle } from "@/features/transactions/components/edit-transaction";
+import { EntryRail } from "@/features/transactions/components/entry-layout";
 import type {
   EntryPreview,
   PreviewRow,
@@ -15,7 +16,6 @@ import {
 } from "@/features/transactions/entry-preview";
 import type { TransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
 import type { EntryMode } from "@/features/transactions/transaction-entry";
-import { cn } from "@/shared/helpers/cn";
 
 /** The entry the panel is named after, as its screen's title reads it. */
 function entryName(mode: Readonly<EntryMode>): string {
@@ -191,25 +191,18 @@ export function EntrySummaryPanel({
   const unchanged = correcting && preview.rows.length === 0;
 
   return (
-    <section
-      aria-label={`${entryName(mode)} summary`}
-      className={cn(
-        "bg-card shadow-card flex flex-col overflow-hidden rounded-2xl",
-        className,
-      )}
+    <EntryRail
+      label={`${entryName(mode)} summary`}
+      className={className}
+      actions={actions({ unchanged })}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6">
-        <PanelSection title="Balance after saving">
-          <BalanceList preview={preview} />
-        </PanelSection>
-        <hr className="border-border" />
-        <PanelSection title={ROWS_TITLE[mode.kind]}>
-          <PreviewRows preview={preview} correcting={correcting} />
-        </PanelSection>
-      </div>
-      <div className="flex shrink-0 flex-col gap-2 border-t p-6 pt-5">
-        {actions({ unchanged })}
-      </div>
-    </section>
+      <PanelSection title="Balance after saving">
+        <BalanceList preview={preview} />
+      </PanelSection>
+      <hr className="border-border" />
+      <PanelSection title={ROWS_TITLE[mode.kind]}>
+        <PreviewRows preview={preview} correcting={correcting} />
+      </PanelSection>
+    </EntryRail>
   );
 }

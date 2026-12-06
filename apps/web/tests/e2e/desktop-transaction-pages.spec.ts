@@ -193,3 +193,130 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   await expect(pageLabel).toHaveText("Page 3 of 3");
   await expect(rows).toHaveCount(5);
 });
+
+test("desktop detail mirrors the edit screen's layout, read-only", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its own detail screen");
+  await signUpFreshUser(page);
+  const headers = { origin: new URL(page.url()).origin };
+  const post = async (path: string, data: object) => {
+    const response = await page.request.post(apiUrl(path), {
+      headers: { ...headers, "idempotency-key": randomUUID() },
+      data,
+    });
+    expect(response.ok()).toBe(true);
+    return z.object({ id: z.string() }).parse(await response.json()).id;
+  };
+  const wallet = (name: string) =>
+    post("wallets", {
+      name,
+      type: "cash",
+      openingAmount: { value: "1000.00", currency: "THB" },
+      openingDate: "2026-09-01",
+    });
+  const cash = await wallet("Cash");
+  const pocket = await wallet("Pocket");
+  const category = itemsSchema
+    .parse(
+      await (await page.request.get(apiUrl("categories"), { headers })).json(),
+    )
+    .items.find(
+      (item) => item.name === "Uncategorized" && item.kind === "expense",
+    )?.id;
+  const amount = (value: string) => ({ value, currency: "THB" });
+  const expense = await post("transactions", {
+    type: "expense",
+    amount: amount("500.00"),
+    walletId: cash,
+    categoryId: category,
+    transactionDate: "2026-09-10",
+    note: "",
+    tagIds: [],
+  });
+  const refund = await post("transactions", {
+    type: "refund",
+    amount: amount("100.00"),
+    walletId: cash,
+    refundOfTransactionId: expense,
+    transactionDate: "2026-09-11",
+    note: "",
+  });
+  const transfer = await post("transactions", {
+    type: "transfer",
+    amount: amount("50.00"),
+    walletId: cash,
+    destinationWalletId: pocket,
+    transactionDate: "2026-09-12",
+    note: "",
+  });
+  const main = page.locator("main");
+  const sections = ["Amount and wallet", "Category and tags", "Date and note"];
+  const terms = ["Amount", "Wallet", "Category", "Tags", "Date", "Note"];
+
+  // The expense's detail reads its edit screen's sections and labels as static text.
+  await page.goto(`/transactions/${expense}`);
+  for (const name of sections) {
+    await expect(main.getByRole("heading", { name, level: 2 })).toBeVisible();
+  }
+  for (const name of terms) {
+    await expect(main.getByRole("term").filter({ hasText: name })).toHaveText(
+      name,
+    );
+  }
+  await expect(main.getByRole("textbox")).toHaveCount(0);
+  await expect(
+    main.getByRole("term").filter({ hasText: "No note" }),
+  ).toHaveCount(0);
+  await expect(main.getByText("No note")).toBeVisible();
+  // Refunds and the recording time sit under the card; nothing deletes.
+  await expect(main.getByRole("link", { name: "Record refund" })).toHaveCount(
+    1,
+  );
+  await expect(main.getByText(/^Recorded .+ Bangkok time\.$/)).toBeVisible();
+  await expect(
+    main.getByText(/of this expense has been refunded/),
+  ).toBeVisible();
+  await expect(main.getByText(/Editing keeps/)).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  // The rail leads with the amount and ends with the only Edit.
+  const rail = main.getByRole("region", { name: "Expense summary" });
+  await expect(rail).toContainText("฿500.00");
+  await expect(rail).toContainText("Expense · 10 Sep 2026");
+  await expect(page.getByRole("link", { name: "Edit" })).toHaveCount(1);
+  await rail.getByRole("link", { name: "Edit" }).click();
+  await expect(page).toHaveURL(`/transactions/${expense}/edit`);
+  for (const name of sections) {
+    await expect(main.getByRole("heading", { name, level: 2 })).toBeVisible();
+  }
+  // Edit adds only its "(optional)" hints to the same labels.
+  for (const name of terms) {
+    await expect(
+      main.getByText(new RegExp(`^${name}( \\(optional\\))?$`)).first(),
+    ).toBeVisible();
+  }
+
+  // A transfer reads its two wallets.
+  await page.goto(`/transactions/${transfer}`);
+  await expect(
+    main.getByRole("heading", { name: "Amount and wallets", level: 2 }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: "Category and tags" }),
+  ).toHaveCount(0);
+  await expect(
+    main.getByRole("term").filter({ hasText: "From" }),
+  ).toBeVisible();
+  await expect(main.getByRole("term").filter({ hasText: "To" })).toBeVisible();
+
+  // A refund links back to its expense.
+  await page.goto(`/transactions/${refund}`);
+  await expect(
+    main.getByRole("heading", { name: "Category", level: 2 }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("term").filter({ hasText: "Received in" }),
+  ).toBeVisible();
+  await main.getByRole("link", { name: /^Refund of/ }).click();
+  await expect(page).toHaveURL(`/transactions/${expense}`);
+});

@@ -149,14 +149,17 @@ test("from 1024px Edit and Record refund are pages that return to the detail, an
   const detailUrl = page.url();
   const main = page.locator("main");
 
+  // At 1024px the recorded time sits left of the rail and its amount.
   await page.setViewportSize({ width: 1024, height: 800 });
   const amount = await main
     .getByRole("region", { name: "Amount" })
     .boundingBox();
   const recorded = await main
-    .getByText("Recorded", { exact: true })
+    .getByText(/^Recorded .+ Bangkok time\.$/)
     .boundingBox();
-  expect(recorded?.x).toBeGreaterThan((amount?.x ?? 0) + (amount?.width ?? 0));
+  expect((recorded?.x ?? 0) + (recorded?.width ?? 0)).toBeLessThan(
+    amount?.x ?? 0,
+  );
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // Edit is a link to the Correction page, which Save returns from to the detail.

@@ -117,6 +117,24 @@ export function TransactionSaveBar(
   );
 }
 
+interface RefundedNoteProps {
+  refundedLabel: string;
+}
+
+/** What a partly refunded expense’s refunds hold a Correction to. */
+export function RefundedNote({ refundedLabel }: Readonly<RefundedNoteProps>) {
+  return (
+    <p className="text-muted-foreground text-sm leading-normal">
+      <span className="money" translate="no">
+        {refundedLabel}
+      </span>{" "}
+      of this expense has been refunded. The amount cannot go below that, the
+      date cannot pass the earliest refund, and the expense cannot be deleted
+      until its refunds are.
+    </p>
+  );
+}
+
 interface TransactionEditFooterProps {
   transaction: EditableTransaction;
   wallets: readonly WalletOption[];
@@ -135,14 +153,7 @@ export function TransactionEditFooter({
         original recording time.
       </p>
       {transaction.refundedLabel && (
-        <p className="text-muted-foreground text-sm leading-normal">
-          <span className="money" translate="no">
-            {transaction.refundedLabel}
-          </span>{" "}
-          of this expense has been refunded. The amount cannot go below that,
-          the date cannot pass the earliest refund, and the expense cannot be
-          deleted until its refunds are.
-        </p>
+        <RefundedNote refundedLabel={transaction.refundedLabel} />
       )}
       <DeleteTransactionButton
         transaction={transaction}
