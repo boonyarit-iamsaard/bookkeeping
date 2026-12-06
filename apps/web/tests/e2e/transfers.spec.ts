@@ -146,8 +146,12 @@ test(
     await expect(
       page.getByRole("heading", { name: "Transfer", level: 1 }),
     ).toBeVisible();
-    await expect(page.locator("dl")).toContainText("FromSavings");
-    await expect(page.locator("dl")).toContainText("ToCash");
+    await expect(
+      page.locator("dl").filter({ hasText: "FromSavings" }),
+    ).toHaveCount(1);
+    await expect(page.locator("dl").filter({ hasText: "ToCash" })).toHaveCount(
+      1,
+    );
     await expect(page.getByText("Category", { exact: true })).toHaveCount(0);
     await page.goto("/wallets");
     await expect(
