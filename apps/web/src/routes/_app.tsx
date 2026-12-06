@@ -18,11 +18,39 @@ import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
 /** The transaction entry screens, which are New transaction already. */
-const ENTRY_ROUTE_IDS: readonly string[] = [
+const ENTRY_ROUTE_IDS: ReadonlySet<string> = new Set([
   "/_app/transactions/new",
   "/_app/transactions/$transactionId_/edit",
   "/_app/transactions/$transactionId_/refund",
-];
+]);
+
+interface DesktopPrimaryActionOptions {
+  showNewWallet: boolean;
+  isFormScreen: boolean;
+  isEntryScreen: boolean;
+  onOpenNewWallet: () => void;
+}
+
+function desktopPrimaryAction({
+  showNewWallet,
+  isFormScreen,
+  isEntryScreen,
+  onOpenNewWallet,
+}: Readonly<DesktopPrimaryActionOptions>) {
+  if (showNewWallet) {
+    return (
+      <NewWalletLink
+        variant="default"
+        // On a form page it navigates, so two forms never share field ids.
+        onOpen={isFormScreen ? undefined : onOpenNewWallet}
+      />
+    );
+  }
+  if (isEntryScreen) {
+    return null;
+  }
+  return undefined;
+}
 
 function AppLayout() {
   const { session } = Route.useRouteContext();
@@ -31,7 +59,7 @@ function AppLayout() {
   const location = useLocation();
   const isEntryScreen = useMatches({
     select: (matches) =>
-      matches.some((match) => ENTRY_ROUTE_IDS.includes(match.routeId)),
+      matches.some((match) => ENTRY_ROUTE_IDS.has(match.routeId)),
   });
   const wallets = useMatch({
     from: "/_app/wallets/",
@@ -49,15 +77,12 @@ function AppLayout() {
           <DesktopShell
             accountMenu={<AccountMenu email={session.user.email} />}
             captureSearch={captureSearch}
-            primaryAction={
-              wallets !== undefined ? (
-                <NewWalletLink
-                  variant="default"
-                  // On a form page it navigates, so two forms never share field ids.
-                  onOpen={isFormScreen ? undefined : openNewWallet}
-                />
-              ) : isEntryScreen ? null : undefined
-            }
+            primaryAction={desktopPrimaryAction({
+              showNewWallet: wallets !== undefined,
+              isFormScreen,
+              isEntryScreen,
+              onOpenNewWallet: openNewWallet,
+            })}
           >
             <Outlet />
           </DesktopShell>

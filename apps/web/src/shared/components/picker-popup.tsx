@@ -135,6 +135,16 @@ export function PickerPopup({
     }
   }
 
+  function onOptionKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>,
+    row: PickerRow,
+  ) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      pick(row);
+    }
+  }
+
   return (
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger
@@ -211,18 +221,16 @@ export function PickerPopup({
               <div
                 key={row.id}
                 id={optionId(index)}
-                role="presentation"
                 className="text-muted-foreground flex min-h-9 items-center gap-2.5 px-2.5 py-1.5 text-sm"
               >
                 {row.content}
               </div>
             ) : (
-              // biome-ignore lint/a11y/useFocusableInteractive: focus stays in the combobox, which points at the option with aria-activedescendant.
-              // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox's ↑/↓ and Enter are this option's keyboard path.
               <div
                 key={row.id}
                 id={optionId(index)}
                 role="option"
+                tabIndex={-1}
                 aria-selected={Boolean(row.selected)}
                 aria-disabled={row.disabled || undefined}
                 onMouseDown={(event) => event.preventDefault()}
@@ -232,6 +240,7 @@ export function PickerPopup({
                   setCursor({ query, index })
                 }
                 onClick={() => pick(row)}
+                onKeyDown={(event) => onOptionKeyDown(event, row)}
                 className={cn(
                   "flex min-h-9 cursor-default items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm",
                   index === active && "bg-accent",
