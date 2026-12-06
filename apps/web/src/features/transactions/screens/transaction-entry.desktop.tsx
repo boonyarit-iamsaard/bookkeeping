@@ -1,9 +1,8 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
 import { LoadError } from "@/core/shell/load-error";
 import { Page } from "@/core/shell/page";
-import { BackLink, TitleBar } from "@/core/shell/title-bar";
+import { BackAnchor, BackLink, TitleBar } from "@/core/shell/title-bar";
 import { captureOriginHref } from "@/features/transactions/capture-origin";
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
 import {
@@ -16,24 +15,25 @@ import { TransactionFormDesktop } from "./transaction-form.desktop";
 
 interface OriginBackLinkProps {
   href: string;
+  "aria-label": string;
 }
 
-function OriginBackLink({ href }: Readonly<OriginBackLinkProps>) {
+function OriginBackLink({
+  href,
+  "aria-label": ariaLabel,
+}: Readonly<OriginBackLinkProps>) {
   const navigate = useNavigate();
   return (
-    <a
+    <BackAnchor
       href={href}
-      aria-label="Back to transactions"
+      aria-label={ariaLabel}
       onClick={(event) => {
         if (isPlainClick(event)) {
           event.preventDefault();
           void navigate({ href });
         }
       }}
-      className="text-foreground hover:bg-accent focus-visible:ring-ring/45 -ml-2 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
-    >
-      <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-6" />
-    </a>
+    />
   );
 }
 
@@ -46,7 +46,14 @@ export function TransactionEntryDesktop({
 }: Readonly<TransactionEntryDesktopProps>) {
   const back =
     entry.kind === "record" ? undefined : entry.rowOrigin ? (
-      <OriginBackLink href={captureOriginHref(entry.rowOrigin)} />
+      <OriginBackLink
+        href={captureOriginHref(entry.rowOrigin)}
+        aria-label={
+          entry.rowOrigin.pathname.startsWith("/wallets/")
+            ? "Back to wallet"
+            : "Back to transactions"
+        }
+      />
     ) : (
       <BackLink
         to="/transactions/$transactionId"
