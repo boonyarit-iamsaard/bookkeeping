@@ -2,7 +2,7 @@ import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { formatMoney, parseMoneyInput } from "@bookkeeping/domain/money";
 import type { TransactionType } from "@bookkeeping/domain/transactions";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   CategoryIcon,
   CategoryTile,
@@ -15,9 +15,9 @@ import type {
   WalletOption,
 } from "@/features/transactions/transaction.types";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
+import { walletOptionSpokenLabel } from "@/features/transactions/wallet-options";
 import { WalletTypeIcon } from "@/features/wallets/components/wallet-type-icon";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
-import { Button } from "@/shared/components/ui/button";
 import { Field, FieldDescription } from "@/shared/components/ui/field";
 import {
   Select,
@@ -26,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { cn } from "@/shared/helpers/cn";
 
 // The capture form's pieces: its cards, fixed labels, the type once it is
 // fixed, chips, wallet choice, and the readbacks of what Save will record and
@@ -223,36 +222,6 @@ export function TransactionTypeField({
   return children;
 }
 
-interface DateChipProps {
-  selected: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}
-
-export function DateChip({
-  selected,
-  onClick,
-  children,
-}: Readonly<DateChipProps>) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="lg"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "h-11 px-4 sm:h-10",
-        selected &&
-          "bg-secondary text-secondary-foreground hover:bg-secondary border-transparent",
-      )}
-    >
-      {selected && <Check aria-hidden="true" strokeWidth={2.25} />}
-      {children}
-    </Button>
-  );
-}
-
 interface WalletSelectProps {
   id: string;
   name: string;
@@ -264,6 +233,8 @@ interface WalletSelectProps {
   onBlur: () => void;
   "aria-invalid": boolean;
   "aria-describedby": string | undefined;
+  /** One-line 36px rows, as the desktop form's other lists. */
+  desktop?: boolean;
 }
 
 /** A wallet choice with its type, balance, and archived state in the list. */
@@ -275,6 +246,7 @@ export function WalletSelect({
   placeholder,
   onValueChange,
   onBlur,
+  desktop = false,
   ...aria
 }: Readonly<WalletSelectProps>) {
   const byId = new Map(wallets.map((wallet) => [wallet.id, wallet]));
@@ -310,37 +282,65 @@ export function WalletSelect({
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {wallets.map((wallet) => (
-          <SelectItem
-            key={wallet.id}
-            value={wallet.id}
-            label={wallet.name}
-            className="min-h-14"
-          >
-            <span className="flex items-center gap-3">
-              <span className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
-                <WalletTypeIcon type={wallet.type} className="size-4" />
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">
+        {wallets.map((wallet) =>
+          desktop ? (
+            <SelectItem
+              key={wallet.id}
+              value={wallet.id}
+              label={wallet.name}
+              aria-label={walletOptionSpokenLabel(wallet)}
+              className="min-h-9 py-1.5 sm:min-h-9"
+            >
+              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
+                  <WalletTypeIcon type={wallet.type} className="size-3.5" />
+                </span>
+                <span title={wallet.name} className="min-w-0 flex-1 truncate">
                   {wallet.name}
                   {wallet.archived && (
-                    <span className="text-muted-foreground font-normal">
-                      {" "}
-                      · Archived
-                    </span>
+                    <span className="text-muted-foreground"> · Archived</span>
                   )}
                 </span>
-                <span className="text-muted-foreground truncate text-xs">
-                  {WALLET_TYPE_LABELS[wallet.type]} ·{" "}
-                  <span className="money" translate="no">
-                    {wallet.balanceLabel}
+                <span
+                  className="money text-muted-foreground shrink-0 text-[0.8125rem] whitespace-nowrap tabular-nums"
+                  translate="no"
+                >
+                  {wallet.balanceLabel}
+                </span>
+              </span>
+            </SelectItem>
+          ) : (
+            <SelectItem
+              key={wallet.id}
+              value={wallet.id}
+              label={wallet.name}
+              className="min-h-14"
+            >
+              <span className="flex items-center gap-3">
+                <span className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
+                  <WalletTypeIcon type={wallet.type} className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-medium">
+                    {wallet.name}
+                    {wallet.archived && (
+                      <span className="text-muted-foreground font-normal">
+                        {" "}
+                        · Archived
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {WALLET_TYPE_LABELS[wallet.type]} ·{" "}
+                    <span className="money" translate="no">
+                      {wallet.balanceLabel}
+                    </span>
                   </span>
                 </span>
               </span>
-            </span>
-          </SelectItem>
-        ))}
+            </SelectItem>
+          ),
+        )}
       </SelectContent>
     </Select>
   );

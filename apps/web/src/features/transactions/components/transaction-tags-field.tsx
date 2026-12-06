@@ -19,6 +19,7 @@ interface TransactionTagsFieldProps {
   onChange: (tagIds: string[]) => void;
   serverError: string | undefined;
   disabled: boolean;
+  desktop?: boolean;
 }
 
 /**
@@ -33,6 +34,7 @@ export function TransactionTagsField({
   onChange,
   serverError,
   disabled,
+  desktop,
 }: Readonly<TransactionTagsFieldProps>) {
   if (linked) {
     if (linked.tags.length === 0) {
@@ -65,6 +67,7 @@ export function TransactionTagsField({
         aria-describedby={serverError ? "tagIds-error" : undefined}
         invalid={Boolean(serverError)}
         disabled={disabled}
+        desktop={desktop}
       />
       <FieldErrors id="tagIds-error" serverError={serverError} errors={[]} />
     </Field>

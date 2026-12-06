@@ -1,6 +1,6 @@
 import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { describe, expect, test } from "vitest";
-import { searchCategories } from "./category-search";
+import { categoryListRows, searchCategories } from "./category-search";
 
 interface CategoryFixtureOptions {
   id: string;
@@ -101,6 +101,43 @@ describe("category search", () => {
         query: "Bubble tea",
       }).groups,
     ).toEqual([]);
+  });
+
+  test("the desktop list indents children under their parents, all choices", () => {
+    const rows = categoryListRows({
+      categories: tree,
+      kind: "expense",
+      query: "",
+    });
+    expect(
+      rows.map((row) => [row.category.id, row.child, row.heading]),
+    ).toEqual([
+      ["u", false, false],
+      ["food", false, false],
+      ["groceries", true, false],
+      ["coffee", true, false],
+      ["transport", false, false],
+      ["fuel", true, false],
+    ]);
+  });
+
+  test("the desktop list greys a parent that only its child matched into a heading", () => {
+    const rows = categoryListRows({
+      categories: tree,
+      kind: "expense",
+      query: "groc",
+    });
+    expect(
+      rows.map((row) => [row.category.id, row.child, row.heading]),
+    ).toEqual([
+      ["food", false, true],
+      ["groceries", true, false],
+    ]);
+    expect(
+      categoryListRows({ categories: tree, kind: "expense", query: "food" })
+        .map((row) => row.heading)
+        .some(Boolean),
+    ).toBe(false);
   });
 
   test("the other tree never leaks in", () => {

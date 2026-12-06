@@ -53,6 +53,46 @@ export function TagChip({
   );
 }
 
+interface TagFieldValueProps {
+  chosen: readonly { id: string; name: string }[];
+  /** Each wrapped row's height: the field's # tile, so it and the chevron stay on the first. */
+  rowClassName: string;
+}
+
+/** The Tags field's read-back: "Add tags", or the chosen tags as Iris Tonal chips. */
+export function TagFieldValue({
+  chosen,
+  rowClassName,
+}: Readonly<TagFieldValueProps>) {
+  if (chosen.length === 0) {
+    return (
+      <span
+        className={cn("text-muted-foreground flex items-center", rowClassName)}
+      >
+        Add tags
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="sr-only">
+        {chosen.length === 1 ? "1 tag:" : `${chosen.length} tags:`}
+      </span>
+      {chosen.map((tag) => (
+        <span
+          key={tag.id}
+          className={cn("flex max-w-full items-center", rowClassName)}
+        >
+          <TagChip
+            name={tag.name}
+            className="bg-secondary text-secondary-foreground pl-2.5 [&_svg]:hidden"
+          />
+        </span>
+      ))}
+    </>
+  );
+}
+
 interface TagChipListProps {
   tags: readonly { id: string; name: string }[];
   /** The list's accessible name; rows say whose tags these are. */

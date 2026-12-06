@@ -24,6 +24,7 @@ interface WalletFieldProps {
   isValid: boolean;
   errors: React.ComponentProps<typeof FieldErrors>["errors"];
   serverError: string | undefined;
+  desktop?: boolean;
 }
 
 interface ArchivedWallet {
@@ -60,6 +61,7 @@ export function SourceWalletField({
   type,
   archivedWallet,
   onSwap,
+  desktop,
 }: Readonly<SourceWalletFieldProps>) {
   const invalid = !isValid || Boolean(serverError);
   return (
@@ -69,6 +71,7 @@ export function SourceWalletField({
         <WalletSelect
           id={name}
           name={name}
+          desktop={desktop}
           wallets={wallets}
           value={value}
           placeholder={
@@ -131,6 +134,7 @@ export function DestinationWalletField({
   isValid,
   errors,
   serverError,
+  desktop,
 }: Readonly<WalletFieldProps>) {
   const invalid = !isValid || Boolean(serverError);
   return (
@@ -139,6 +143,7 @@ export function DestinationWalletField({
       <WalletSelect
         id={name}
         name={name}
+        desktop={desktop}
         wallets={wallets}
         value={value}
         placeholder="Choose a destination wallet"

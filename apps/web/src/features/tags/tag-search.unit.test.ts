@@ -3,7 +3,9 @@ import type { TagSummary } from "@/features/tags/tag-search";
 import {
   sameTagName,
   searchTags,
+  tagLimitNote,
   tagUsageLabel,
+  toggleTag,
 } from "@/features/tags/tag-search";
 
 function tag(name: string, transactionCount = 0): TagSummary {
@@ -48,5 +50,33 @@ describe("tagUsageLabel", () => {
     expect(tagUsageLabel(0)).toBe("Not on any transaction");
     expect(tagUsageLabel(1)).toBe("1 transaction");
     expect(tagUsageLabel(12)).toBe("12 transactions");
+  });
+});
+
+describe("toggleTag", () => {
+  test("adds a tag, or takes a chosen one away", () => {
+    expect(toggleTag(["a"], "b")).toEqual(["a", "b"]);
+    expect(toggleTag(["a", "b"], "a")).toEqual(["b"]);
+  });
+
+  test("never adds a sixth tag", () => {
+    expect(toggleTag(["a", "b", "c", "d", "e"], "f")).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+    ]);
+  });
+});
+
+describe("tagLimitNote", () => {
+  test("counts the chosen tags against the limit of five", () => {
+    expect(tagLimitNote(0)).toBe("0 of 5 chosen");
+    expect(tagLimitNote(4)).toBe("4 of 5 chosen");
+  });
+
+  test("at the limit, says how to add another", () => {
+    expect(tagLimitNote(5)).toBe("5 of 5 chosen. Remove one to add another.");
   });
 });

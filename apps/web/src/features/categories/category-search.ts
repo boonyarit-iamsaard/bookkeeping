@@ -80,6 +80,32 @@ export function searchCategories({
   return { groups, exactMatch };
 }
 
+export interface CategoryListRow {
+  category: CategorySummary;
+  child: boolean;
+  /** A parent listed only for its matching children: greyed, not a choice. */
+  heading: boolean;
+}
+
+/** The desktop list's rows: each parent, then its children indented beneath. */
+export function categoryListRows(
+  options: Readonly<SearchCategoriesOptions>,
+): CategoryListRow[] {
+  const searching = foldName(options.query).length > 0;
+  return searchCategories(options).groups.flatMap((group) => [
+    {
+      category: group.parent,
+      child: false,
+      heading: searching && !group.parentMatches,
+    },
+    ...group.children.map((category) => ({
+      category,
+      child: true,
+      heading: false,
+    })),
+  ]);
+}
+
 /** "Food & Drink › Groceries" for a child, the bare name for a parent. */
 export function categoryPath(
   category: Readonly<CategorySummary>,
