@@ -1,6 +1,5 @@
 "use client";
 
-import { Dialog } from "@base-ui/react/dialog";
 import { useNavigate } from "@tanstack/react-router";
 import {
   TransactionEditFooter,
@@ -19,25 +18,17 @@ import {
 } from "@/features/transactions/components/transaction-form-sections";
 import type { TransactionFormProps } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { useTransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/helpers/cn";
 import { isPlainClick } from "@/shared/helpers/plain-click";
 
 interface CancelProps {
-  hosted: boolean;
   href: string;
 }
 
-/** Closes the dialog, or on a page leads back to where the entry opened. */
-function Cancel({ hosted, href }: Readonly<CancelProps>) {
+/** Leads back to where the entry opened. */
+function Cancel({ href }: Readonly<CancelProps>) {
   const navigate = useNavigate();
-  if (hosted) {
-    return (
-      <Dialog.Close render={<Button type="button" variant="ghost" size="lg" />}>
-        Cancel
-      </Dialog.Close>
-    );
-  }
   return (
     <a
       href={href}
@@ -55,31 +46,20 @@ function Cancel({ hosted, href }: Readonly<CancelProps>) {
 }
 
 /**
- * The entry form from 1024px: related fields in two columns, and Save and
- * Cancel pinned to the foot while only the fields scroll. In the entry dialog
- * the dialog is its surface; on a direct URL it is its own card.
+ * The entry form from 1024px, a page's card: related fields in two columns,
+ * and Save and Cancel at its foot.
  */
 export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
-  const entryForm = useTransactionEntryForm(props);
-  const { form, formRef, wallets, editing, entry, pending, submit } = entryForm;
-  const hosted = Boolean(props.host);
+  const entryForm = useTransactionEntryForm(props, "desktop");
+  const { form, wallets, editing, entry, pending, submit } = entryForm;
 
   return (
     <form
-      ref={formRef}
       noValidate
-      className={cn(
-        "flex min-h-0 flex-auto flex-col",
-        !hosted && "bg-card shadow-card overflow-hidden rounded-2xl",
-      )}
+      className="bg-card shadow-card flex min-h-0 flex-auto flex-col overflow-hidden rounded-2xl"
       onSubmit={submit}
     >
-      <div
-        className={cn(
-          "flex min-h-0 flex-auto [scrollbar-width:thin] flex-col gap-6 overflow-y-auto px-6 py-6 *:shrink-0",
-          hosted && "border-t",
-        )}
-      >
+      <div className="flex min-h-0 flex-auto [scrollbar-width:thin] flex-col gap-6 overflow-y-auto px-6 py-6 *:shrink-0">
         <ServerErrorNotice entryForm={entryForm} />
 
         <TransactionFieldset entryForm={entryForm}>
@@ -111,7 +91,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
       </div>
 
       <footer className="flex shrink-0 items-center justify-end gap-3 border-t px-6 pt-4 pb-6">
-        <Cancel hosted={hosted} href={entry.cancelHref} />
+        <Cancel href={entry.cancelHref} />
         <form.Subscribe
           selector={(state) => ({
             isSubmitting: state.isSubmitting,

@@ -10,11 +10,10 @@ import type {
 } from "@/features/transactions/transaction.types";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { toWalletOptions } from "@/features/transactions/wallet-options";
-import type { EntryDialogHost } from "@/shared/components/form/entry-dialog";
 
 type Transaction = components["schemas"]["Transaction"];
 
-/** The edit form's title, on its page and in its dialog. */
+/** The edit form's title. */
 export function editTransactionTitle(type: Transaction["type"]): string {
   return `Edit ${TRANSACTION_TYPE_LABELS[type].toLowerCase()}`;
 }
@@ -22,7 +21,6 @@ export function editTransactionTitle(type: Transaction["type"]): string {
 interface EditTransactionFormProps {
   transaction: Transaction;
   wallets: readonly WalletOption[];
-  host?: EntryDialogHost;
   formComponent: React.ComponentType<TransactionFormProps>;
 }
 
@@ -40,7 +38,6 @@ function EditForm({
   wallets,
   refundOf,
   refunds,
-  host,
   formComponent: Form,
 }: Readonly<EditFormProps>) {
   return (
@@ -50,7 +47,6 @@ function EditForm({
         kind: "correct",
         transaction: editableTransaction({ transaction, refundOf, refunds }),
       }}
-      host={host}
     />
   );
 }
@@ -79,15 +75,13 @@ function EditExpenseForm(props: Readonly<EditTransactionFormProps>) {
 
 interface EditTransactionProps {
   transactionId: string;
-  host?: EntryDialogHost;
-  /** The composition to correct with; the route or dialog host picks it. */
+  /** The composition to correct with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
 }
 
 /** The edit form: a refund shows its expense; an expense shows what it has refunded. */
 export function EditTransaction({
   transactionId,
-  host,
   formComponent,
 }: Readonly<EditTransactionProps>) {
   const { data: transaction } = useSuspenseQuery(
@@ -102,7 +96,7 @@ export function EditTransaction({
         : []),
     ],
   });
-  const props = { transaction, wallets, host, formComponent };
+  const props = { transaction, wallets, formComponent };
 
   if (transaction.refundOf) {
     return <EditRefundForm {...props} expenseId={transaction.refundOf.id} />;

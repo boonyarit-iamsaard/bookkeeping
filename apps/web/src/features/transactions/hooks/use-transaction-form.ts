@@ -33,8 +33,8 @@ interface UseTransactionFormOptions {
   wallets: readonly WalletOption[];
   categories: readonly CategoryOption[];
   today: CalendarDate;
-  /** Replaces the page's return after a save, as inside an entry dialog. */
-  onSaved?: () => void;
+  /** A correction or refund returns to its detail, as on desktop. */
+  returnToDetail?: boolean;
 }
 
 type CreateTransactionRequest =
@@ -64,9 +64,9 @@ export function useTransactionForm({
   wallets,
   categories,
   today,
-  onSaved,
+  returnToDetail = false,
 }: Readonly<UseTransactionFormOptions>) {
-  const { captureOrigin, limits } = entry;
+  const { captureOrigin, limits, cancelHref } = entry;
   const navigate = useNavigate();
   const schema = useMemo(
     () =>
@@ -83,6 +83,9 @@ export function useTransactionForm({
   async function returnFrom(saved: Readonly<Transaction>) {
     if (captureOrigin) {
       await navigate({ href: captureReturnHref(captureOrigin, saved.id) });
+    } else if (returnToDetail) {
+      // A correction or refund cancels to its detail, so it saves to it too.
+      await navigate({ href: cancelHref });
     } else {
       await navigate({ to: "/transactions", search: { created: saved.id } });
     }
@@ -102,8 +105,7 @@ export function useTransactionForm({
           describeFieldError: describeTransactionFieldError,
           describeRejection,
           refreshOnRejection,
-          onDone: (created: Transaction) =>
-            onSaved ? onSaved() : returnFrom(created),
+          onDone: (created: Transaction) => returnFrom(created),
         },
         update: {
           kind: "change",
@@ -115,8 +117,7 @@ export function useTransactionForm({
           describeFieldError: describeTransactionFieldError,
           describeRejection,
           refreshOnRejection,
-          onDone: (updated: Transaction) =>
-            onSaved ? onSaved() : returnFrom(updated),
+          onDone: (updated: Transaction) => returnFrom(updated),
         },
       },
     });

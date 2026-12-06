@@ -87,8 +87,6 @@ interface DesktopShellProps {
   /** The account control the signed-in layout supplies; the shell owns no feature. */
   accountMenu: React.ReactNode;
   captureSearch: CaptureLinkSearch;
-  /** Opens New transaction over the current screen instead of navigating. */
-  onNewTransaction?: () => void;
   /** Per-screen primary action replacing the default New transaction button. */
   primaryAction?: React.ReactNode;
   children: React.ReactNode;
@@ -103,7 +101,6 @@ interface DesktopShellProps {
 export function DesktopShell({
   accountMenu,
   captureSearch,
-  onNewTransaction,
   primaryAction,
   children,
 }: Readonly<DesktopShellProps>) {
@@ -139,10 +136,7 @@ export function DesktopShell({
           </p>
           <div className="ml-auto flex items-center gap-2">
             {primaryAction ?? (
-              <NewTransactionLink
-                captureSearch={captureSearch}
-                onNewTransaction={onNewTransaction}
-              />
+              <NewTransactionLink captureSearch={captureSearch} />
             )}
             {accountMenu}
           </div>

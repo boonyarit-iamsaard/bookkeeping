@@ -130,8 +130,8 @@ interface EntryDialogProps {
 }
 
 /**
- * An entry form (record, edit or refund a transaction, create a wallet) over
- * the screen it was opened from, used from 1024px. The house dialog: the
+ * An entry form (New wallet) over the screen it was opened from, used from
+ * 1024px; transaction entry is always a page (ADR 0019). The house dialog: the
  * title and ✕ stay put above, Save stays put below, and the `entry-form`
  * parts inside switch from page cards to hairline-divided sections.
  */

@@ -1,6 +1,7 @@
 # A phone and a desktop composition per screen
 
-Supersedes ADR 0016.
+Supersedes ADR 0016. Amended by ADR 0019, which makes transaction entry a page
+from 1024px.
 
 ADR 0016 gave desktop its own shell from 1024px but let each screen decide how
 to differ, and the decision spread: `useIsDesktop()` ran in fifteen files,

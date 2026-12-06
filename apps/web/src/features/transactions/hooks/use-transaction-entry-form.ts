@@ -1,5 +1,4 @@
 import { addDays } from "@bookkeeping/domain/dates";
-import { useStore } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
@@ -7,27 +6,25 @@ import { useTransactionForm } from "@/features/transactions/hooks/use-transactio
 import type { WalletOption } from "@/features/transactions/transaction.types";
 import type { EntryMode } from "@/features/transactions/transaction-entry";
 import { openEntry } from "@/features/transactions/transaction-entry";
-import type { EntryDialogHost } from "@/shared/components/form/entry-dialog";
 import { useToday } from "@/shared/hooks/use-today";
 
 /** What both compositions of the entry form are given. */
 export interface TransactionFormProps {
   wallets: readonly WalletOption[];
   mode: EntryMode;
-  /** Set inside an entry dialog, which owns closing and the outcome of a save. */
-  host?: EntryDialogHost;
 }
 
 /**
- * Everything the phone and desktop compositions of the entry form share:
- * the opened entry, the form state and its writes, Escape on a page, and the
- * dirty flag a dialog reads. They share no layout.
+ * Everything the phone and desktop compositions of the entry form share: the
+ * opened entry and the form state and its writes. They share no layout. On
+ * phone Escape cancels and every Save returns to history or its origin; on
+ * desktop Escape does nothing and a correction or refund returns to its
+ * detail (ADR 0019).
  */
-export function useTransactionEntryForm({
-  wallets,
-  mode,
-  host,
-}: Readonly<TransactionFormProps>) {
+export function useTransactionEntryForm(
+  { wallets, mode }: Readonly<TransactionFormProps>,
+  shell: "phone" | "desktop",
+) {
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
   const { categories } = useCategoryCatalog();
@@ -45,8 +42,7 @@ export function useTransactionEntryForm({
 
   useEffect(() => {
     const element = formRef.current;
-    // A dialog closes on Escape itself and has no page to cancel to.
-    if (!element || host) {
+    if (!element || shell !== "phone") {
       return;
     }
     const formElement = element;
@@ -63,19 +59,16 @@ export function useTransactionEntryForm({
     }
     document.addEventListener("keydown", cancelOnEscape);
     return () => document.removeEventListener("keydown", cancelOnEscape);
-  }, [navigate, cancelHref, host]);
+  }, [navigate, cancelHref, shell]);
 
   const state = useTransactionForm({
     entry,
     wallets,
     categories,
     today,
-    onSaved: host?.onSaved,
+    returnToDetail: shell === "desktop",
   });
   const { form, clearFieldError } = state;
-  const dirty = useStore(form.store, (current) => current.isDirty);
-  const onDirtyChange = host?.onDirtyChange;
-  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
 
   function swapWallets() {
     const from = form.getFieldValue("walletId");

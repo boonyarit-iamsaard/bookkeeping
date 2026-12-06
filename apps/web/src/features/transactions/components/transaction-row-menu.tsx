@@ -1,5 +1,6 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { EllipsisVertical, Pencil, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "@/core/api/openapi.gen";
@@ -12,6 +13,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
@@ -19,20 +21,17 @@ type ApiTransaction = components["schemas"]["Transaction"];
 
 interface TransactionRowMenuProps {
   transaction: Readonly<ApiTransaction>;
-  onEdit: () => void;
-  onRefund: () => void;
   onDelete: () => void;
 }
 
 /**
- * A row's actions: Edit, Refund and Delete. Refund is offered for an expense
- * once its refunds are read, and only while an allowance is left; the read
- * waits until the menu opens, so a page of rows costs no extra requests.
+ * A row's actions: Edit and Refund link to their pages, Delete confirms in
+ * place. Refund is offered for an expense once its refunds are read, and only
+ * while an allowance is left; the read waits until the menu opens, so a page
+ * of rows costs no extra requests.
  */
 export function TransactionRowMenu({
   transaction,
-  onEdit,
-  onRefund,
   onDelete,
 }: Readonly<TransactionRowMenuProps>) {
   const [open, setOpen] = useState(false);
@@ -55,15 +54,29 @@ export function TransactionRowMenu({
         <EllipsisVertical aria-hidden="true" strokeWidth={1.75} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuItem onClick={onEdit}>
+        <DropdownMenuLinkItem
+          render={
+            <Link
+              to="/transactions/$transactionId/edit"
+              params={{ transactionId: transaction.id }}
+            />
+          }
+        >
           <Pencil aria-hidden="true" strokeWidth={1.75} />
           Edit
-        </DropdownMenuItem>
+        </DropdownMenuLinkItem>
         {refunds && canRecordRefund(refunds) && (
-          <DropdownMenuItem onClick={onRefund}>
+          <DropdownMenuLinkItem
+            render={
+              <Link
+                to="/transactions/$transactionId/refund"
+                params={{ transactionId: transaction.id }}
+              />
+            }
+          >
             <Undo2 aria-hidden="true" strokeWidth={1.75} />
             Refund
-          </DropdownMenuItem>
+          </DropdownMenuLinkItem>
         )}
         <DropdownMenuItem variant="destructive" onClick={onDelete}>
           <Trash2 aria-hidden="true" strokeWidth={1.75} />

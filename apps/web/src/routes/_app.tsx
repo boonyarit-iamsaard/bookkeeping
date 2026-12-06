@@ -11,7 +11,6 @@ import { useIsFormScreen } from "@/core/shell/form-screen";
 import { TabBar } from "@/core/shell/tab-bar";
 import { AccountMenu } from "@/features/auth/components/account-menu";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
-import { RecordTransactionDialog } from "@/features/transactions/components/record-transaction-dialog";
 import { NewWalletDialog } from "@/features/wallets/components/new-wallet-dialog";
 import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
 import { cn } from "@/shared/helpers/cn";
@@ -33,30 +32,25 @@ function AppLayout() {
 
   if (isDesktop) {
     return (
-      <RecordTransactionDialog captureSearch={captureSearch}>
-        {(openRecord) => (
-          <NewWalletDialog>
-            {(openNewWallet) => (
-              <DesktopShell
-                accountMenu={<AccountMenu email={session.user.email} />}
-                captureSearch={captureSearch}
-                // On a form page ＋ navigates, so two forms never share field ids.
-                onNewTransaction={isFormScreen ? undefined : openRecord}
-                primaryAction={
-                  wallets !== undefined ? (
-                    <NewWalletLink
-                      variant="default"
-                      onOpen={isFormScreen ? undefined : openNewWallet}
-                    />
-                  ) : undefined
-                }
-              >
-                <Outlet />
-              </DesktopShell>
-            )}
-          </NewWalletDialog>
+      <NewWalletDialog>
+        {(openNewWallet) => (
+          <DesktopShell
+            accountMenu={<AccountMenu email={session.user.email} />}
+            captureSearch={captureSearch}
+            primaryAction={
+              wallets !== undefined ? (
+                <NewWalletLink
+                  variant="default"
+                  // On a form page it navigates, so two forms never share field ids.
+                  onOpen={isFormScreen ? undefined : openNewWallet}
+                />
+              ) : undefined
+            }
+          >
+            <Outlet />
+          </DesktopShell>
         )}
-      </RecordTransactionDialog>
+      </NewWalletDialog>
     );
   }
 

@@ -91,6 +91,9 @@ interface DropdownMenuItemProps extends MenuPrimitive.Item.Props {
   variant?: "default" | "destructive";
 }
 
+const ITEM_CLASS =
+  "group/dropdown-menu-item focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive [&_svg]:text-muted-foreground data-[variant=destructive]:[&_svg]:text-destructive relative flex min-h-10 cursor-default items-center gap-3 rounded-md px-3 py-2 text-sm font-medium outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-10 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+
 function DropdownMenuItem({
   className,
   inset,
@@ -102,10 +105,22 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      className={cn(
-        "group/dropdown-menu-item focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive [&_svg]:text-muted-foreground data-[variant=destructive]:[&_svg]:text-destructive relative flex min-h-10 cursor-default items-center gap-3 rounded-md px-3 py-2 text-sm font-medium outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-10 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={cn(ITEM_CLASS, className)}
+      {...props}
+    />
+  );
+}
+
+/** A menu item that is a link, so a modified click opens it in a new tab. */
+function DropdownMenuLinkItem({
+  className,
+  ...props
+}: Readonly<MenuPrimitive.LinkItem.Props>) {
+  return (
+    <MenuPrimitive.LinkItem
+      data-slot="dropdown-menu-item"
+      data-variant="default"
+      className={cn(ITEM_CLASS, className)}
       {...props}
     />
   );
@@ -279,6 +294,7 @@ export {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuLinkItem,
   DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,

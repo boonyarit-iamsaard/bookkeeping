@@ -86,12 +86,8 @@ test("the tab bar navigates on phone and the sidebar from 1024px", {
     ).toBeVisible();
     await nav.getByRole("link", { name: "Reports", exact: true }).click();
     await expect(page).toHaveURL(/\/reports$/);
-    const urlBefore = page.url();
     await header.getByRole("link", { name: "New transaction" }).click();
-    await expect(
-      page.getByRole("dialog", { name: "New transaction" }),
-    ).toBeVisible();
-    expect(page.url()).toBe(urlBefore);
+    await expect(page).toHaveURL(/\/transactions\/new\?origin=%2Freports$/);
     return;
   }
   await expect(page.getByRole("banner")).toHaveCount(0);

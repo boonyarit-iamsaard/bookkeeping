@@ -34,7 +34,6 @@ export function TransactionDetailPhone({
         <ExpenseRefundsSection
           transactionId={transaction.id}
           categoryId={transaction.category?.id}
-          onRecordRefund={null}
         />
       )}
     </Page>
