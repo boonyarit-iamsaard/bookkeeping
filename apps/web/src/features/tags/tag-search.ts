@@ -1,4 +1,7 @@
-import { normalizeTagName } from "@bookkeeping/domain/tags";
+import {
+  MAX_TAGS_PER_TRANSACTION,
+  normalizeTagName,
+} from "@bookkeeping/domain/tags";
 import type { components } from "@/core/api/openapi.gen";
 
 export type TagSummary = components["schemas"]["TagSummary"];
@@ -42,6 +45,24 @@ export function searchTags(
       ? tags.find((tag) => sameTagName(tag.name, query))
       : undefined,
   };
+}
+
+/** The chosen set with one tag added or taken away, never past the limit. */
+export function toggleTag(value: readonly string[], tagId: string): string[] {
+  if (value.includes(tagId)) {
+    return value.filter((id) => id !== tagId);
+  }
+  return value.length < MAX_TAGS_PER_TRANSACTION
+    ? [...value, tagId]
+    : [...value];
+}
+
+/** The desktop list's footer: "2 of 5 chosen", and at the limit how to add another. */
+export function tagLimitNote(chosenCount: number): string {
+  const note = `${chosenCount} of ${MAX_TAGS_PER_TRANSACTION} chosen`;
+  return chosenCount >= MAX_TAGS_PER_TRANSACTION
+    ? `${note}. Remove one to add another.`
+    : note;
 }
 
 /** "12 transactions", "1 transaction", "Not on any transaction". */

@@ -72,6 +72,38 @@ export function carriesOwnTags<T extends Typed>(
   return isSelfDescribed(transaction.type);
 }
 
+export type WalletMovementInput =
+  | {
+      type: Exclude<TransactionType, "transfer">;
+      walletId: string;
+      amount: bigint;
+    }
+  | {
+      type: "transfer";
+      walletId: string;
+      destinationWalletId: string;
+      amount: bigint;
+    };
+
+/**
+ * How a transaction moves each wallet's balance, in minor units: income and
+ * refund add to their wallet, expense subtracts, and a transfer moves money
+ * from its Source wallet to its Destination wallet. Server balances stay in
+ * SQL; this serves client previews.
+ */
+export function walletMovements(
+  movement: Readonly<WalletMovementInput>,
+): Map<string, bigint> {
+  const { type, walletId, amount } = movement;
+  if (type === "transfer") {
+    return new Map([
+      [walletId, -amount],
+      [movement.destinationWalletId, amount],
+    ]);
+  }
+  return new Map([[walletId, type === "expense" ? -amount : amount]]);
+}
+
 export interface TransactionWalletReference {
   id: string;
   name: string;

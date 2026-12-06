@@ -6,7 +6,6 @@ import {
 import { CircleAlert } from "lucide-react";
 import { CategoryPicker } from "@/features/categories/components/category-picker";
 import {
-  DateChip,
   LinkedCategoryField,
   TransactionTypeField,
 } from "@/features/transactions/components/transaction-form-fields";
@@ -21,6 +20,7 @@ import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-lab
 import { DatePicker } from "@/shared/components/date-picker";
 import { AmountInput } from "@/shared/components/form/amount-input";
 import { FieldErrors } from "@/shared/components/form/field-errors";
+import { QuickChip } from "@/shared/components/quick-chip";
 import {
   Field,
   FieldDescription,
@@ -40,6 +40,8 @@ const TYPE_OPTIONS = CREATABLE_TRANSACTION_TYPES.map((value) => ({
 
 interface SectionProps {
   entryForm: TransactionEntryForm;
+  /** The desktop form's controls: list pickers, one-line wallet rows, 28px chips. */
+  desktop?: boolean;
 }
 
 interface BusySectionProps extends SectionProps {
@@ -183,6 +185,7 @@ export function SourceWalletSection({
     clearFieldError,
     swapWallets,
   },
+  desktop,
 }: Readonly<SectionProps>) {
   return (
     <form.Subscribe selector={(state) => state.values.type}>
@@ -205,6 +208,7 @@ export function SourceWalletSection({
               type={type}
               archivedWallet={archivedWallet}
               onSwap={swapWallets}
+              desktop={desktop}
             />
           )}
         </form.Field>
@@ -217,6 +221,7 @@ export function SourceWalletSection({
 export function CategorySection({
   entryForm: { form, wallets, linked, fieldErrors, clearFieldError },
   busy,
+  desktop,
 }: Readonly<BusySectionProps>) {
   return (
     <form.Subscribe selector={(state) => state.values.type}>
@@ -244,6 +249,7 @@ export function CategorySection({
                   isValid={field.state.meta.isValid}
                   errors={field.state.meta.errors}
                   serverError={fieldErrors.destinationWalletId}
+                  desktop={desktop}
                 />
               )}
             </form.Field>
@@ -262,6 +268,7 @@ export function CategorySection({
                   </FieldLabel>
                   <CategoryPicker
                     key={type}
+                    desktop={desktop}
                     id={field.name}
                     kind={type}
                     value={field.state.value}
@@ -294,6 +301,7 @@ export function CategorySection({
 export function TagsSection({
   entryForm: { form, linked, fieldErrors, clearFieldError },
   busy,
+  desktop,
 }: Readonly<BusySectionProps>) {
   return (
     <form.Subscribe selector={(state) => state.values.type}>
@@ -310,6 +318,7 @@ export function TagsSection({
               }}
               serverError={fieldErrors.tagIds}
               disabled={busy}
+              desktop={desktop}
             />
           )}
         </form.Field>
@@ -321,6 +330,7 @@ export function TagsSection({
 export function DateSection({
   entryForm: { form, linked, today, yesterday, fieldErrors, clearFieldError },
   busy,
+  desktop,
 }: Readonly<BusySectionProps>) {
   return (
     <form.Field name="transactionDate">
@@ -348,18 +358,20 @@ export function DateSection({
               disabled={busy}
             />
             <div className="flex gap-2">
-              <DateChip
+              <QuickChip
+                desktop={desktop}
                 selected={field.state.value === today}
                 onClick={() => pick(today)}
               >
                 Today
-              </DateChip>
-              <DateChip
+              </QuickChip>
+              <QuickChip
+                desktop={desktop}
                 selected={field.state.value === yesterday}
                 onClick={() => pick(yesterday)}
               >
                 Yesterday
-              </DateChip>
+              </QuickChip>
             </div>
             <FieldErrors
               id={`${field.name}-error`}

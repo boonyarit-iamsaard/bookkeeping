@@ -3,6 +3,7 @@ import type { components } from "@/core/api/openapi.gen";
 import {
   resolveDefaultWalletId,
   toWalletOptions,
+  walletOptionSpokenLabel,
 } from "@/features/transactions/wallet-options";
 
 type ApiWallet = components["schemas"]["Wallet"];
@@ -110,5 +111,27 @@ describe("resolveDefaultWalletId", () => {
         activeWallets: [],
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("walletOptionSpokenLabel", () => {
+  const option = {
+    id: "wallet-1",
+    name: "KBank savings for the house deposit",
+    type: "bank_account" as const,
+    openingDate: "2026-09-01",
+    balanceLabel: "฿12,300.00",
+  };
+
+  test("keeps the full name and the type the desktop row shows only as an icon", () => {
+    expect(walletOptionSpokenLabel(option)).toBe(
+      "KBank savings for the house deposit, Bank account, ฿12,300.00",
+    );
+  });
+
+  test("says when the wallet is archived", () => {
+    expect(walletOptionSpokenLabel({ ...option, archived: true })).toBe(
+      "KBank savings for the house deposit, Bank account, archived, ฿12,300.00",
+    );
   });
 });

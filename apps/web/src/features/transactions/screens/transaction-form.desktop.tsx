@@ -70,12 +70,12 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
               <div className={cn(entry.fixedType && "col-span-2")}>
                 <TypeSection entryForm={entryForm} />
               </div>
-              <SourceWalletSection entryForm={entryForm} />
-              <CategorySection entryForm={entryForm} busy={busy} />
+              <SourceWalletSection entryForm={entryForm} desktop />
+              <CategorySection entryForm={entryForm} busy={busy} desktop />
               <div className="col-span-2 empty:hidden">
-                <TagsSection entryForm={entryForm} busy={busy} />
+                <TagsSection entryForm={entryForm} busy={busy} desktop />
               </div>
-              <DateSection entryForm={entryForm} busy={busy} />
+              <DateSection entryForm={entryForm} busy={busy} desktop />
               <NoteSection entryForm={entryForm} />
             </div>
           )}
