@@ -17,9 +17,8 @@ export interface TransactionFormProps {
 /**
  * Everything the phone and desktop compositions of the entry form share: the
  * opened entry and the form state and its writes. They share no layout. On
- * phone Escape cancels and every Save returns to history or its origin; on
- * desktop Escape does nothing and a correction or refund returns to its
- * detail (ADR 0019).
+ * phone Escape cancels; on desktop it does nothing. Where Save and Cancel
+ * return is the opened entry's, by shell (ADR 0019).
  */
 export function useTransactionEntryForm(
   { wallets, mode }: Readonly<TransactionFormProps>,
@@ -31,8 +30,8 @@ export function useTransactionEntryForm(
   const today = useToday();
   const [openedOn] = useState(today);
   const entry = useMemo(
-    () => openEntry({ mode, categories, today: openedOn }),
-    [mode, categories, openedOn],
+    () => openEntry({ mode, categories, today: openedOn, shell }),
+    [mode, categories, openedOn, shell],
   );
   const { correcting: editing, linkedExpense: linked, cancelHref } = entry;
   const archivedWallet =
@@ -61,13 +60,7 @@ export function useTransactionEntryForm(
     return () => document.removeEventListener("keydown", cancelOnEscape);
   }, [navigate, cancelHref, shell]);
 
-  const state = useTransactionForm({
-    entry,
-    wallets,
-    categories,
-    today,
-    returnToDetail: shell === "desktop",
-  });
+  const state = useTransactionForm({ entry, wallets, categories, today });
   const { form, clearFieldError } = state;
 
   function swapWallets() {

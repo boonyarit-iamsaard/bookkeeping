@@ -1,6 +1,11 @@
 import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { describe, expect, test } from "vitest";
-import { categoryListRows, searchCategories } from "./category-search";
+import {
+  categoryListRows,
+  chosenCategoryLabel,
+  impliedParentId,
+  searchCategories,
+} from "./category-search";
 
 interface CategoryFixtureOptions {
   id: string;
@@ -145,5 +150,34 @@ describe("category search", () => {
       searchCategories({ categories: tree, kind: "expense", query: "salary" })
         .groups,
     ).toEqual([]);
+  });
+});
+
+describe("the chosen category's label", () => {
+  test("prompts while unset, names a child with its parent, and flags a lost choice", () => {
+    expect(chosenCategoryLabel("", tree)).toBe("Choose a category");
+    expect(chosenCategoryLabel("groceries", tree)).toBe(
+      "Food & Drink › Groceries",
+    );
+    expect(chosenCategoryLabel("gone", tree)).toBe(
+      "Selected category is no longer available",
+    );
+  });
+});
+
+describe("the parent a created category joins", () => {
+  function implied(query: string) {
+    return impliedParentId(
+      searchCategories({ categories: tree, kind: "expense", query }).groups,
+    );
+  }
+
+  test("is the one parent whose children alone matched", () => {
+    expect(implied("groc")).toBe("food");
+  });
+
+  test("is unset when the parent itself matched or several parents did", () => {
+    expect(implied("food")).toBeUndefined();
+    expect(implied("r")).toBeUndefined();
   });
 });

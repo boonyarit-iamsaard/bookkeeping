@@ -1,17 +1,14 @@
 "use client";
 
-import {
-  MAX_TAG_NAME_LENGTH,
-  MAX_TAGS_PER_TRANSACTION,
-  normalizeTagName,
-} from "@bookkeeping/domain/tags";
 import { Hash, Plus } from "lucide-react";
 import { useState } from "react";
 import { TagFieldValue } from "@/features/tags/components/tag-chip";
 import { useCreateTag } from "@/features/tags/hooks/use-create-tag";
 import { useTagCatalog } from "@/features/tags/hooks/use-tag-catalog";
+import type { TagFieldProps } from "@/features/tags/tag-field.types";
 import {
-  searchTags,
+  chosenTags,
+  tagCreation,
   tagLimitNote,
   toggleTag,
 } from "@/features/tags/tag-search";
@@ -21,16 +18,6 @@ import {
   pickerRowTileClass,
 } from "@/shared/components/picker-popup";
 import { cn } from "@/shared/helpers/cn";
-
-export interface TagPickerDesktopProps {
-  id: string;
-  value: readonly string[];
-  onChange: (tagIds: string[]) => void;
-  "aria-labelledby": string;
-  "aria-describedby"?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-}
 
 /**
  * The Tags field from 1024px: a list under the field that stays open while
@@ -45,7 +32,7 @@ export function TagPickerDesktop({
   disabled,
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
-}: Readonly<TagPickerDesktopProps>) {
+}: Readonly<TagFieldProps>) {
   const tags = useTagCatalog();
   const [query, setQuery] = useState("");
   const { create, serverError, clearErrors, pending } = useCreateTag({
@@ -54,14 +41,10 @@ export function TagPickerDesktop({
       setQuery("");
     },
   });
-  const chosen = value.flatMap((tagId) => {
-    const tag = tags.find((candidate) => candidate.id === tagId);
-    return tag ? [tag] : [];
-  });
-  const full = value.length >= MAX_TAGS_PER_TRANSACTION;
-  const typed = normalizeTagName(query);
-  const { matches, exactMatch } = searchTags(tags, query);
-  const tooLong = typed.length > MAX_TAG_NAME_LENGTH;
+  const chosen = chosenTags(tags, value);
+  const { typed, matches, full, offerCreate, canCreate, caption } = tagCreation(
+    { tags, value, query, pending },
+  );
 
   function changeQuery(next: string) {
     clearErrors();
@@ -95,16 +78,10 @@ export function TagPickerDesktop({
       ),
     };
   });
-  if (typed.length > 0 && !exactMatch) {
-    let caption = "New tag";
-    if (tooLong) {
-      caption = `At most ${MAX_TAG_NAME_LENGTH} characters`;
-    } else if (pending) {
-      caption = "Creating…";
-    }
+  if (offerCreate) {
     rows.push({
       id: "create",
-      disabled: full || tooLong || pending,
+      disabled: !canCreate,
       onPick: () => void create(typed),
       content: (
         <>

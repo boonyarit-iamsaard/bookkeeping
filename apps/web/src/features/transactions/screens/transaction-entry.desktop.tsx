@@ -78,10 +78,14 @@ export function TransactionEntryDesktopLoading({
   );
 }
 
+interface TransactionEntryDesktopErrorProps {
+  reset: ErrorComponentProps["reset"];
+}
+
 /** A failed load in the form card's place, so Try again keeps the screen's shape. */
 export function TransactionEntryDesktopError({
   reset,
-}: Readonly<Pick<ErrorComponentProps, "reset">>) {
+}: Readonly<TransactionEntryDesktopErrorProps>) {
   return (
     <LoadError
       wide

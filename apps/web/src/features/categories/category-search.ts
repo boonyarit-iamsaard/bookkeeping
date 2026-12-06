@@ -118,6 +118,34 @@ export function categoryPath(
   return parent ? `${parent.name} › ${category.name}` : category.name;
 }
 
+/** The Category field's read-back: a prompt, the chosen path, or a lost choice. */
+export function chosenCategoryLabel(
+  value: string,
+  categories: readonly CategorySummary[],
+): string {
+  const selected = categories.find((category) => category.id === value);
+  if (selected) {
+    return categoryPath(selected, categories);
+  }
+  return value
+    ? "Selected category is no longer available"
+    : "Choose a category";
+}
+
+/**
+ * The parent a category created from the query joins: a query that fell
+ * inside exactly one parent's children most likely wants to join them;
+ * anything more ambiguous leaves the parent unset.
+ */
+export function impliedParentId(
+  groups: readonly CategoryGroup[],
+): string | undefined {
+  const [only] = groups;
+  return groups.length === 1 && only && !only.parentMatches
+    ? only.parent.id
+    : undefined;
+}
+
 interface CategoryLabelInput {
   name: string;
   parentName: string | null;

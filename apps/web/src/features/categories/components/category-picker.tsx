@@ -8,10 +8,12 @@ import type {
 import { ArrowLeft, Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
+import type { CategoryFieldProps } from "@/features/categories/category-field.types";
 import { CATEGORY_KIND_LABELS } from "@/features/categories/category-labels";
 import type { CategoryGroup } from "@/features/categories/category-search";
 import {
-  categoryPath,
+  chosenCategoryLabel,
+  impliedParentId,
   searchCategories,
 } from "@/features/categories/category-search";
 import {
@@ -19,7 +21,6 @@ import {
   CategoryTile,
   ChildMarker,
 } from "@/features/categories/components/category-icon";
-import type { CategoryPickerDesktopProps } from "@/features/categories/components/category-picker.desktop";
 import { CategoryPickerDesktop } from "@/features/categories/components/category-picker.desktop";
 import { CreateCategoryForm } from "@/features/categories/components/create-category-form";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
@@ -33,7 +34,7 @@ import { fieldControlClass, Input } from "@/shared/components/ui/input";
 import { SheetHeader, SheetPortal } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/helpers/cn";
 
-interface CategoryPickerProps extends CategoryPickerDesktopProps {
+interface CategoryPickerProps extends CategoryFieldProps {
   /** The 1024px list under the field instead of the sheet (ADR 0017). */
   desktop?: boolean;
 }
@@ -142,12 +143,7 @@ function SearchView({
   const offerCreate = trimmed.length > 0 && !exactMatch;
   const nothingMatched = groups.length === 0;
 
-  // A query that fell inside exactly one parent's children most likely
-  // wants to join them; anything more ambiguous leaves the parent unset.
-  const impliedParent =
-    groups.length === 1 && !groups[0]?.parentMatches
-      ? groups[0]?.parent.id
-      : undefined;
+  const impliedParent = impliedParentId(groups);
 
   const createRow = offerCreate && (
     <SheetOption
@@ -247,7 +243,7 @@ function CategoryPickerSheet({
   disabled,
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
-}: Readonly<CategoryPickerDesktopProps>) {
+}: Readonly<CategoryFieldProps>) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ name: "search" });
   const [query, setQuery] = useState("");
@@ -255,12 +251,7 @@ function CategoryPickerSheet({
   const { categories, colorOf } = useCategoryCatalog();
   const valueId = `${id}-value`;
   const selected = categories.find((category) => category.id === value);
-  let selectedLabel = value
-    ? "Selected category is no longer available"
-    : "Choose a category";
-  if (selected) {
-    selectedLabel = categoryPath(selected, categories);
-  }
+  const selectedLabel = chosenCategoryLabel(value, categories);
 
   useEffect(
     () => () => {

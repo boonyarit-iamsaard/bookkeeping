@@ -18,6 +18,10 @@ import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-lab
 import { walletOptionSpokenLabel } from "@/features/transactions/wallet-options";
 import { WalletTypeIcon } from "@/features/wallets/components/wallet-type-icon";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
+import {
+  pickerRowTileClass,
+  submitFormOnEnter,
+} from "@/shared/components/picker-popup";
 import { Field, FieldDescription } from "@/shared/components/ui/field";
 import {
   Select,
@@ -267,13 +271,8 @@ export function WalletSelect({
       <SelectTrigger
         id={id}
         onBlur={onBlur}
-        onKeyDown={(event) => {
-          // On desktop Enter on the closed field saves, as the other pickers do.
-          if (desktop && event.key === "Enter") {
-            event.preventDefault();
-            event.currentTarget.closest("form")?.requestSubmit();
-          }
-        }}
+        // On desktop Enter on the closed field saves, as the other pickers do.
+        onKeyDown={desktop ? submitFormOnEnter : undefined}
         {...aria}
       >
         <SelectValue>
@@ -311,8 +310,10 @@ export function WalletSelect({
               className="min-h-9 py-1.5 sm:min-h-9"
             >
               <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
-                  <WalletTypeIcon type={wallet.type} className="size-3.5" />
+                <span
+                  className={cn(pickerRowTileClass, "bg-muted text-foreground")}
+                >
+                  <WalletTypeIcon type={wallet.type} />
                 </span>
                 <span title={wallet.name} className="min-w-0 flex-1 truncate">
                   {wallet.name}

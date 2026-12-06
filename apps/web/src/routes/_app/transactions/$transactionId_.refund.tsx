@@ -1,39 +1,32 @@
 // biome-ignore lint/style/useFilenamingConvention: TanStack Router dynamic params must be valid JavaScript identifiers.
-import type { ErrorComponentProps } from "@tanstack/react-router";
-import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import {
   categoryQueries,
   transactionQueries,
   walletQueries,
 } from "@/core/api/queries";
-import { isSignedInPathname } from "@/core/router/router";
-import {
-  parseRowOrigin,
-  rowSearchSchema,
-} from "@/features/transactions/capture-origin";
-import { HistoryErrorBoundary } from "@/features/transactions/components/history-error-boundary";
+import { entrySearchSchema } from "@/features/transactions/capture-origin";
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
+import { useEntryOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { loadOwnedTransaction } from "@/features/transactions/owned-transaction";
 import {
   TransactionEntryDesktop,
-  TransactionEntryDesktopError,
   TransactionEntryDesktopLoading,
 } from "@/features/transactions/screens/transaction-entry.desktop";
 import {
   TransactionEntryPhone,
   TransactionEntryPhoneLoading,
 } from "@/features/transactions/screens/transaction-entry.phone";
+import { TransactionEntryError } from "@/features/transactions/screens/transaction-entry-error";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
 function RefundPage() {
   const { transactionId } = Route.useParams();
   const { origin } = Route.useSearch();
-  const router = useRouter();
   const desktop = useIsDesktop();
+  const parsedOrigin = useEntryOrigin(origin);
   // Only desktop row menus carry an origin; phone keeps its own returns.
-  const rowOrigin = desktop
-    ? parseRowOrigin(origin, (pathname) => isSignedInPathname(router, pathname))
-    : undefined;
+  const rowOrigin = desktop ? parsedOrigin : undefined;
   const entry = {
     kind: "refund",
     transactionId,
@@ -54,19 +47,11 @@ function RefundLoading() {
   );
 }
 
-function RefundError(props: Readonly<ErrorComponentProps>) {
-  return useIsDesktop() ? (
-    <TransactionEntryDesktopError reset={props.reset} />
-  ) : (
-    <HistoryErrorBoundary {...props} />
-  );
-}
-
 export const Route = createFileRoute(
   "/_app/transactions/$transactionId_/refund",
 )({
   head: () => ({ meta: [{ title: "Record refund" }] }),
-  validateSearch: rowSearchSchema,
+  validateSearch: entrySearchSchema,
   loader: async ({ context, params }) => {
     const expense = await loadOwnedTransaction(
       context.queryClient,
@@ -85,6 +70,6 @@ export const Route = createFileRoute(
   },
   staticData: { form: true },
   pendingComponent: RefundLoading,
-  errorComponent: RefundError,
+  errorComponent: TransactionEntryError,
   component: RefundPage,
 });

@@ -69,11 +69,16 @@ describe("recording a transaction", () => {
   test("echoes the entry and shows its wallet's balance after saving", () => {
     expect(record({ amount: "120" })).toEqual({
       rows: [
-        { label: "Type", value: "Expense" },
-        { label: "Amount", value: "฿120.00", money: true },
-        { label: "Wallet", value: "Cash" },
-        { label: "Category", value: "Food › Groceries" },
-        { label: "Date", value: "10 Nov 2026" },
+        { key: "type", label: "Type", value: "Expense", kind: "text" },
+        { key: "amount", label: "Amount", value: "฿120.00", kind: "money" },
+        { key: "wallet", label: "Wallet", value: "Cash", kind: "text" },
+        {
+          key: "category",
+          label: "Category",
+          value: "Food › Groceries",
+          kind: "text",
+        },
+        { key: "date", label: "Date", value: "10 Nov 2026", kind: "text" },
       ],
       balances: [{ id: "cash", name: "Cash", now: 100_000n, after: 88_000n }],
       refundAllowance: null,
@@ -117,14 +122,20 @@ describe("recording a transaction", () => {
       ]);
     }
     expect(record({ amount: "" }).rows[1]).toEqual({
+      key: "amount",
       label: "Amount",
       value: "—",
-      money: true,
+      kind: "money",
     });
 
     const noWallet = record({ walletId: "", amount: "120" });
     expect(noWallet.balances).toEqual([]);
-    expect(noWallet.rows[2]).toEqual({ label: "Wallet", value: "—" });
+    expect(noWallet.rows[2]).toEqual({
+      key: "wallet",
+      label: "Wallet",
+      value: "—",
+      kind: "text",
+    });
 
     expect(
       record({ type: "transfer", walletId: "bank", amount: "500" }).balances,
@@ -159,8 +170,14 @@ describe("correcting a transaction", () => {
   test("lists only changed values and reverses the current movement first", () => {
     expect(correct({ amount: "200", note: "" })).toEqual({
       rows: [
-        { label: "Amount", was: "฿120.00", value: "฿200.00", money: true },
-        { label: "Note", was: "Lunch", value: "—" },
+        {
+          key: "amount",
+          label: "Amount",
+          was: "฿120.00",
+          value: "฿200.00",
+          kind: "money",
+        },
+        { key: "note", label: "Note", was: "Lunch", value: "—", kind: "text" },
       ],
       balances: [{ id: "cash", name: "Cash", now: 100_000n, after: 92_000n }],
       refundAllowance: null,
@@ -170,8 +187,14 @@ describe("correcting a transaction", () => {
   test("moved to another wallet shows the wallet it leaves and the one it joins", () => {
     expect(correct({ walletId: "bank", tagIds: ["a", "b"] })).toEqual({
       rows: [
-        { label: "Wallet", was: "Cash", value: "Bank" },
-        { label: "Tags", was: "—", value: "2 tags" },
+        {
+          key: "wallet",
+          label: "Wallet",
+          was: "Cash",
+          value: "Bank",
+          kind: "text",
+        },
+        { key: "tags", label: "Tags", was: "—", value: "2 tags", kind: "text" },
       ],
       balances: [
         { id: "cash", name: "Cash", now: 100_000n, after: 112_000n },
@@ -179,6 +202,28 @@ describe("correcting a transaction", () => {
       ],
       refundAllowance: null,
     });
+  });
+
+  test("swapping tags at the same count is a change", () => {
+    const tagged = { ...saved, tagIds: ["a", "b"] };
+    const preview = (tagIds: string[]) =>
+      entryPreview({
+        saved: tagged,
+        values: { ...tagged, tagIds },
+        wallets,
+        categories,
+      }).rows;
+
+    expect(preview(["a", "c"])).toEqual([
+      {
+        key: "tags",
+        label: "Tags",
+        was: "2 tags",
+        value: "2 tags",
+        kind: "text",
+      },
+    ]);
+    expect(preview(["b", "a"])).toEqual([]);
   });
 
   test("with the amount cleared has no after balance", () => {
@@ -207,9 +252,19 @@ describe("recording a refund", () => {
       }),
     ).toEqual({
       rows: [
-        { label: "Expense", value: "Food › Groceries" },
-        { label: "Spent on", value: "2 Sep 2026" },
-        { label: "Amount", value: "−฿500.00", money: true },
+        {
+          key: "expense",
+          label: "Expense",
+          value: "Food › Groceries",
+          kind: "text",
+        },
+        {
+          key: "spentOn",
+          label: "Spent on",
+          value: "2 Sep 2026",
+          kind: "text",
+        },
+        { key: "amount", label: "Amount", value: "−฿500.00", kind: "money" },
       ],
       balances: [{ id: "cash", name: "Cash", now: 100_000n, after: 110_000n }],
       refundAllowance: { now: 35_050n, after: 25_050n },
@@ -239,7 +294,13 @@ describe("recording a refund", () => {
 
     expect(preview.refundAllowance).toEqual({ now: 25_050n, after: 20_050n });
     expect(preview.rows).toEqual([
-      { label: "Amount", was: "฿100.00", value: "฿150.00", money: true },
+      {
+        key: "amount",
+        label: "Amount",
+        was: "฿100.00",
+        value: "฿150.00",
+        kind: "money",
+      },
     ]);
     expect(preview.balances).toEqual([
       { id: "cash", name: "Cash", now: 100_000n, after: 105_000n },

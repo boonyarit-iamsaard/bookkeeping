@@ -49,9 +49,11 @@ function Cancel({ href }: Readonly<CancelProps>) {
   );
 }
 
-function SaveButton({
-  entryForm,
-}: Readonly<{ entryForm: TransactionEntryForm }>) {
+interface SaveButtonProps {
+  entryForm: TransactionEntryForm;
+}
+
+function SaveButton({ entryForm }: Readonly<SaveButtonProps>) {
   const { form, wallets, pending } = entryForm;
   return (
     <form.Subscribe
@@ -83,7 +85,7 @@ interface FormSectionProps {
 }
 
 /**
- * One titled group of fields. From a 38rem card (about a 1440px window) the
+ * One titled group of fields. From a 32rem card (a 1440px window with the sidebar open) the
  * title and its description sit beside the fields; below it the title alone
  * sits above them.
  */
@@ -94,10 +96,10 @@ function FormSection({
 }: Readonly<FormSectionProps>) {
   return (
     // Unnamed on purpose: a section named "Amount and wallet" would answer to the Amount label too.
-    <section className="grid grid-cols-1 gap-4 border-t py-6 first:border-t-0 @min-[38rem]:grid-cols-[11rem_minmax(0,1fr)] @min-[38rem]:gap-8">
+    <section className="grid grid-cols-1 gap-4 border-t py-6 first:border-t-0 @min-[32rem]:grid-cols-[11rem_minmax(0,1fr)] @min-[32rem]:gap-8">
       <header className="flex flex-col gap-1">
         <h2 className="text-foreground text-base font-semibold">{title}</h2>
-        <p className="text-muted-foreground hidden text-sm @min-[38rem]:block">
+        <p className="text-muted-foreground hidden text-sm @min-[32rem]:block">
           {description}
         </p>
       </header>

@@ -1,22 +1,20 @@
-import { formatMoney } from "@bookkeeping/domain/money";
 import { useStore } from "@tanstack/react-form";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { parseApiMoney } from "@/core/api/money";
 import { walletQueries } from "@/core/api/queries";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
 import { editTransactionTitle } from "@/features/transactions/components/edit-transaction";
-import type { EntryPreview } from "@/features/transactions/entry-preview";
-import { entryPreview } from "@/features/transactions/entry-preview";
+import type {
+  EntryPreview,
+  PreviewRow,
+} from "@/features/transactions/entry-preview";
+import {
+  entryPreview,
+  MISSING,
+  previewMoney,
+} from "@/features/transactions/entry-preview";
 import type { TransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
 import type { EntryMode } from "@/features/transactions/transaction-entry";
-
-const MISSING = "—";
-
-function money(amount: bigint | null): string {
-  return amount === null
-    ? MISSING
-    : formatMoney({ amountInMinorUnits: amount, currency: "THB" });
-}
 
 /** The entry the panel is named after, as its screen's title reads it. */
 function entryName(mode: Readonly<EntryMode>): string {
@@ -36,7 +34,11 @@ const ROWS_TITLE = {
   refund: "Refund",
 } as const satisfies Record<EntryMode["kind"], string>;
 
-function Figure({ children }: Readonly<{ children: string }>) {
+interface FigureProps {
+  children: string;
+}
+
+function Figure({ children }: Readonly<FigureProps>) {
   return (
     <span className="money" translate="no">
       {children}
@@ -64,7 +66,11 @@ function PanelSection({ title, children }: Readonly<PanelSectionProps>) {
 }
 
 /** Each affected wallet's balance now → after saving; "—" while incomplete. */
-function BalanceList({ preview }: Readonly<{ preview: EntryPreview }>) {
+interface BalanceListProps {
+  preview: EntryPreview;
+}
+
+function BalanceList({ preview }: Readonly<BalanceListProps>) {
   if (preview.balances.length === 0) {
     return <p className="text-muted-foreground text-sm">{MISSING}</p>;
   }
@@ -77,10 +83,10 @@ function BalanceList({ preview }: Readonly<{ preview: EntryPreview }>) {
           </span>
           <span className="flex flex-wrap items-baseline text-lg font-semibold">
             <span className="text-muted-foreground font-medium">
-              <Figure>{money(wallet.now)}</Figure>
+              <Figure>{previewMoney(wallet.now)}</Figure>
             </span>
             <Arrow />
-            <Figure>{money(wallet.after)}</Figure>
+            <Figure>{previewMoney(wallet.after)}</Figure>
           </span>
         </li>
       ))}
@@ -89,42 +95,43 @@ function BalanceList({ preview }: Readonly<{ preview: EntryPreview }>) {
 }
 
 /** The entry's values; a Correction's as "was → now", or "No changes yet". */
-function PreviewRows({
-  preview,
-  correcting,
-}: Readonly<{ preview: EntryPreview; correcting: boolean }>) {
+interface PreviewRowsProps {
+  preview: EntryPreview;
+  correcting: boolean;
+}
+
+function PreviewRows({ preview, correcting }: Readonly<PreviewRowsProps>) {
   const { rows, refundAllowance } = preview;
   if (correcting && rows.length === 0) {
     return <p className="text-muted-foreground text-sm">No changes yet</p>;
   }
-  const all = [
-    ...rows,
-    ...(refundAllowance
-      ? [
-          {
-            label: "Refund allowance",
-            was: money(refundAllowance.now),
-            value: money(refundAllowance.after),
-            money: true as const,
-          },
-        ]
-      : []),
-  ];
+  const all: PreviewRow[] = refundAllowance
+    ? [
+        ...rows,
+        {
+          key: "refundAllowance",
+          label: "Refund allowance",
+          was: previewMoney(refundAllowance.now),
+          value: previewMoney(refundAllowance.after),
+          kind: "money",
+        },
+      ]
+    : [...rows];
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
       {all.map((row) => (
-        <div key={row.label} className="contents">
+        <div key={row.key} className="contents">
           <dt className="text-muted-foreground">{row.label}</dt>
           <dd className="flex min-w-0 flex-wrap items-baseline justify-end text-right font-medium">
             {row.was !== undefined && (
               <>
                 <span className="text-muted-foreground font-normal">
-                  {row.money ? <Figure>{row.was}</Figure> : row.was}
+                  {row.kind === "money" ? <Figure>{row.was}</Figure> : row.was}
                 </span>
                 <Arrow />
               </>
             )}
-            {row.money ? (
+            {row.kind === "money" ? (
               <Figure>{row.value}</Figure>
             ) : (
               // Wraps rather than truncates, so a category's child stays read.

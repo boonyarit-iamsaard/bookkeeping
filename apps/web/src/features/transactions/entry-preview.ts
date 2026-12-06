@@ -15,7 +15,8 @@ import type { TransactionFormInput } from "@/features/transactions/transaction-f
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { pluralize } from "@/shared/helpers/pluralize";
 
-const MISSING = "—";
+/** What the panel shows for a value not yet entered. */
+export const MISSING = "—";
 
 /** A wallet as the wallet list reads it: its Closing balance for Today, in satang. */
 export interface PreviewWallet {
@@ -24,14 +25,30 @@ export interface PreviewWallet {
   balance: bigint;
 }
 
+/** The entry field or expense fact a panel line reads back. */
+export type PreviewRowKey =
+  | "type"
+  | "amount"
+  | "wallet"
+  | "from"
+  | "to"
+  | "category"
+  | "date"
+  | "note"
+  | "tags"
+  | "expense"
+  | "spentOn"
+  | "refundAllowance";
+
 /** One line of the panel: a value, or a changed value as "was → value". */
 export interface PreviewRow {
+  key: PreviewRowKey;
   label: string;
   value: string;
   /** Set on a Correction's changed value. */
   was?: string;
-  /** Set when the value is a money figure. */
-  money?: true;
+  /** A money figure is set in tabular figures. */
+  kind: "text" | "money";
 }
 
 /** An affected wallet: its balance now and after saving; after is null while the entry is incomplete. */
@@ -98,7 +115,8 @@ function chosenWallets(values: Readonly<TransactionFormInput>): string[] {
   ].filter((id): id is string => Boolean(id));
 }
 
-function money(amount: bigint | null): string {
+/** A satang figure with a true minus, or "—" while it is unknown. */
+export function previewMoney(amount: bigint | null): string {
   return amount === null
     ? MISSING
     : formatMoney({ amountInMinorUnits: amount, currency: "THB" });
@@ -111,55 +129,127 @@ function echoRows(
   const walletName = (id: string | undefined) =>
     wallets.find((wallet) => wallet.id === id)?.name ?? MISSING;
   const category = categories.find((item) => item.id === values.categoryId);
-  return [
-    { label: "Type", value: TRANSACTION_TYPE_LABELS[values.type] },
-    { label: "Amount", value: money(amountOf(values.amount)), money: true },
-    ...(values.type === "transfer"
-      ? [
-          { label: "From", value: walletName(values.walletId) },
-          { label: "To", value: walletName(values.destinationWalletId) },
-        ]
-      : [{ label: "Wallet", value: walletName(values.walletId) }]),
-    ...(carriesOwnCategory(values)
-      ? [
-          {
-            label: "Category",
-            value: category ? categoryPath(category, categories) : MISSING,
-          },
-        ]
-      : []),
-    { label: "Date", value: formatCalendarDate(values.transactionDate) },
-    { label: "Note", value: values.note.trim() || MISSING },
+  const rows: PreviewRow[] = [
     {
+      key: "type",
+      label: "Type",
+      value: TRANSACTION_TYPE_LABELS[values.type],
+      kind: "text",
+    },
+    {
+      key: "amount",
+      label: "Amount",
+      value: previewMoney(amountOf(values.amount)),
+      kind: "money",
+    },
+  ];
+  if (values.type === "transfer") {
+    rows.push(
+      {
+        key: "from",
+        label: "From",
+        value: walletName(values.walletId),
+        kind: "text",
+      },
+      {
+        key: "to",
+        label: "To",
+        value: walletName(values.destinationWalletId),
+        kind: "text",
+      },
+    );
+  } else {
+    rows.push({
+      key: "wallet",
+      label: "Wallet",
+      value: walletName(values.walletId),
+      kind: "text",
+    });
+  }
+  if (carriesOwnCategory(values)) {
+    rows.push({
+      key: "category",
+      label: "Category",
+      value: category ? categoryPath(category, categories) : MISSING,
+      kind: "text",
+    });
+  }
+  rows.push(
+    {
+      key: "date",
+      label: "Date",
+      value: formatCalendarDate(values.transactionDate),
+      kind: "text",
+    },
+    {
+      key: "note",
+      label: "Note",
+      value: values.note.trim() || MISSING,
+      kind: "text",
+    },
+    {
+      key: "tags",
       label: "Tags",
       value: values.tagIds.length
         ? pluralize(values.tagIds.length, "tag")
         : MISSING,
+      kind: "text",
     },
-  ];
+  );
+  return rows;
+}
+
+/** Whether two tag lists name the same tags, in any order. */
+function sameTags(left: readonly string[], right: readonly string[]): boolean {
+  const kept = new Set(left);
+  return left.length === right.length && right.every((id) => kept.has(id));
+}
+
+function correctionRows(
+  saved: Readonly<TransactionFormInput>,
+  options: Readonly<EntryPreviewOptions>,
+): PreviewRow[] {
+  const before = echoRows(saved, options);
+  return echoRows(options.values, options).flatMap((row) => {
+    const was = before.find((item) => item.key === row.key)?.value;
+    // A tag swap keeps the count, so tags compare by identity.
+    const unchanged =
+      row.key === "tags"
+        ? sameTags(saved.tagIds, options.values.tagIds)
+        : was === row.value;
+    return unchanged ? [] : [{ ...row, was }];
+  });
 }
 
 function rowsOf(options: Readonly<EntryPreviewOptions>): PreviewRow[] {
   const { values, saved, linkedExpense } = options;
   if (saved) {
-    const before = echoRows(saved, options);
-    return echoRows(values, options).flatMap((row) => {
-      const was = before.find((item) => item.label === row.label)?.value;
-      return was === row.value ? [] : [{ ...row, was }];
-    });
+    return correctionRows(saved, options);
   }
   if (linkedExpense) {
     return [
-      { label: "Expense", value: linkedExpense.categoryLabel },
       {
+        key: "expense",
+        label: "Expense",
+        value: linkedExpense.categoryLabel,
+        kind: "text",
+      },
+      {
+        key: "spentOn",
         label: "Spent on",
         value: formatCalendarDate(linkedExpense.transactionDate),
+        kind: "text",
       },
-      { label: "Amount", value: linkedExpense.amountLabel, money: true },
+      {
+        key: "amount",
+        label: "Amount",
+        value: linkedExpense.amountLabel,
+        kind: "money",
+      },
     ];
   }
   return echoRows(values, options).filter(
-    (row) => row.label !== "Note" && row.label !== "Tags",
+    (row) => row.key !== "note" && row.key !== "tags",
   );
 }
 

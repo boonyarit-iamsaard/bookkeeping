@@ -1,13 +1,14 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import type { CategoryKind } from "@bookkeeping/domain/categories";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import type { CategoryFieldProps } from "@/features/categories/category-field.types";
 import { CATEGORY_KIND_LABELS } from "@/features/categories/category-labels";
 import {
   categoryListRows,
-  categoryPath,
+  chosenCategoryLabel,
+  impliedParentId,
   searchCategories,
 } from "@/features/categories/category-search";
 import {
@@ -23,17 +24,6 @@ import {
 } from "@/shared/components/picker-popup";
 import { SheetHeader, SheetPortal } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/helpers/cn";
-
-export interface CategoryPickerDesktopProps {
-  id: string;
-  kind: CategoryKind;
-  value: string;
-  onSelect: (categoryId: string) => void;
-  "aria-labelledby": string;
-  "aria-describedby"?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-}
 
 interface Creating {
   name: string;
@@ -55,27 +45,18 @@ export function CategoryPickerDesktop({
   disabled,
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
-}: Readonly<CategoryPickerDesktopProps>) {
+}: Readonly<CategoryFieldProps>) {
   const { categories, colorOf } = useCategoryCatalog();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<Creating | null>(null);
   // A create that resolves after its dialog closed must not pick anything.
   const generation = useRef(0);
   const selected = categories.find((category) => category.id === value);
-  let selectedLabel = value
-    ? "Selected category is no longer available"
-    : "Choose a category";
-  if (selected) {
-    selectedLabel = categoryPath(selected, categories);
-  }
+  const selectedLabel = chosenCategoryLabel(value, categories);
 
   const trimmed = query.trim();
   const { groups, exactMatch } = searchCategories({ categories, kind, query });
-  // A query inside one parent's children most likely wants to join them.
-  const impliedParent =
-    groups.length === 1 && !groups[0]?.parentMatches
-      ? groups[0]?.parent.id
-      : undefined;
+  const impliedParent = impliedParentId(groups);
 
   function openCreate(name: string, parentId?: string) {
     generation.current += 1;

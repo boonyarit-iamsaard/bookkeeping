@@ -1,5 +1,5 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowRightLeft, Plus, ReceiptText } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
@@ -9,6 +9,7 @@ import {
 } from "@/features/categories/components/category-icon";
 import { useCategoryColors } from "@/features/categories/hooks/use-category-colors";
 import { TagChipList } from "@/features/tags/components/tag-chip";
+import { captureSearchForLocation } from "@/features/transactions/capture-origin";
 import {
   isOutflow,
   TRANSACTION_TYPE_LABELS,
@@ -56,7 +57,9 @@ export function transferWallets({
   return `${walletName(source)} → ${walletName(destination)}`;
 }
 
+/** Its capture link returns to the screen it sits on, as the top bar's does. */
 function EmptyTransactions() {
+  const { pathname, searchStr } = useLocation();
   return (
     <EmptyState
       icon={ReceiptText}
@@ -64,7 +67,11 @@ function EmptyTransactions() {
       title="Nothing recorded yet"
       description="Record income and expenses as they happen. Each one moves the balance of the wallet it belongs to."
       action={
-        <Link to="/transactions/new" className={buttonVariants({ size: "lg" })}>
+        <Link
+          to="/transactions/new"
+          search={captureSearchForLocation({ pathname, searchStr })}
+          className={buttonVariants({ size: "lg" })}
+        >
           <Plus data-icon="inline-start" />
           Record a transaction
         </Link>

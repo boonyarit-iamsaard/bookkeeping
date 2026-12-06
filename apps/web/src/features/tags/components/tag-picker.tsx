@@ -1,21 +1,18 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import {
-  MAX_TAG_NAME_LENGTH,
-  MAX_TAGS_PER_TRANSACTION,
-  normalizeTagName,
-} from "@bookkeeping/domain/tags";
+import { MAX_TAGS_PER_TRANSACTION } from "@bookkeeping/domain/tags";
 import { Check, ChevronDown, Hash, Search } from "lucide-react";
 import { useState } from "react";
 import { TagFieldValue } from "@/features/tags/components/tag-chip";
-import type { TagPickerDesktopProps } from "@/features/tags/components/tag-picker.desktop";
 import { TagPickerDesktop } from "@/features/tags/components/tag-picker.desktop";
 import { useCreateTag } from "@/features/tags/hooks/use-create-tag";
 import { useTagCatalog } from "@/features/tags/hooks/use-tag-catalog";
+import type { TagFieldProps } from "@/features/tags/tag-field.types";
 import type { TagSummary } from "@/features/tags/tag-search";
 import {
-  searchTags,
+  chosenTags,
+  tagCreation,
   tagUsageLabel,
   toggleTag,
 } from "@/features/tags/tag-search";
@@ -33,7 +30,7 @@ import { cn } from "@/shared/helpers/cn";
 /** How many suggestions sit on the form itself, one tap from chosen. */
 const QUICK_TAG_COUNT = 4;
 
-interface TagPickerProps extends TagPickerDesktopProps {
+interface TagPickerProps extends TagFieldProps {
   /** From 1024px: a list under the field instead of the sheet and chips. */
   desktop?: boolean;
 }
@@ -55,14 +52,18 @@ function TagSheet({
       document.getElementById(searchId)?.focus();
     },
   });
-  const typed = normalizeTagName(query);
-  const { matches, exactMatch } = searchTags(tags, query);
-  const full = value.length >= MAX_TAGS_PER_TRANSACTION;
-  const offerCreate = typed.length > 0 && !exactMatch;
-  const tooLong = typed.length > MAX_TAG_NAME_LENGTH;
+  const {
+    typed,
+    matches,
+    exactMatch,
+    full,
+    offerCreate,
+    canCreate,
+    caption: createCaption,
+  } = tagCreation({ tags, value, query, pending });
 
   async function createTyped() {
-    if (!offerCreate || full || tooLong || pending) {
+    if (!canCreate) {
       return;
     }
     await create(typed);
@@ -72,18 +73,11 @@ function TagSheet({
     onChange(toggleTag(value, tagId));
   }
 
-  let createCaption = "New tag";
-  if (tooLong) {
-    createCaption = `Names can be at most ${MAX_TAG_NAME_LENGTH} characters`;
-  } else if (pending) {
-    createCaption = "Creating…";
-  }
-
   const createRow = offerCreate && (
     <SheetOption
       onKeyDown={optionKeyDown}
       onClick={() => void createTyped()}
-      disabled={full || tooLong || pending}
+      disabled={!canCreate}
       className="min-h-15 py-2.5"
     >
       <CreateTile />
@@ -225,15 +219,12 @@ function TagPickerSheet({
   disabled,
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
-}: Readonly<TagPickerDesktopProps>) {
+}: Readonly<TagFieldProps>) {
   const tags = useTagCatalog();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const valueId = `${id}-value`;
-  const chosen = value.flatMap((tagId) => {
-    const tag = tags.find((candidate) => candidate.id === tagId);
-    return tag ? [tag] : [];
-  });
+  const chosen = chosenTags(tags, value);
   const quick = tags.slice(0, QUICK_TAG_COUNT);
   const full = value.length >= MAX_TAGS_PER_TRANSACTION;
 

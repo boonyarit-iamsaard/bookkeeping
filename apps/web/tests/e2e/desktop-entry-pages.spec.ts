@@ -42,17 +42,28 @@ test("from 1024px New transaction is a page that returns to where it opened", {
     openingDate: addDays(todayIn({ timeZone: APP_TIME_ZONE }), -3),
   });
 
-  // The empty history's call to action is a link to the page.
+  // The empty history's call to action is a link to the page, and Save
+  // returns to history.
+  const main = page.locator("main");
   await page.goto("/transactions");
-  await page
-    .locator("main")
-    .getByRole("link", { name: "Record a transaction" })
-    .click();
-  await expect(page).toHaveURL(/\/transactions\/new(\?|$)/);
+  await main.getByRole("link", { name: "Record a transaction" }).click();
+  await expect(page).toHaveURL(/\/transactions\/new\?/);
+  expect(new URL(page.url()).searchParams.get("origin")).toBe("/transactions");
   await expect(
     page.getByRole("heading", { name: "New transaction", level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await main.getByLabel("Amount").fill("7");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(await expectSavedRecord(page)).toContainText("−฿7.00");
+  expect(new URL(page.url()).pathname).toBe("/transactions");
+
+  // Opened by its address, New transaction also saves to history.
+  await page.goto("/transactions/new");
+  await main.getByLabel("Amount").fill("8");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(await expectSavedRecord(page)).toContainText("−฿8.00");
+  expect(new URL(page.url()).pathname).toBe("/transactions");
 
   // The top bar's New transaction carries the screen it opened from.
   await page.goto("/transactions?type=expense");
@@ -69,7 +80,6 @@ test("from 1024px New transaction is a page that returns to where it opened", {
   expect(new URL(page.url()).searchParams.get("origin")).toBe(
     "/transactions?type=expense",
   );
-  const main = page.locator("main");
   await expect(
     page.getByRole("heading", { name: "New transaction", level: 1 }),
   ).toBeVisible();
@@ -92,11 +102,8 @@ test("from 1024px New transaction is a page that returns to where it opened", {
   await expect(main.getByRole("button", { name: /^Category/ })).toBeFocused();
   expect(page.url()).toBe(entryUrl);
 
-  // On the page itself ＋ stays on it and keeps the first origin.
-  await plus.click();
-  expect(new URL(page.url()).searchParams.get("origin")).toBe(
-    "/transactions?type=expense",
-  );
+  // The page is New transaction already, so the top bar drops its link.
+  await expect(plus).toHaveCount(0);
 
   // Save returns to the origin with the new row highlighted.
   await main.getByLabel("Amount").fill("14");

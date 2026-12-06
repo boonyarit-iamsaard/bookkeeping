@@ -4,6 +4,7 @@ import {
   redirect,
   useLocation,
   useMatch,
+  useMatches,
 } from "@tanstack/react-router";
 import { readSession } from "@/core/auth/session";
 import { DesktopShell } from "@/core/shell/desktop-shell";
@@ -16,11 +17,22 @@ import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
 import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
+/** The transaction entry screens, which are New transaction already. */
+const ENTRY_ROUTE_IDS: readonly string[] = [
+  "/_app/transactions/new",
+  "/_app/transactions/$transactionId_/edit",
+  "/_app/transactions/$transactionId_/refund",
+];
+
 function AppLayout() {
   const { session } = Route.useRouteContext();
   const isDesktop = useIsDesktop();
   const isFormScreen = useIsFormScreen();
   const location = useLocation();
+  const isEntryScreen = useMatches({
+    select: (matches) =>
+      matches.some((match) => ENTRY_ROUTE_IDS.includes(match.routeId)),
+  });
   const wallets = useMatch({
     from: "/_app/wallets/",
     shouldThrow: false,
@@ -44,7 +56,7 @@ function AppLayout() {
                   // On a form page it navigates, so two forms never share field ids.
                   onOpen={isFormScreen ? undefined : openNewWallet}
                 />
-              ) : undefined
+              ) : isEntryScreen ? null : undefined
             }
           >
             <Outlet />

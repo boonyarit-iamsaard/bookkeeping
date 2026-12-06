@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { TagSummary } from "@/features/tags/tag-search";
 import {
+  chosenTags,
   sameTagName,
   searchTags,
+  tagCreation,
   tagLimitNote,
   tagUsageLabel,
   toggleTag,
@@ -78,5 +80,46 @@ describe("tagLimitNote", () => {
 
   test("at the limit, says how to add another", () => {
     expect(tagLimitNote(5)).toBe("5 of 5 chosen. Remove one to add another.");
+  });
+});
+
+describe("chosenTags", () => {
+  test("lists the chosen tags in choice order, skipping any no longer there", () => {
+    expect(
+      chosenTags(TAGS, ["id-Café Amazon", "id-gone", "id-Coffee"]).map(
+        (chosen) => chosen.name,
+      ),
+    ).toEqual(["Café Amazon", "Coffee"]);
+  });
+});
+
+describe("tagCreation", () => {
+  const base = { tags: TAGS, value: [], pending: false };
+
+  test("offers a typed name that matches no tag as a new tag", () => {
+    expect(tagCreation({ ...base, query: " Lunch " })).toMatchObject({
+      typed: "Lunch",
+      offerCreate: true,
+      canCreate: true,
+      caption: "New tag",
+    });
+    expect(tagCreation({ ...base, query: "coffee" }).offerCreate).toBe(false);
+  });
+
+  test("blocks a name over the limit, a create in flight, and a full set", () => {
+    expect(tagCreation({ ...base, query: "x".repeat(41) })).toMatchObject({
+      tooLong: true,
+      canCreate: false,
+      caption: "Names can be at most 40 characters",
+    });
+    expect(
+      tagCreation({ ...base, query: "Lunch", pending: true }),
+    ).toMatchObject({ canCreate: false, caption: "Creating…" });
+    const full = tagCreation({
+      ...base,
+      value: ["a", "b", "c", "d", "e"],
+      query: "Lunch",
+    });
+    expect(full).toMatchObject({ full: true, canCreate: false });
   });
 });

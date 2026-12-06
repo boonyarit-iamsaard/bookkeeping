@@ -1,4 +1,5 @@
 import {
+  MAX_TAG_NAME_LENGTH,
   MAX_TAGS_PER_TRANSACTION,
   normalizeTagName,
 } from "@bookkeeping/domain/tags";
@@ -44,6 +45,65 @@ export function searchTags(
     exactMatch: needle
       ? tags.find((tag) => sameTagName(tag.name, query))
       : undefined,
+  };
+}
+
+/** The chosen tags in choice order, skipping any no longer in the catalog. */
+export function chosenTags(
+  tags: readonly TagSummary[],
+  value: readonly string[],
+): TagSummary[] {
+  return value.flatMap((tagId) => {
+    const tag = tags.find((candidate) => candidate.id === tagId);
+    return tag ? [tag] : [];
+  });
+}
+
+interface TagCreationOptions {
+  tags: readonly TagSummary[];
+  value: readonly string[];
+  query: string;
+  /** A create is already in flight. */
+  pending: boolean;
+}
+
+/** What the Tags list offers for the typed text, and whether it can create it. */
+export interface TagCreation extends TagSearchResult {
+  typed: string;
+  full: boolean;
+  tooLong: boolean;
+  /** The typed name matches no tag, so the list offers to create it. */
+  offerCreate: boolean;
+  canCreate: boolean;
+  /** The create row's caption: why it is blocked, or what it does. */
+  caption: string;
+}
+
+export function tagCreation({
+  tags,
+  value,
+  query,
+  pending,
+}: Readonly<TagCreationOptions>): TagCreation {
+  const typed = normalizeTagName(query);
+  const search = searchTags(tags, query);
+  const full = value.length >= MAX_TAGS_PER_TRANSACTION;
+  const tooLong = typed.length > MAX_TAG_NAME_LENGTH;
+  const offerCreate = typed.length > 0 && !search.exactMatch;
+  let caption = "New tag";
+  if (tooLong) {
+    caption = `Names can be at most ${MAX_TAG_NAME_LENGTH} characters`;
+  } else if (pending) {
+    caption = "Creating…";
+  }
+  return {
+    ...search,
+    typed,
+    full,
+    tooLong,
+    offerCreate,
+    canCreate: offerCreate && !full && !tooLong && !pending,
+    caption,
   };
 }
 

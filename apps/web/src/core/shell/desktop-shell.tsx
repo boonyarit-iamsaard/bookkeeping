@@ -87,7 +87,10 @@ interface DesktopShellProps {
   /** The account control the signed-in layout supplies; the shell owns no feature. */
   accountMenu: React.ReactNode;
   captureSearch: CaptureLinkSearch;
-  /** Per-screen primary action replacing the default New transaction button. */
+  /**
+   * Per-screen primary action replacing the default New transaction button;
+   * null shows none.
+   */
   primaryAction?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -135,8 +138,10 @@ export function DesktopShell({
             Today · {formatCalendarDate(today)}
           </p>
           <div className="ml-auto flex items-center gap-2">
-            {primaryAction ?? (
+            {primaryAction === undefined ? (
               <NewTransactionLink captureSearch={captureSearch} />
+            ) : (
+              primaryAction
             )}
             {accountMenu}
           </div>

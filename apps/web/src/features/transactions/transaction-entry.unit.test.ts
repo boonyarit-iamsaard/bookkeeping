@@ -72,6 +72,7 @@ describe("openEntry", () => {
       },
       categories,
       today,
+      shell: "desktop",
     });
 
     expect(entry).toEqual({
@@ -88,7 +89,10 @@ describe("openEntry", () => {
         tagIds: [],
       },
       cancelHref: "/wallets/cash",
-      captureOrigin: { pathname: "/wallets/cash", search: "" },
+      saveTo: {
+        origin: { pathname: "/wallets/cash", search: "" },
+        firstPage: true,
+      },
     });
   });
 
@@ -97,6 +101,7 @@ describe("openEntry", () => {
       mode: { kind: "refund", expense, defaultWalletId: "cash" },
       categories,
       today,
+      shell: "desktop",
     });
 
     expect(entry).toEqual({
@@ -136,6 +141,7 @@ describe("openEntry", () => {
       mode: { kind: "correct", transaction },
       categories,
       today,
+      shell: "desktop",
     });
 
     expect(entry).toEqual({
@@ -178,17 +184,34 @@ describe("openEntry", () => {
       mode: { kind: "correct", transaction, rowOrigin },
       categories,
       today,
+      shell: "desktop",
     });
     const refund = openEntry({
       mode: { kind: "refund", expense, defaultWalletId: "cash", rowOrigin },
       categories,
       today,
+      shell: "desktop",
     });
 
     for (const entry of [correction, refund]) {
       expect(entry.cancelHref).toBe("/transactions?page=2");
-      expect(entry.rowOrigin).toEqual(rowOrigin);
+      expect(entry.saveTo).toEqual({ origin: rowOrigin, firstPage: false });
     }
+  });
+
+  test("on phone saves a Correction or Refund opened without an origin to history, and cancels to its detail", () => {
+    const refund = openEntry({
+      mode: { kind: "refund", expense, defaultWalletId: "cash" },
+      categories,
+      today,
+      shell: "phone",
+    });
+
+    expect(refund.cancelHref).toBe("/transactions/expense-1");
+    expect(refund.saveTo).toEqual({
+      origin: { pathname: "/transactions", search: "" },
+      firstPage: true,
+    });
   });
 
   test("corrects a refund within what is left on its expense", () => {
@@ -209,6 +232,7 @@ describe("openEntry", () => {
       mode: { kind: "correct", transaction },
       categories,
       today,
+      shell: "desktop",
     });
 
     expect(entry.initialValues).toMatchObject({
