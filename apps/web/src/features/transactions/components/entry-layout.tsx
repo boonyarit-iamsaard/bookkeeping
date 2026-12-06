@@ -1,3 +1,5 @@
+import type { TransactionType } from "@bookkeeping/domain/transactions";
+import type { ReactNode } from "react";
 import { cn } from "@/shared/helpers/cn";
 
 /** The desktop entry's two columns: a bounded workspace beside a fixed-width rail. */
@@ -13,7 +15,7 @@ export const ENTRY_RAIL_CLASS =
 
 interface EntrySectionProps {
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 /** One compact titled group of fields, keeping visual order aligned with entry order. */
@@ -33,9 +35,9 @@ interface EntryRailProps {
   /** The region's name. */
   label: string;
   /** The screen's main action, at the rail's foot. */
-  actions: React.ReactNode;
+  actions: ReactNode;
   className?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 /** The desktop entry's sticky rail: a named region whose foot holds the main action. */
@@ -61,4 +63,16 @@ export function EntryRail({
       </div>
     </section>
   );
+}
+
+export function amountSectionTitle(type: TransactionType): string {
+  return type === "transfer" ? "Amount and wallets" : "Amount and wallet";
+}
+
+/** A refund’s tags are its expense’s, so with none its section promises no tags. */
+export function categorySectionTitle(
+  type: TransactionType,
+  tagCount: number,
+): string {
+  return type === "refund" && tagCount === 0 ? "Category" : "Category and tags";
 }

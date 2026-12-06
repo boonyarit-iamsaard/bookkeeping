@@ -6,6 +6,8 @@ import { transactionQueries } from "@/core/api/queries";
 import { Page } from "@/core/shell/page";
 import { BackLink, TitleBar } from "@/core/shell/title-bar";
 import {
+  amountSectionTitle,
+  categorySectionTitle,
   ENTRY_CARD_CLASS,
   ENTRY_GRID_CLASS,
   ENTRY_RAIL_CLASS,
@@ -15,7 +17,6 @@ import {
 import {
   CategoryValue,
   NoteValue,
-  RefundOfLink,
   TagsValue,
   TransactionAmount,
   WalletValue,
@@ -23,7 +24,9 @@ import {
 } from "@/features/transactions/components/transaction-detail";
 import { ExpenseRefundsSection } from "@/features/transactions/components/transaction-detail-actions";
 import { RefundedNote } from "@/features/transactions/components/transaction-form-actions";
+import { LinkedExpenseChip } from "@/features/transactions/components/transaction-form-fields";
 import { editableTransaction } from "@/features/transactions/editable-transaction";
+import { linkedExpenseView } from "@/features/transactions/linked-expense";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { Money } from "@/shared/components/money";
 import { HeroSkeleton, Skeleton } from "@/shared/components/skeleton";
@@ -51,8 +54,29 @@ function ReadField({ label, children }: Readonly<ReadFieldProps>) {
   );
 }
 
-/** The edit screen's fixed Type strip, with a refund's link to its expense. */
-function TypeStrip({ transaction }: Readonly<TransactionDetailDesktopProps>) {
+interface RefundChipProps {
+  refundOf: NonNullable<ApiTransaction["refundOf"]>;
+}
+
+/** The refunded expense as the edit screen's chip shows it. */
+function RefundChip({ refundOf }: Readonly<RefundChipProps>) {
+  const { data: expense } = useSuspenseQuery(
+    transactionQueries.detail(refundOf.id),
+  );
+  const { data: refunds } = useSuspenseQuery(
+    transactionQueries.refunds(refundOf.id),
+  );
+  return (
+    <LinkedExpenseChip expense={linkedExpenseView({ expense, refunds })} />
+  );
+}
+
+interface TypeStripProps {
+  transaction: ApiTransaction;
+}
+
+/** The edit screen's fixed Type strip, with a refund's chip for its expense. */
+function TypeStrip({ transaction }: Readonly<TypeStripProps>) {
   return (
     <div className="flex flex-col gap-3 border-b py-4">
       <dl className="flex items-center justify-between gap-4 text-sm">
@@ -61,29 +85,22 @@ function TypeStrip({ transaction }: Readonly<TransactionDetailDesktopProps>) {
           {TRANSACTION_TYPE_LABELS[transaction.type]}
         </dd>
       </dl>
-      {transaction.refundOf && (
-        <p className="text-sm">
-          <RefundOfLink refundOf={transaction.refundOf}>
-            Refund of{" "}
-          </RefundOfLink>
-        </p>
-      )}
+      {transaction.refundOf && <RefundChip refundOf={transaction.refundOf} />}
     </div>
   );
 }
 
 /** Sections follow the edit form's type rules, so Edit moves nothing. */
-function DetailFields({
-  transaction,
-}: Readonly<TransactionDetailDesktopProps>) {
+interface DetailFieldsProps {
+  transaction: ApiTransaction;
+}
+
+function DetailFields({ transaction }: Readonly<DetailFieldsProps>) {
   const { type, category, tags, destinationWallet } = transaction;
-  // A refund's tags are its expense's, which the edit form shows only when there are some.
-  const showTags = type !== "refund" || tags.length > 0;
+  const categoryTitle = categorySectionTitle(type, tags.length);
   return (
     <>
-      <EntrySection
-        title={destinationWallet ? "Amount and wallets" : "Amount and wallet"}
-      >
+      <EntrySection title={amountSectionTitle(type)}>
         <ReadField label="Amount">
           <Money amount={transaction.amount} />
         </ReadField>
@@ -97,13 +114,13 @@ function DetailFields({
         )}
       </EntrySection>
       {type !== "transfer" && (
-        <EntrySection title={showTags ? "Category and tags" : "Category"}>
+        <EntrySection title={categoryTitle}>
           {category && (
             <ReadField label="Category">
               <CategoryValue category={category} />
             </ReadField>
           )}
-          {showTags && (
+          {categoryTitle !== "Category" && (
             <ReadField label="Tags">
               <TagsValue tags={tags} />
             </ReadField>
@@ -142,9 +159,13 @@ function DetailFooter({
   );
 }
 
+interface ExpenseDetailFooterProps {
+  transaction: ApiTransaction;
+}
+
 function ExpenseDetailFooter({
   transaction,
-}: Readonly<TransactionDetailDesktopProps>) {
+}: Readonly<ExpenseDetailFooterProps>) {
   const { data: refunds } = useSuspenseQuery(
     transactionQueries.refunds(transaction.id),
   );
@@ -161,7 +182,7 @@ function ExpenseDetailFooter({
 export function TransactionDetailDesktop({
   transaction,
 }: Readonly<TransactionDetailDesktopProps>) {
-  const expense = transaction.type === "expense";
+  const isExpense = transaction.type === "expense";
   return (
     <Page layout="form">
       <TitleBar
@@ -174,13 +195,13 @@ export function TransactionDetailDesktop({
             <TypeStrip transaction={transaction} />
             <DetailFields transaction={transaction} />
           </div>
-          {expense && (
+          {isExpense && (
             <ExpenseRefundsSection
               transactionId={transaction.id}
               categoryId={transaction.category?.id}
             />
           )}
-          {expense ? (
+          {isExpense ? (
             <ExpenseDetailFooter transaction={transaction} />
           ) : (
             <DetailFooter transaction={transaction} />

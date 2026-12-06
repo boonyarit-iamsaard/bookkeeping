@@ -41,11 +41,20 @@ export const Route = createFileRoute("/_app/transactions/$transactionId")({
       loadOwnedTransaction(context.queryClient, params.transactionId),
       context.queryClient.ensureQueryData(categoryQueries.list()),
     ]);
-    if (transaction.type === "expense") {
-      await context.queryClient.ensureQueryData(
-        transactionQueries.refunds(params.transactionId),
-      );
-    }
+    // An expense shows its refunds; a refund, its expense and what is left to refund.
+    const refundedExpenseId = transaction.refundOf?.id ?? transaction.id;
+    await Promise.all([
+      transaction.refundOf
+        ? context.queryClient.ensureQueryData(
+            transactionQueries.detail(refundedExpenseId),
+          )
+        : undefined,
+      transaction.type === "expense" || transaction.refundOf
+        ? context.queryClient.ensureQueryData(
+            transactionQueries.refunds(refundedExpenseId),
+          )
+        : undefined,
+    ]);
   },
   pendingComponent: TransactionDetailLoading,
   errorComponent: HistoryErrorBoundary,

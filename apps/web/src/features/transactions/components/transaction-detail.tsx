@@ -4,6 +4,7 @@ import {
   formatInstant,
 } from "@bookkeeping/domain/dates";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
 import {
@@ -39,6 +40,11 @@ export function walletTerm(transaction: Readonly<ApiTransaction>) {
   return "Wallet";
 }
 
+interface RowProps {
+  term: string;
+  children: ReactNode;
+}
+
 function Row({ term, children }: Readonly<RowProps>) {
   return (
     <div className="flex min-h-16 flex-col justify-center gap-0.5 px-5 py-3 sm:flex-row sm:items-center sm:justify-start sm:gap-6 sm:px-7">
@@ -64,10 +70,8 @@ export function TransactionAmount({
   );
 }
 
-type ApiWallet = ApiTransaction["wallet"];
-
 interface WalletValueProps {
-  wallet: ApiWallet;
+  wallet: ApiTransaction["wallet"];
 }
 
 /** A wallet with its type, and "· Archived" once archived. */
@@ -140,21 +144,16 @@ export function NoteValue({ note }: Readonly<NoteValueProps>) {
 
 interface RefundOfLinkProps {
   refundOf: NonNullable<ApiTransaction["refundOf"]>;
-  children?: React.ReactNode;
 }
 
-/** The refunded expense as a link to it, after any lead-in. */
-export function RefundOfLink({
-  refundOf,
-  children,
-}: Readonly<RefundOfLinkProps>) {
+/** The refunded expense as a link to it. */
+function RefundOfLink({ refundOf }: Readonly<RefundOfLinkProps>) {
   return (
     <Link
       to="/transactions/$transactionId"
       params={{ transactionId: refundOf.id }}
       className="text-link font-semibold underline underline-offset-4"
     >
-      {children}
       <Money amount={refundOf.amount} outflow /> on{" "}
       {formatCalendarDate(refundOf.transactionDate)}
     </Link>
@@ -202,9 +201,4 @@ export function TransactionFacts({
       </Row>
     </dl>
   );
-}
-
-interface RowProps {
-  term: string;
-  children: React.ReactNode;
 }

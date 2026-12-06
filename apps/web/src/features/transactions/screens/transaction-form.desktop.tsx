@@ -2,6 +2,8 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import {
+  amountSectionTitle,
+  categorySectionTitle,
   ENTRY_CARD_CLASS,
   ENTRY_GRID_CLASS,
   ENTRY_RAIL_CLASS,
@@ -130,13 +132,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
               <form.Subscribe selector={(state) => state.values.type}>
                 {(type) => (
                   <>
-                    <EntrySection
-                      title={
-                        type === "transfer"
-                          ? "Amount and wallets"
-                          : "Amount and wallet"
-                      }
-                    >
+                    <EntrySection title={amountSectionTitle(type)}>
                       <AmountSection entryForm={entryForm} desktop />
                       {!entry.fixedType && (
                         <TypeSection entryForm={entryForm} desktop />
@@ -151,12 +147,10 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
                     </EntrySection>
                     {type !== "transfer" && (
                       <EntrySection
-                        title={
-                          type === "refund" &&
-                          (!linked || linked.tags.length === 0)
-                            ? "Category"
-                            : "Category and tags"
-                        }
+                        title={categorySectionTitle(
+                          type,
+                          linked?.tags.length ?? 0,
+                        )}
                       >
                         <CategorySection
                           entryForm={entryForm}

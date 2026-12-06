@@ -317,6 +317,9 @@ test("desktop detail mirrors the edit screen's layout, read-only", {
   await expect(
     main.getByRole("term").filter({ hasText: "Received in" }),
   ).toBeVisible();
-  await main.getByRole("link", { name: /^Refund of/ }).click();
+  // The edit screen's chip: the expense and what is left to refund.
+  await main
+    .getByRole("link", { name: /^Refund of .+ ฿400\.00 left to refund/ })
+    .click();
   await expect(page).toHaveURL(`/transactions/${expense}`);
 });
