@@ -122,12 +122,17 @@ export function previewMoney(amount: bigint | null): string {
     : formatMoney({ amountInMinorUnits: amount, currency: "THB" });
 }
 
+function walletName(
+  wallets: readonly PreviewWallet[],
+  id: string | undefined,
+): string {
+  return wallets.find((wallet) => wallet.id === id)?.name ?? MISSING;
+}
+
 function echoRows(
   values: Readonly<TransactionFormInput>,
   { wallets, categories }: Readonly<EntryPreviewOptions>,
 ): PreviewRow[] {
-  const walletName = (id: string | undefined) =>
-    wallets.find((wallet) => wallet.id === id)?.name ?? MISSING;
   const category = categories.find((item) => item.id === values.categoryId);
   const rows: PreviewRow[] = [
     {
@@ -148,13 +153,13 @@ function echoRows(
       {
         key: "from",
         label: "From",
-        value: walletName(values.walletId),
+        value: walletName(wallets, values.walletId),
         kind: "text",
       },
       {
         key: "to",
         label: "To",
-        value: walletName(values.destinationWalletId),
+        value: walletName(wallets, values.destinationWalletId),
         kind: "text",
       },
     );
@@ -162,7 +167,7 @@ function echoRows(
     rows.push({
       key: "wallet",
       label: "Wallet",
-      value: walletName(values.walletId),
+      value: walletName(wallets, values.walletId),
       kind: "text",
     });
   }
@@ -230,8 +235,8 @@ function rowsOf(options: Readonly<EntryPreviewOptions>): PreviewRow[] {
     return [
       {
         key: "expense",
-        label: "Expense",
-        value: linkedExpense.categoryLabel,
+        label: "Original expense",
+        value: `${linkedExpense.categoryLabel} · ${linkedExpense.amountLabel}`,
         kind: "text",
       },
       {
@@ -242,9 +247,21 @@ function rowsOf(options: Readonly<EntryPreviewOptions>): PreviewRow[] {
       },
       {
         key: "amount",
-        label: "Amount",
-        value: linkedExpense.amountLabel,
+        label: "Refund amount",
+        value: previewMoney(amountOf(values.amount)),
         kind: "money",
+      },
+      {
+        key: "wallet",
+        label: "Received in",
+        value: walletName(options.wallets, values.walletId),
+        kind: "text",
+      },
+      {
+        key: "date",
+        label: "Date",
+        value: formatCalendarDate(values.transactionDate),
+        kind: "text",
       },
     ];
   }

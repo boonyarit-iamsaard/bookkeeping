@@ -15,6 +15,7 @@ import {
 } from "@/features/transactions/entry-preview";
 import type { TransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
 import type { EntryMode } from "@/features/transactions/transaction-entry";
+import { cn } from "@/shared/helpers/cn";
 
 /** The entry the panel is named after, as its screen's title reads it. */
 function entryName(mode: Readonly<EntryMode>): string {
@@ -59,7 +60,7 @@ interface PanelSectionProps {
 function PanelSection({ title, children }: Readonly<PanelSectionProps>) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </div>
   );
@@ -81,13 +82,24 @@ function BalanceList({ preview }: Readonly<BalanceListProps>) {
           <span className="text-muted-foreground truncate text-sm">
             {wallet.name}
           </span>
-          <span className="flex flex-wrap items-baseline text-lg font-semibold">
-            <span className="text-muted-foreground font-medium">
-              <Figure>{previewMoney(wallet.now)}</Figure>
+          {wallet.after !== null && wallet.after === wallet.now ? (
+            <span className="flex flex-wrap items-baseline gap-2 text-lg font-semibold">
+              <span className="text-muted-foreground font-medium">
+                <Figure>{previewMoney(wallet.now)}</Figure>
+              </span>
+              <span className="text-muted-foreground text-sm font-normal">
+                Unchanged
+              </span>
             </span>
-            <Arrow />
-            <Figure>{previewMoney(wallet.after)}</Figure>
-          </span>
+          ) : (
+            <span className="flex flex-wrap items-baseline text-lg font-semibold">
+              <span className="text-muted-foreground font-medium">
+                <Figure>{previewMoney(wallet.now)}</Figure>
+              </span>
+              <Arrow />
+              <Figure>{previewMoney(wallet.after)}</Figure>
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -135,9 +147,7 @@ function PreviewRows({ preview, correcting }: Readonly<PreviewRowsProps>) {
               <Figure>{row.value}</Figure>
             ) : (
               // Wraps rather than truncates, so a category's child stays read.
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {row.value}
-              </span>
+              <span className="min-w-0 wrap-break-word">{row.value}</span>
             )}
           </dd>
         </div>
@@ -149,7 +159,8 @@ function PreviewRows({ preview, correcting }: Readonly<PreviewRowsProps>) {
 interface EntrySummaryPanelProps {
   entryForm: TransactionEntryForm;
   /** Save and Cancel, at the panel's foot. */
-  actions: React.ReactNode;
+  actions: (state: { unchanged: boolean }) => React.ReactNode;
+  className?: string;
 }
 
 /**
@@ -159,6 +170,7 @@ interface EntrySummaryPanelProps {
 export function EntrySummaryPanel({
   entryForm,
   actions,
+  className,
 }: Readonly<EntrySummaryPanelProps>) {
   const { form, entry, mode } = entryForm;
   const values = useStore(form.store, (state) => state.values);
@@ -176,13 +188,17 @@ export function EntrySummaryPanel({
     })),
     categories,
   });
+  const unchanged = correcting && preview.rows.length === 0;
 
   return (
     <section
       aria-label={`${entryName(mode)} summary`}
-      className="bg-card shadow-card flex flex-col rounded-2xl"
+      className={cn(
+        "bg-card shadow-card flex flex-col overflow-hidden rounded-2xl",
+        className,
+      )}
     >
-      <div className="flex flex-col gap-6 p-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6">
         <PanelSection title="Balance after saving">
           <BalanceList preview={preview} />
         </PanelSection>
@@ -191,7 +207,9 @@ export function EntrySummaryPanel({
           <PreviewRows preview={preview} correcting={correcting} />
         </PanelSection>
       </div>
-      <div className="flex flex-col gap-2 border-t p-6 pt-5">{actions}</div>
+      <div className="flex shrink-0 flex-col gap-2 border-t p-6 pt-5">
+        {actions({ unchanged })}
+      </div>
     </section>
   );
 }

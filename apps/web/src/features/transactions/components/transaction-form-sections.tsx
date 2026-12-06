@@ -4,6 +4,7 @@ import {
   MAX_NOTE_LENGTH,
 } from "@bookkeeping/domain/transactions";
 import { CircleAlert } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { CategoryPicker } from "@/features/categories/components/category-picker";
 import {
   LinkedCategoryField,
@@ -72,11 +73,23 @@ export function TransactionFieldset({
 export function ServerErrorNotice({
   entryForm: { serverError },
 }: Readonly<SectionProps>) {
+  const noticeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (serverError) {
+      noticeRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [serverError]);
+
   if (!serverError) {
     return null;
   }
   return (
     <div
+      ref={noticeRef}
       role="alert"
       className="bg-destructive/10 text-destructive flex items-start gap-3 rounded-2xl px-4 py-3 text-sm leading-normal"
     >
@@ -92,12 +105,19 @@ export function ServerErrorNotice({
 
 export function AmountSection({
   entryForm: { form, mode, editing, linked, fieldErrors, clearFieldError },
+  desktop,
 }: Readonly<SectionProps>) {
   return (
     <form.Field name="amount">
       {(field) => {
         const serverFieldError = fieldErrors.amount;
         const invalid = !field.state.meta.isValid || Boolean(serverFieldError);
+        const hasDescription =
+          Boolean(linked) || !desktop || Boolean(editing?.refundedLabel);
+        const describedBy =
+          [hasDescription && "amount-description", invalid && "amount-error"]
+            .filter(Boolean)
+            .join(" ") || undefined;
         return (
           <Field data-invalid={invalid}>
             <FieldLabel htmlFor={field.name}>Amount</FieldLabel>
@@ -118,25 +138,31 @@ export function AmountSection({
                 field.handleChange(event.target.value);
               }}
               aria-invalid={invalid}
-              aria-describedby={
-                invalid
-                  ? "amount-description amount-error"
-                  : "amount-description"
-              }
+              aria-describedby={describedBy}
             />
-            <FieldDescription id="amount-description">
-              {linked ? (
-                <>
-                  Up to{" "}
-                  <span className="money" translate="no">
-                    {refundAllowanceLabel(linked)}
-                  </span>{" "}
-                  left to refund on this expense.
-                </>
-              ) : (
-                "In Thai baht, to the satang."
-              )}
-            </FieldDescription>
+            {hasDescription && (
+              <FieldDescription id="amount-description">
+                {linked ? (
+                  <>
+                    Up to{" "}
+                    <span className="money" translate="no">
+                      {refundAllowanceLabel(linked)}
+                    </span>{" "}
+                    left to refund on this expense.
+                  </>
+                ) : editing?.refundedLabel ? (
+                  <>
+                    At least{" "}
+                    <span className="money" translate="no">
+                      {editing.refundedLabel}
+                    </span>{" "}
+                    (already refunded).
+                  </>
+                ) : (
+                  "In Thai baht, to the satang."
+                )}
+              </FieldDescription>
+            )}
             <FieldErrors
               id="amount-error"
               serverError={serverFieldError}
@@ -149,25 +175,20 @@ export function AmountSection({
   );
 }
 
-/** On desktop the section title reads "Type", so the label is for screen readers only. */
 export function TypeSection({
   entryForm: { form, entry, linked, editing, changeType },
   desktop,
 }: Readonly<SectionProps>) {
-  const labelClassName = desktop ? "sr-only" : undefined;
   return (
     <TransactionTypeField
       fixedType={entry.fixedType}
       linked={linked}
       editing={editing}
-      labelClassName={labelClassName}
     >
       <form.Field name="type">
         {(field) => (
           <Field>
-            <FieldLabel id="transaction-type-label" className={labelClassName}>
-              Type
-            </FieldLabel>
+            <FieldLabel id="transaction-type-label">Type</FieldLabel>
             <SegmentedControl
               name={field.name}
               aria-labelledby="transaction-type-label"
@@ -197,8 +218,13 @@ export function SourceWalletSection({
   desktop,
 }: Readonly<SectionProps>) {
   return (
-    <form.Subscribe selector={(state) => state.values.type}>
-      {(type) => (
+    <form.Subscribe
+      selector={(state) => ({
+        type: state.values.type,
+        destinationWalletId: state.values.destinationWalletId,
+      })}
+    >
+      {({ type, destinationWalletId }) => (
         <form.Field name="walletId">
           {(field) => (
             <SourceWalletField
@@ -216,6 +242,11 @@ export function SourceWalletSection({
               serverError={fieldErrors.walletId}
               type={type}
               archivedWallet={archivedWallet}
+              canSwap={
+                wallets.length >= 2 &&
+                Boolean(field.state.value) &&
+                Boolean(destinationWalletId)
+              }
               onSwap={swapWallets}
               desktop={desktop}
             />
@@ -226,12 +257,40 @@ export function SourceWalletSection({
   );
 }
 
+export function DestinationWalletSection({
+  entryForm: { form, wallets, fieldErrors, clearFieldError },
+  desktop,
+}: Readonly<SectionProps>) {
+  return (
+    <form.Field name="destinationWalletId">
+      {(field) => (
+        <DestinationWalletField
+          name={field.name}
+          wallets={wallets}
+          value={field.state.value ?? ""}
+          onBlur={field.handleBlur}
+          onChange={(next) => {
+            clearFieldError("destinationWalletId");
+            clearFieldError("transactionDate");
+            field.handleChange(next);
+          }}
+          isValid={field.state.meta.isValid}
+          errors={field.state.meta.errors}
+          serverError={fieldErrors.destinationWalletId}
+          desktop={desktop}
+        />
+      )}
+    </form.Field>
+  );
+}
+
 /** Category, a transfer's destination, or a refund's fixed category. */
 export function CategorySection({
-  entryForm: { form, wallets, linked, fieldErrors, clearFieldError },
+  entryForm,
   busy,
   desktop,
 }: Readonly<BusySectionProps>) {
+  const { form, linked, fieldErrors, clearFieldError } = entryForm;
   return (
     <form.Subscribe selector={(state) => state.values.type}>
       {(type) => {
@@ -243,25 +302,7 @@ export function CategorySection({
         }
         if (type === "transfer") {
           return (
-            <form.Field name="destinationWalletId">
-              {(field) => (
-                <DestinationWalletField
-                  name={field.name}
-                  wallets={wallets}
-                  value={field.state.value ?? ""}
-                  onBlur={field.handleBlur}
-                  onChange={(next) => {
-                    clearFieldError("destinationWalletId");
-                    clearFieldError("transactionDate");
-                    field.handleChange(next);
-                  }}
-                  isValid={field.state.meta.isValid}
-                  errors={field.state.meta.errors}
-                  serverError={fieldErrors.destinationWalletId}
-                  desktop={desktop}
-                />
-              )}
-            </form.Field>
+            <DestinationWalletSection entryForm={entryForm} desktop={desktop} />
           );
         }
         return (
@@ -337,7 +378,15 @@ export function TagsSection({
 }
 
 export function DateSection({
-  entryForm: { form, linked, today, yesterday, fieldErrors, clearFieldError },
+  entryForm: {
+    form,
+    editing,
+    linked,
+    today,
+    yesterday,
+    fieldErrors,
+    clearFieldError,
+  },
   busy,
   desktop,
 }: Readonly<BusySectionProps>) {
@@ -346,6 +395,14 @@ export function DateSection({
       {(field) => {
         const serverFieldError = fieldErrors.transactionDate;
         const invalid = !field.state.meta.isValid || Boolean(serverFieldError);
+        const hasRefundDateRule = Boolean(desktop && editing?.refundedLabel);
+        const describedBy =
+          [
+            hasRefundDateRule && "transactionDate-description",
+            invalid && `${field.name}-error`,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined;
         function pick(date: CalendarDate) {
           clearFieldError("transactionDate");
           field.handleChange(date);
@@ -363,9 +420,14 @@ export function DateSection({
               onBlur={field.handleBlur}
               onChange={pick}
               invalid={invalid}
-              aria-describedby={invalid ? `${field.name}-error` : undefined}
+              aria-describedby={describedBy}
               disabled={busy}
             />
+            {hasRefundDateRule && (
+              <FieldDescription id="transactionDate-description">
+                Must stay on or before the earliest refund.
+              </FieldDescription>
+            )}
             <div className="flex gap-2">
               <QuickChip
                 desktop={desktop}

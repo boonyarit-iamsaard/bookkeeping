@@ -36,6 +36,7 @@ interface SourceWalletFieldProps extends WalletFieldProps {
   type: TransactionType;
   /** A refund's original wallet, when it is archived and so can't be chosen. */
   archivedWallet: ArchivedWallet | undefined;
+  canSwap?: boolean;
   onSwap: () => void;
 }
 
@@ -60,6 +61,7 @@ export function SourceWalletField({
   serverError,
   type,
   archivedWallet,
+  canSwap = true,
   onSwap,
   desktop,
 }: Readonly<SourceWalletFieldProps>) {
@@ -93,6 +95,7 @@ export function SourceWalletField({
           <Button
             type="button"
             variant="outline"
+            disabled={!canSwap}
             className="size-11 shrink-0 sm:size-10"
             aria-label="Swap wallets"
             onClick={onSwap}
