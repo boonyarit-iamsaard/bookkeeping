@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createWalletThroughForm } from "./helpers/create-wallet";
+import { expectSavedRecord } from "./helpers/expect-saved-record";
 import { expectSummary } from "./helpers/expect-summary";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
@@ -27,16 +28,16 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await expect(page.getByText("Nothing recorded yet")).toBeVisible();
   await expect(page.getByRole("region", { name: "Income" })).toHaveCount(0);
 
-  // Record an income through the top-bar New transaction dialog.
-  await page.getByRole("link", { name: "New transaction" }).click();
-  const recordDialog = page.getByRole("dialog", { name: "New transaction" });
-  await expect(recordDialog).toBeVisible();
-  await recordDialog.getByRole("radio", { name: "Income" }).click();
-  await recordDialog.getByLabel("Amount").fill("500");
-  await recordDialog
-    .getByRole("button", { name: "Save ฿500.00 · Cash" })
-    .click();
-  await expect(recordDialog).toHaveCount(0);
+  // Record an income through the top bar's New transaction, which returns here.
+  const main = page.locator("main");
+  const plus = page
+    .getByRole("banner")
+    .getByRole("link", { name: "New transaction" });
+  await plus.click();
+  await main.getByRole("radio", { name: "Income" }).click();
+  await main.getByLabel("Amount").fill("500");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expectSavedRecord(page);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",
@@ -46,14 +47,11 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
     netCaption: "1 transaction",
   });
 
-  // Record an expense through the top-bar New transaction dialog.
-  await page.getByRole("link", { name: "New transaction" }).click();
-  await expect(recordDialog).toBeVisible();
-  await recordDialog.getByLabel("Amount").fill("80");
-  await recordDialog
-    .getByRole("button", { name: "Save ฿80.00 · Cash" })
-    .click();
-  await expect(recordDialog).toHaveCount(0);
+  // Record an expense the same way.
+  await plus.click();
+  await main.getByLabel("Amount").fill("80");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expectSavedRecord(page);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",
@@ -72,10 +70,9 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   // Edit (correct) the expense from 80 to 70.
   await menu("80.00").click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
-  const editDialog = page.getByRole("dialog", { name: "Edit expense" });
-  await editDialog.getByLabel("Amount").fill("70");
-  await editDialog.getByRole("button", { name: "Save ฿70.00 · Cash" }).click();
-  await expect(editDialog).toHaveCount(0);
+  await main.getByLabel("Amount").fill("70");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",
@@ -88,12 +85,9 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   // Refund 10 against the 70 expense.
   await menu("70.00").click();
   await page.getByRole("menuitem", { name: "Refund" }).click();
-  const refundDialog = page.getByRole("dialog", { name: "Record refund" });
-  await refundDialog.getByLabel("Amount").fill("10");
-  await refundDialog
-    .getByRole("button", { name: "Save ฿10.00 · Cash" })
-    .click();
-  await expect(refundDialog).toHaveCount(0);
+  await main.getByLabel("Amount").fill("10");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",

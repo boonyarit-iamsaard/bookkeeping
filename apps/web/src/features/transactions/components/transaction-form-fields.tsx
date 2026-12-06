@@ -2,7 +2,7 @@ import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { formatMoney, parseMoneyInput } from "@bookkeeping/domain/money";
 import type { TransactionType } from "@bookkeeping/domain/transactions";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   CategoryIcon,
   CategoryTile,
@@ -15,9 +15,13 @@ import type {
   WalletOption,
 } from "@/features/transactions/transaction.types";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
+import { walletOptionSpokenLabel } from "@/features/transactions/wallet-options";
 import { WalletTypeIcon } from "@/features/wallets/components/wallet-type-icon";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
-import { Button } from "@/shared/components/ui/button";
+import {
+  pickerRowTileClass,
+  submitFormOnEnter,
+} from "@/shared/components/picker-popup";
 import { Field, FieldDescription } from "@/shared/components/ui/field";
 import {
   Select,
@@ -87,13 +91,17 @@ export function SaveLabel({
 
 interface FixedLabelProps {
   children: React.ReactNode;
+  className?: string;
 }
 
-export function FixedLabel({ children }: Readonly<FixedLabelProps>) {
+export function FixedLabel({ children, className }: Readonly<FixedLabelProps>) {
   return (
     <span
       data-slot="field-label"
-      className="flex items-center gap-2 text-sm leading-none font-medium select-none"
+      className={cn(
+        "flex items-center gap-2 text-sm leading-none font-medium select-none",
+        className,
+      )}
     >
       {children}
     </span>
@@ -183,6 +191,8 @@ interface TransactionTypeFieldProps {
   fixedType: TransactionType | undefined;
   linked: LinkedExpenseView | undefined;
   editing: EditableTransaction | undefined;
+  /** Hides the "Type" label from sight when a section title already reads "Type". */
+  labelClassName?: string;
   children: React.ReactNode;
 }
 
@@ -190,12 +200,13 @@ export function TransactionTypeField({
   fixedType,
   linked,
   editing,
+  labelClassName,
   children,
 }: Readonly<TransactionTypeFieldProps>) {
   if (linked) {
     return (
       <Field className="min-w-0">
-        <FixedLabel>Type</FixedLabel>
+        <FixedLabel className={labelClassName}>Type</FixedLabel>
         <p className="flex min-h-6 items-center font-semibold">Refund</p>
         <LinkedExpenseChip expense={linked} />
         <FieldDescription>
@@ -209,7 +220,7 @@ export function TransactionTypeField({
   if (fixedType) {
     return (
       <Field>
-        <FixedLabel>Type</FixedLabel>
+        <FixedLabel className={labelClassName}>Type</FixedLabel>
         <p className="flex min-h-6 items-center font-semibold">
           {TRANSACTION_TYPE_LABELS[fixedType]}
         </p>
@@ -223,36 +234,6 @@ export function TransactionTypeField({
   return children;
 }
 
-interface DateChipProps {
-  selected: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}
-
-export function DateChip({
-  selected,
-  onClick,
-  children,
-}: Readonly<DateChipProps>) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="lg"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "h-11 px-4 sm:h-10",
-        selected &&
-          "bg-secondary text-secondary-foreground hover:bg-secondary border-transparent",
-      )}
-    >
-      {selected && <Check aria-hidden="true" strokeWidth={2.25} />}
-      {children}
-    </Button>
-  );
-}
-
 interface WalletSelectProps {
   id: string;
   name: string;
@@ -264,6 +245,8 @@ interface WalletSelectProps {
   onBlur: () => void;
   "aria-invalid": boolean;
   "aria-describedby": string | undefined;
+  /** One-line 36px rows, as the desktop form's other lists. */
+  desktop?: boolean;
 }
 
 /** A wallet choice with its type, balance, and archived state in the list. */
@@ -275,6 +258,7 @@ export function WalletSelect({
   placeholder,
   onValueChange,
   onBlur,
+  desktop = false,
   ...aria
 }: Readonly<WalletSelectProps>) {
   const byId = new Map(wallets.map((wallet) => [wallet.id, wallet]));
@@ -284,7 +268,13 @@ export function WalletSelect({
       value={value || null}
       onValueChange={(next) => onValueChange(next ?? "")}
     >
-      <SelectTrigger id={id} onBlur={onBlur} {...aria}>
+      <SelectTrigger
+        id={id}
+        onBlur={onBlur}
+        // On desktop Enter on the closed field saves, as the other pickers do.
+        onKeyDown={desktop ? submitFormOnEnter : undefined}
+        {...aria}
+      >
         <SelectValue>
           {(selected: string | null) => {
             const wallet = selected ? byId.get(selected) : undefined;
@@ -310,37 +300,67 @@ export function WalletSelect({
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {wallets.map((wallet) => (
-          <SelectItem
-            key={wallet.id}
-            value={wallet.id}
-            label={wallet.name}
-            className="min-h-14"
-          >
-            <span className="flex items-center gap-3">
-              <span className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
-                <WalletTypeIcon type={wallet.type} className="size-4" />
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">
+        {wallets.map((wallet) =>
+          desktop ? (
+            <SelectItem
+              key={wallet.id}
+              value={wallet.id}
+              label={wallet.name}
+              aria-label={walletOptionSpokenLabel(wallet)}
+              className="min-h-9 py-1.5 sm:min-h-9"
+            >
+              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span
+                  className={cn(pickerRowTileClass, "bg-muted text-foreground")}
+                >
+                  <WalletTypeIcon type={wallet.type} />
+                </span>
+                <span title={wallet.name} className="min-w-0 flex-1 truncate">
                   {wallet.name}
                   {wallet.archived && (
-                    <span className="text-muted-foreground font-normal">
-                      {" "}
-                      · Archived
-                    </span>
+                    <span className="text-muted-foreground"> · Archived</span>
                   )}
                 </span>
-                <span className="text-muted-foreground truncate text-xs">
-                  {WALLET_TYPE_LABELS[wallet.type]} ·{" "}
-                  <span className="money" translate="no">
-                    {wallet.balanceLabel}
+                <span
+                  className="money text-muted-foreground shrink-0 text-[0.8125rem] whitespace-nowrap tabular-nums"
+                  translate="no"
+                >
+                  {wallet.balanceLabel}
+                </span>
+              </span>
+            </SelectItem>
+          ) : (
+            <SelectItem
+              key={wallet.id}
+              value={wallet.id}
+              label={wallet.name}
+              className="min-h-14"
+            >
+              <span className="flex items-center gap-3">
+                <span className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
+                  <WalletTypeIcon type={wallet.type} className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-medium">
+                    {wallet.name}
+                    {wallet.archived && (
+                      <span className="text-muted-foreground font-normal">
+                        {" "}
+                        · Archived
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {WALLET_TYPE_LABELS[wallet.type]} ·{" "}
+                    <span className="money" translate="no">
+                      {wallet.balanceLabel}
+                    </span>
                   </span>
                 </span>
               </span>
-            </span>
-          </SelectItem>
-        ))}
+            </SelectItem>
+          ),
+        )}
       </SelectContent>
     </Select>
   );

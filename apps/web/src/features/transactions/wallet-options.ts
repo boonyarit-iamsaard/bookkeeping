@@ -2,6 +2,7 @@ import { formatMoney } from "@bookkeeping/domain/money";
 import { parseApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
 import type { WalletOption } from "@/features/transactions/transaction.types";
+import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
 
 type ApiWallet = components["schemas"]["Wallet"];
 
@@ -33,6 +34,20 @@ export function resolveDefaultWalletId({
     return lastUsedWalletId;
   }
   return activeWallets[0]?.id;
+}
+
+/** A desktop wallet row as a screen reader says it: the full name and the type its icon shows. */
+export function walletOptionSpokenLabel(
+  wallet: Readonly<WalletOption>,
+): string {
+  return [
+    wallet.name,
+    WALLET_TYPE_LABELS[wallet.type],
+    wallet.archived && "archived",
+    wallet.balanceLabel,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** The wallets an entry may pick, with their balances as labels. */

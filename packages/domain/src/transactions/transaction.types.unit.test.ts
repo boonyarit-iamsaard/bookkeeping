@@ -3,7 +3,38 @@ import {
   carriesOwnCategory,
   carriesOwnTags,
   isTransactionListPage,
+  walletMovements,
 } from "./transaction.types";
+
+describe("how a transaction moves wallet balances", () => {
+  test("income and refund add to their wallet, and expense subtracts", () => {
+    expect(
+      walletMovements({ type: "income", walletId: "cash", amount: 120n }),
+    ).toEqual(new Map([["cash", 120n]]));
+    expect(
+      walletMovements({ type: "refund", walletId: "card", amount: 50n }),
+    ).toEqual(new Map([["card", 50n]]));
+    expect(
+      walletMovements({ type: "expense", walletId: "cash", amount: 120n }),
+    ).toEqual(new Map([["cash", -120n]]));
+  });
+
+  test("a transfer subtracts from the Source wallet and adds to the Destination wallet", () => {
+    expect(
+      walletMovements({
+        type: "transfer",
+        walletId: "bank",
+        destinationWalletId: "cash",
+        amount: 500n,
+      }),
+    ).toEqual(
+      new Map([
+        ["bank", -500n],
+        ["cash", 500n],
+      ]),
+    );
+  });
+});
 
 describe("what a transaction carries of its own", () => {
   test("income and expense carry their own category and tags", () => {

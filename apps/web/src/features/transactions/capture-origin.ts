@@ -16,6 +16,13 @@ export interface CaptureOrigin {
   search: string;
 }
 
+/** Where an entry's Save returns: its origin with the saved row marked. */
+export interface EntryReturn {
+  origin: CaptureOrigin;
+  /** A new row lands on a list's first page, so history goes back there. */
+  firstPage: boolean;
+}
+
 const searchValue = z.string().optional().catch(undefined);
 
 /** Search parameters accepted by the capture route. */
@@ -23,6 +30,9 @@ export const captureSearchSchema = z.object({
   origin: searchValue,
   wallet: searchValue,
 });
+
+/** Search parameters accepted by the Correction and Refund routes. */
+export const entrySearchSchema = captureSearchSchema.pick({ origin: true });
 
 function pathWithSearch({ pathname, search }: Readonly<CaptureOrigin>): string {
   return `${pathname}${search}`;
@@ -34,6 +44,18 @@ function urlForCaptureOrigin(origin: Readonly<CaptureOrigin>): URL {
 
 function homeCaptureOrigin(): CaptureOrigin {
   return { pathname: "/", search: "" };
+}
+
+/**
+ * Where New returns when opened without a usable origin: Home on phone, as
+ * before, and history on desktop, where a direct New lands its row.
+ */
+export function fallbackCaptureOrigin(
+  shell: "phone" | "desktop",
+): CaptureOrigin {
+  return shell === "desktop"
+    ? { pathname: "/transactions", search: "" }
+    : homeCaptureOrigin();
 }
 
 function isCapturePathname(pathname: string): boolean {
@@ -62,19 +84,20 @@ function captureLinkSearch(
 }
 
 /**
- * Accepts only same-app absolute paths to a signed-in screen other than capture,
- * keeping their query string.
+ * The screen an entry opened from: a same-app absolute path to a signed-in
+ * screen other than capture, keeping its query string; none when missing or
+ * unsafe.
  */
-export function parseCaptureOrigin(
+export function parseEntryOrigin(
   origin: string | undefined,
   isSignedInPathname: (pathname: string) => boolean,
-): CaptureOrigin {
+): CaptureOrigin | undefined {
   if (
     !origin?.startsWith("/") ||
     origin.startsWith("//") ||
     origin.includes("\\")
   ) {
-    return homeCaptureOrigin();
+    return undefined;
   }
 
   try {
@@ -84,11 +107,11 @@ export function parseCaptureOrigin(
       isCapturePathname(url.pathname) ||
       !isSignedInPathname(url.pathname)
     ) {
-      return homeCaptureOrigin();
+      return undefined;
     }
     return { pathname: url.pathname, search: url.search };
   } catch {
-    return homeCaptureOrigin();
+    return undefined;
   }
 }
 
@@ -124,13 +147,15 @@ export function captureOriginHref(origin: Readonly<CaptureOrigin>): string {
   return pathWithSearch(url);
 }
 
-/** Builds a return link with the newly created transaction marked for its list. */
-export function captureReturnHref(
-  origin: Readonly<CaptureOrigin>,
+/** Builds Save's return link with the saved transaction marked for its list. */
+export function entryReturnHref(
+  { origin, firstPage }: Readonly<EntryReturn>,
   transactionId: string,
 ): string {
   const url = urlForCaptureOrigin(origin);
-  resetHistoryPage(url);
+  if (firstPage) {
+    resetHistoryPage(url);
+  }
   url.searchParams.set(ARRIVAL_KEY, transactionId);
   return pathWithSearch(url);
 }

@@ -20,6 +20,7 @@ import {
   NoMatchingTransactions,
 } from "@/features/transactions/components/transaction-history";
 import { TransactionRowActions } from "@/features/transactions/components/transaction-row-actions";
+import { TransactionSavedElsewhereNotice } from "@/features/transactions/components/transaction-saved-elsewhere-notice";
 import {
   changeHistoryTable,
   historyTableSettings,
@@ -134,6 +135,10 @@ export function WalletDesktop({
         actions={<WalletManageLink walletId={wallet.id} />}
       />
       {search.deleted === 1 && <TransactionDeletedNotice />}
+      <TransactionSavedElsewhereNotice
+        savedId={search.created}
+        rows={transactions}
+      />
       <SummaryStrip items={walletDetailSummaryItems(wallet, summary)} />
       {lastPage !== undefined ? (
         <PastLastPage

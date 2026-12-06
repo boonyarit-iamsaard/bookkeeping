@@ -8,8 +8,9 @@ import {
   transactionQueries,
   walletQueries,
 } from "@/core/api/queries";
-import { HistoryErrorBoundary } from "@/features/transactions/components/history-error-boundary";
+import { entrySearchSchema } from "@/features/transactions/capture-origin";
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
+import { useEntryOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { loadOwnedTransaction } from "@/features/transactions/owned-transaction";
 import {
   TransactionEntryDesktop,
@@ -19,18 +20,24 @@ import {
   TransactionEntryPhone,
   TransactionEntryPhoneLoading,
 } from "@/features/transactions/screens/transaction-entry.phone";
+import { TransactionEntryError } from "@/features/transactions/screens/transaction-entry-error";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
 function EditTransactionPage() {
   const { transactionId } = Route.useParams();
+  const { origin } = Route.useSearch();
   const desktop = useIsDesktop();
   const { data: transaction } = useSuspenseQuery(
     transactionQueries.detail(transactionId),
   );
+  const parsedOrigin = useEntryOrigin(origin);
+  // Only desktop row menus carry an origin; phone keeps its own returns.
+  const rowOrigin = desktop ? parsedOrigin : undefined;
   const entry = {
     kind: "correct",
     transactionId: transaction.id,
     transactionType: transaction.type,
+    rowOrigin,
   } satisfies TransactionEntry;
   return desktop ? (
     <TransactionEntryDesktop entry={entry} />
@@ -50,6 +57,7 @@ function EditTransactionLoading() {
 export const Route = createFileRoute("/_app/transactions/$transactionId_/edit")(
   {
     head: () => ({ meta: [{ title: "Edit transaction" }] }),
+    validateSearch: entrySearchSchema,
     loader: async ({ context, params }) => {
       const transaction = await loadOwnedTransaction(
         context.queryClient,
@@ -85,7 +93,7 @@ export const Route = createFileRoute("/_app/transactions/$transactionId_/edit")(
     },
     staticData: { form: true },
     pendingComponent: EditTransactionLoading,
-    errorComponent: HistoryErrorBoundary,
+    errorComponent: TransactionEntryError,
     component: EditTransactionPage,
   },
 );

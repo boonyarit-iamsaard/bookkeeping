@@ -24,7 +24,7 @@ import { FormCard } from "@/shared/components/form/entry-form";
  * fixed to the bottom of the screen. Always a page, never in a dialog.
  */
 export function TransactionFormPhone(props: Readonly<TransactionFormProps>) {
-  const entryForm = useTransactionEntryForm(props);
+  const entryForm = useTransactionEntryForm(props, "phone");
   const { form, formRef, wallets, editing, pending, submit } = entryForm;
 
   return (

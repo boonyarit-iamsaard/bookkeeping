@@ -7,7 +7,10 @@ import {
 } from "@bookkeeping/domain/transactions";
 import { presentApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
-import type { CaptureOrigin } from "@/features/transactions/capture-origin";
+import type {
+  CaptureOrigin,
+  EntryReturn,
+} from "@/features/transactions/capture-origin";
 import { captureOriginHref } from "@/features/transactions/capture-origin";
 import type {
   CategoryOption,
@@ -29,8 +32,19 @@ export type EntryMode =
       captureOrigin: CaptureOrigin;
     }
   /** A new refund of one expense; the wallet is unset when the original is archived. */
-  | { kind: "refund"; expense: LinkedExpenseView; defaultWalletId: string }
-  | { kind: "correct"; transaction: EditableTransaction };
+  | {
+      kind: "refund";
+      expense: LinkedExpenseView;
+      defaultWalletId: string;
+      /** The screen a desktop row menu opened it from. */
+      rowOrigin?: CaptureOrigin;
+    }
+  | {
+      kind: "correct";
+      transaction: EditableTransaction;
+      /** The screen a desktop row menu opened it from. */
+      rowOrigin?: CaptureOrigin;
+    };
 
 /** Everything the entry form shows, constrains, and sends for one mode. */
 export interface TransactionEntry {
@@ -42,8 +56,8 @@ export interface TransactionEntry {
   /** Set when the entry records or corrects a refund of this expense. */
   linkedExpense?: LinkedExpenseView;
   cancelHref: string;
-  /** Set only for a new record that returns to its opening screen. */
-  captureOrigin?: CaptureOrigin;
+  /** Where Save returns with the saved row marked; unset, it goes where Cancel does. */
+  saveTo?: EntryReturn;
   /** Set when the entry corrects a saved transaction in place. */
   correcting?: EditableTransaction;
 }
@@ -53,6 +67,7 @@ interface OpenEntryOptions {
   categories: readonly CategoryOption[];
   /** Today in Asia/Bangkok when the form first opened. */
   today: CalendarDate;
+  shell: "phone" | "desktop";
 }
 
 /** The kind's protected Uncategorized, else its first category. */
@@ -76,7 +91,7 @@ function limitsOf(expense: Readonly<LinkedExpenseView>): LinkedExpenseLimits {
   };
 }
 
-interface OpenRecordOptions extends Omit<OpenEntryOptions, "mode"> {
+interface OpenRecordOptions extends Omit<OpenEntryOptions, "mode" | "shell"> {
   mode: Extract<EntryMode, { kind: "record" }>;
 }
 
@@ -99,14 +114,56 @@ function openRecord({
       tagIds: [],
     },
     cancelHref: captureOriginHref(mode.captureOrigin),
-    captureOrigin: mode.captureOrigin,
+    saveTo: { origin: mode.captureOrigin, firstPage: true },
   };
 }
 
-function openRefund(
-  mode: Readonly<Extract<EntryMode, { kind: "refund" }>>,
-  today: CalendarDate,
-): TransactionEntry {
+interface ReturnsOfOptions {
+  rowOrigin: CaptureOrigin | undefined;
+  detailId: string;
+  shell: OpenEntryOptions["shell"];
+}
+
+/**
+ * A Correction or Refund returns to the screen whose row menu opened it, on
+ * the same page. Without one it cancels to its detail, and saves there on
+ * desktop but to history on phone.
+ */
+function returnsOf({
+  rowOrigin,
+  detailId,
+  shell,
+}: Readonly<ReturnsOfOptions>): Pick<
+  TransactionEntry,
+  "cancelHref" | "saveTo"
+> {
+  if (rowOrigin) {
+    return {
+      cancelHref: captureOriginHref(rowOrigin),
+      saveTo: { origin: rowOrigin, firstPage: false },
+    };
+  }
+  const cancelHref = `/transactions/${detailId}`;
+  return shell === "desktop"
+    ? { cancelHref }
+    : {
+        cancelHref,
+        saveTo: {
+          origin: { pathname: "/transactions", search: "" },
+          firstPage: true,
+        },
+      };
+}
+
+interface OpenRefundOptions extends Omit<OpenEntryOptions, "mode"> {
+  mode: Extract<EntryMode, { kind: "refund" }>;
+}
+
+function openRefund({
+  mode,
+  today,
+  shell,
+}: Readonly<OpenRefundOptions>): TransactionEntry {
   const { expense } = mode;
   return {
     initialValues: {
@@ -128,13 +185,15 @@ function openRefund(
     limits: limitsOf(expense),
     fixedType: "refund",
     linkedExpense: expense,
-    cancelHref: `/transactions/${expense.id}`,
+    ...returnsOf({ rowOrigin: mode.rowOrigin, detailId: expense.id, shell }),
   };
 }
 
 function openCorrection(
-  transaction: Readonly<EditableTransaction>,
+  mode: Readonly<Extract<EntryMode, { kind: "correct" }>>,
+  shell: OpenEntryOptions["shell"],
 ): TransactionEntry {
+  const { transaction } = mode;
   const { refundOf } = transaction;
   return {
     initialValues: {
@@ -152,7 +211,11 @@ function openCorrection(
     limits: refundOf ? limitsOf(refundOf) : undefined,
     fixedType: transaction.type,
     linkedExpense: refundOf,
-    cancelHref: `/transactions/${transaction.id}`,
+    ...returnsOf({
+      rowOrigin: mode.rowOrigin,
+      detailId: transaction.id,
+      shell,
+    }),
     correcting: transaction,
   };
 }
@@ -162,12 +225,13 @@ export function openEntry({
   mode,
   categories,
   today,
+  shell,
 }: Readonly<OpenEntryOptions>): TransactionEntry {
   if (mode.kind === "correct") {
-    return openCorrection(mode.transaction);
+    return openCorrection(mode, shell);
   }
   if (mode.kind === "refund") {
-    return openRefund(mode, today);
+    return openRefund({ mode, categories, today, shell });
   }
   return openRecord({ mode, categories, today });
 }

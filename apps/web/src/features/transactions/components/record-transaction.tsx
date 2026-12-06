@@ -9,18 +9,11 @@ import {
   toWalletOptions,
 } from "@/features/transactions/wallet-options";
 import { EmptyState } from "@/shared/components/empty-state";
-import type { EntryDialogHost } from "@/shared/components/form/entry-dialog";
 import { buttonVariants } from "@/shared/components/ui/button";
 
-interface NoWalletProps {
-  /** In an entry dialog, which is the card, so the state drops its own. */
-  hosted: boolean;
-}
-
-function NoWallet({ hosted }: Readonly<NoWalletProps>) {
+function NoWallet() {
   return (
     <EmptyState
-      bare={hosted}
       icon={WalletIcon}
       headingId="no-wallet-heading"
       title="No active wallets"
@@ -45,8 +38,7 @@ function NoWallet({ hosted }: Readonly<NoWalletProps>) {
 interface RecordTransactionProps {
   captureOrigin: CaptureOrigin;
   requestedWalletId?: string;
-  host?: EntryDialogHost;
-  /** The composition to record with; the route or dialog host picks it. */
+  /** The composition to record with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
 }
 
@@ -54,7 +46,6 @@ interface RecordTransactionProps {
 export function RecordTransaction({
   captureOrigin,
   requestedWalletId,
-  host,
   formComponent: Form,
 }: Readonly<RecordTransactionProps>) {
   const { data: walletCollection } = useSuspenseQuery(walletQueries.list());
@@ -72,9 +63,8 @@ export function RecordTransaction({
     <Form
       wallets={wallets}
       mode={{ kind: "record", defaultWalletId, captureOrigin }}
-      host={host}
     />
   ) : (
-    <NoWallet hosted={Boolean(host)} />
+    <NoWallet />
   );
 }

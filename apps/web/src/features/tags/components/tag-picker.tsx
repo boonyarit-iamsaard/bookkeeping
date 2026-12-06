@@ -1,18 +1,21 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import {
-  MAX_TAG_NAME_LENGTH,
-  MAX_TAGS_PER_TRANSACTION,
-  normalizeTagName,
-} from "@bookkeeping/domain/tags";
+import { MAX_TAGS_PER_TRANSACTION } from "@bookkeeping/domain/tags";
 import { Check, ChevronDown, Hash, Search } from "lucide-react";
 import { useState } from "react";
-import { TagChip } from "@/features/tags/components/tag-chip";
+import { TagFieldValue } from "@/features/tags/components/tag-chip";
+import { TagPickerDesktop } from "@/features/tags/components/tag-picker.desktop";
 import { useCreateTag } from "@/features/tags/hooks/use-create-tag";
 import { useTagCatalog } from "@/features/tags/hooks/use-tag-catalog";
+import type { TagFieldProps } from "@/features/tags/tag-field.types";
 import type { TagSummary } from "@/features/tags/tag-search";
-import { searchTags, tagUsageLabel } from "@/features/tags/tag-search";
+import {
+  chosenTags,
+  tagCreation,
+  tagUsageLabel,
+  toggleTag,
+} from "@/features/tags/tag-search";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import {
   CreateTile,
@@ -27,24 +30,9 @@ import { cn } from "@/shared/helpers/cn";
 /** How many suggestions sit on the form itself, one tap from chosen. */
 const QUICK_TAG_COUNT = 4;
 
-interface TagPickerProps {
-  id: string;
-  value: readonly string[];
-  onChange: (tagIds: string[]) => void;
-  "aria-labelledby": string;
-  "aria-describedby"?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-}
-
-/** The chosen set with one tag added or taken away, never past the limit. */
-function toggled(value: readonly string[], tagId: string): string[] {
-  if (value.includes(tagId)) {
-    return value.filter((id) => id !== tagId);
-  }
-  return value.length < MAX_TAGS_PER_TRANSACTION
-    ? [...value, tagId]
-    : [...value];
+interface TagPickerProps extends TagFieldProps {
+  /** From 1024px: a list under the field instead of the sheet and chips. */
+  desktop?: boolean;
 }
 
 /** Search, toggle several, or create; every change applies at once. */
@@ -59,40 +47,37 @@ function TagSheet({
   const { listRef, searchId, optionKeyDown, searchKeyDown } = useSheetOptions();
   const { create, serverError, clearErrors, pending } = useCreateTag({
     onCreated(created) {
-      onChange(toggled(value, created.id));
+      onChange(toggleTag(value, created.id));
       onQueryChange("");
       document.getElementById(searchId)?.focus();
     },
   });
-  const typed = normalizeTagName(query);
-  const { matches, exactMatch } = searchTags(tags, query);
-  const full = value.length >= MAX_TAGS_PER_TRANSACTION;
-  const offerCreate = typed.length > 0 && !exactMatch;
-  const tooLong = typed.length > MAX_TAG_NAME_LENGTH;
+  const {
+    typed,
+    matches,
+    exactMatch,
+    full,
+    offerCreate,
+    canCreate,
+    caption: createCaption,
+  } = tagCreation({ tags, value, query, pending });
 
   async function createTyped() {
-    if (!offerCreate || full || tooLong || pending) {
+    if (!canCreate) {
       return;
     }
     await create(typed);
   }
 
   function toggle(tagId: string) {
-    onChange(toggled(value, tagId));
-  }
-
-  let createCaption = "New tag";
-  if (tooLong) {
-    createCaption = `Names can be at most ${MAX_TAG_NAME_LENGTH} characters`;
-  } else if (pending) {
-    createCaption = "Creating…";
+    onChange(toggleTag(value, tagId));
   }
 
   const createRow = offerCreate && (
     <SheetOption
       onKeyDown={optionKeyDown}
       onClick={() => void createTyped()}
-      disabled={full || tooLong || pending}
+      disabled={!canCreate}
       className="min-h-15 py-2.5"
     >
       <CreateTile />
@@ -226,7 +211,7 @@ function TagSheet({
  * tags as one-tap chips beneath it, and a sheet to search, choose several,
  * or create one from the typed text. Choosing a tag fills in nothing else.
  */
-export function TagPicker({
+function TagPickerSheet({
   id,
   value,
   onChange,
@@ -234,15 +219,12 @@ export function TagPicker({
   disabled,
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
-}: Readonly<TagPickerProps>) {
+}: Readonly<TagFieldProps>) {
   const tags = useTagCatalog();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const valueId = `${id}-value`;
-  const chosen = value.flatMap((tagId) => {
-    const tag = tags.find((candidate) => candidate.id === tagId);
-    return tag ? [tag] : [];
-  });
+  const chosen = chosenTags(tags, value);
   const quick = tags.slice(0, QUICK_TAG_COUNT);
   const full = value.length >= MAX_TAGS_PER_TRANSACTION;
 
@@ -264,35 +246,25 @@ export function TagPicker({
           aria-invalid={invalid}
           className={cn(
             fieldControlClass,
-            "flex h-auto min-h-11 items-center gap-3 py-1 pr-3.5 pl-1.5 text-left disabled:cursor-not-allowed sm:h-auto sm:min-h-10",
+            "flex h-auto min-h-11 items-start gap-3 py-1.5 pr-3.5 pl-1.5 text-left disabled:cursor-not-allowed sm:h-auto sm:min-h-10",
           )}
         >
           <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md sm:size-7">
             <Hash aria-hidden="true" strokeWidth={2} className="size-4" />
           </span>
-          <span id={valueId} className="min-w-0 flex-1">
-            {chosen.length === 0 ? (
-              <span className="text-muted-foreground">Add tags</span>
-            ) : (
-              <span className="flex flex-wrap gap-1.5 py-0.5">
-                <span className="sr-only">
-                  {chosen.length === 1 ? "1 tag:" : `${chosen.length} tags:`}
-                </span>
-                {chosen.map((tag) => (
-                  <TagChip
-                    key={tag.id}
-                    name={tag.name}
-                    className="bg-secondary text-secondary-foreground pl-2.5 [&_svg]:hidden"
-                  />
-                ))}
-              </span>
-            )}
+          <span
+            id={valueId}
+            className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 sm:min-h-7"
+          >
+            <TagFieldValue chosen={chosen} rowClassName="min-h-8 sm:min-h-7" />
           </span>
-          <ChevronDown
-            aria-hidden="true"
-            strokeWidth={1.75}
-            className="text-muted-foreground size-4 shrink-0"
-          />
+          <span className="flex h-8 shrink-0 items-center sm:h-7">
+            <ChevronDown
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="text-muted-foreground size-4"
+            />
+          </span>
         </Dialog.Trigger>
 
         <SheetPortal>
@@ -319,7 +291,7 @@ export function TagPicker({
                   size="lg"
                   aria-pressed={selected}
                   disabled={disabled || (full && !selected)}
-                  onClick={() => onChange(toggled(value, tag.id))}
+                  onClick={() => onChange(toggleTag(value, tag.id))}
                   className={cn(
                     "h-auto min-h-11 max-w-full px-3.5 py-2 wrap-break-word whitespace-normal sm:min-h-10 sm:py-1.5",
                     selected &&
@@ -343,6 +315,18 @@ export function TagPicker({
         </ul>
       )}
     </div>
+  );
+}
+
+/** The Tags field: a sheet and recent chips on phone, a list on desktop. */
+export function TagPicker({
+  desktop = false,
+  ...props
+}: Readonly<TagPickerProps>) {
+  return desktop ? (
+    <TagPickerDesktop {...props} />
+  ) : (
+    <TagPickerSheet {...props} />
   );
 }
 

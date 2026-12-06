@@ -21,8 +21,11 @@ test.afterEach(async ({ page }) => {
   ).toEqual([]);
 });
 
-/** Cash with a 80.00 expense, a 60.00 expense refunded in full, and 500.00 income. */
-async function seedLedger(page: Page) {
+/**
+ * Cash with a 80.00 expense, a 60.00 expense refunded in full, 500.00 income,
+ * and one more expense for each of `extraExpenses`. Returns Cash's id.
+ */
+async function seedLedger(page: Page, extraExpenses: readonly string[] = []) {
   await signUpFreshUser(page);
   await createWalletThroughForm(page, {
     name: "Cash",
@@ -85,9 +88,19 @@ async function seedLedger(page: Page) {
     categoryId: uncategorized("income")?.id,
     transactionDate: "2026-09-13",
   });
+  for (const value of extraExpenses) {
+    await post({
+      ...common,
+      type: "expense",
+      amount: amount(value),
+      categoryId: uncategorized("expense")?.id,
+      transactionDate: "2026-09-14",
+    });
+  }
+  return cash.id;
 }
 
-test("desktop history's row menu edits, refunds and deletes in place", {
+test("desktop history's row menu links to Edit and Refund and deletes in place", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "The row menu is desktop-only");
@@ -108,27 +121,45 @@ test("desktop history's row menu edits, refunds and deletes in place", {
   await expect(items).toHaveCount(0);
   await expect(menu("80.00")).toBeFocused();
 
-  // Edit opens the entry dialog over the table, which shows the Correction.
+  // Edit is a link: a modified click opens the Correction page in a new tab.
+  await menu("80.00").click();
+  const [tab] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page
+      .getByRole("menuitem", { name: "Edit" })
+      .click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await expect(tab).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit\?origin=/);
+  await tab.close();
+  await expect(page).toHaveURL(/\/transactions$/);
+
+  // Edit opens the Correction page, and Save returns to history with the row lit.
+  await page.keyboard.press("Escape");
   await menu("80.00").click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
-  const edit = page.getByRole("dialog", { name: "Edit expense" });
-  await expect(edit).toBeVisible();
-  await edit.getByLabel("Amount").fill("70");
-  await edit.getByRole("button", { name: "Save ฿70.00 · Cash" }).click();
-  await expect(edit).toHaveCount(0);
-  await expect(page.getByText("Changes saved.")).toBeVisible();
-  await expect(row("70.00")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit\?origin=/);
+  await expect(
+    page.getByRole("heading", { name: "Edit expense", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const main = page.locator("main");
+  await main.getByLabel("Amount").fill("70");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  await expect(row("70.00")).toHaveAttribute("data-saved", "true");
   await expect(row("80.00")).toHaveCount(0);
 
-  // Refund records against the expense and lists the refund.
+  // Refund opens the Refund page, and Save returns with the refund lit.
   await menu("70.00").click();
   await page.getByRole("menuitem", { name: "Refund" }).click();
-  const refund = page.getByRole("dialog", { name: "Record refund" });
-  await refund.getByLabel("Amount").fill("10");
-  await refund.getByRole("button", { name: "Save ฿10.00 · Cash" }).click();
-  await expect(refund).toHaveCount(0);
-  await expect(page.getByText("Refund saved.")).toBeVisible();
-  await expect(row("10.00").filter({ hasText: "Refund" })).toHaveCount(1);
+  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+\/refund\?origin=/);
+  await main.getByLabel("Amount").fill("10");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  await expect(row("10.00").filter({ hasText: "Refund" })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
 
   // A fully refunded expense offers no Refund, and cannot be deleted.
   await row("60.00")
@@ -159,4 +190,71 @@ test("desktop history's row menu edits, refunds and deletes in place", {
   await expect(confirm).toHaveCount(0);
   await expect(page.getByText("Transaction deleted.")).toBeVisible();
   await expect(row("500.00")).toHaveCount(0);
+});
+
+test("desktop row menu returns keep the history page, filters and sort", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "The row menu is desktop-only");
+  // Ten expenses from 101.00 up fill page 1 of expenses by amount, high first.
+  const cashId = await seedLedger(
+    page,
+    Array.from({ length: 10 }, (_, index) => `${101 + index}.00`),
+  );
+  await page.goto("/transactions?type=expense&sort=amount&order=desc&page=2");
+  const rows = page.locator("[data-transaction-row]");
+  const row = (text: string) => rows.filter({ hasText: text });
+  const menu = (text: string) =>
+    row(text).getByRole("button", { name: /^Actions for/ });
+  const main = page.locator("main");
+  const save = main.getByRole("button", { name: "Save", exact: true });
+  const expectKeptPage = (created: boolean) => {
+    const url = new URL(page.url());
+    expect(url.pathname).toBe("/transactions");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      type: "expense",
+      sort: "amount",
+      order: "desc",
+      page: "2",
+    });
+    expect(url.searchParams.has("created")).toBe(created);
+  };
+
+  // Cancel returns to the same page without a highlight.
+  await menu("80.00").click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await main.getByRole("link", { name: "Cancel" }).click();
+  await expect(row("80.00")).toBeVisible();
+  expectKeptPage(false);
+
+  // Save returns to the same page and lights the saved row.
+  await menu("80.00").click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await main.getByLabel("Amount").fill("70");
+  await save.click();
+  await expect(row("70.00")).toHaveAttribute("data-saved", "true");
+  expectKeptPage(true);
+
+  // A save that moves the row off this page says so and links to it.
+  await menu("70.00").click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await main.getByLabel("Amount").fill("900");
+  await save.click();
+  const notice = page.getByRole("status").filter({ hasText: "Saved." });
+  await expect(notice).toContainText("It’s now outside this page or filter.");
+  expectKeptPage(true);
+  await expect(row("900.00")).toHaveCount(0);
+  await notice.getByRole("link", { name: "View transaction" }).click();
+  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+$/);
+
+  // A wallet page's row menu returns to that wallet page.
+  await page.goto(`/wallets/${cashId}`);
+  await menu("101.00").click();
+  await page.getByRole("menuitem", { name: "Refund" }).click();
+  await main.getByLabel("Amount").fill("1");
+  await save.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/wallets/${cashId}\\?created=[0-9a-f-]+$`),
+  );
+  await expect(page.locator("[data-saved]")).toContainText("Refund");
 });

@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
+import type { CaptureOrigin } from "@/features/transactions/capture-origin";
 import {
   captureOriginHref,
-  captureReturnHref,
   captureSearchForLocation,
-  parseCaptureOrigin,
+  entryReturnHref,
+  fallbackCaptureOrigin,
+  parseEntryOrigin,
 } from "@/features/transactions/capture-origin";
 
 const APP_PATHNAMES = new Set([
@@ -17,6 +19,32 @@ const APP_PATHNAMES = new Set([
 function isSignedInPathname(pathname: string): boolean {
   return APP_PATHNAMES.has(pathname);
 }
+
+/** A capture origin as the New route reads it: parsed, else phone's Home. */
+function parseCaptureOrigin(
+  origin: string | undefined,
+  isSignedIn: (pathname: string) => boolean,
+): CaptureOrigin {
+  return parseEntryOrigin(origin, isSignedIn) ?? fallbackCaptureOrigin("phone");
+}
+
+/** A new record's Save: back to its origin's first page. */
+function captureReturnHref(origin: CaptureOrigin, transactionId: string) {
+  return entryReturnHref({ origin, firstPage: true }, transactionId);
+}
+
+describe("fallbackCaptureOrigin", () => {
+  test("is Home on phone and history on desktop", () => {
+    expect(fallbackCaptureOrigin("phone")).toEqual({
+      pathname: "/",
+      search: "",
+    });
+    expect(fallbackCaptureOrigin("desktop")).toEqual({
+      pathname: "/transactions",
+      search: "",
+    });
+  });
+});
 
 describe("parseCaptureOrigin", () => {
   test("keeps an internal path and its search", () => {
@@ -104,6 +132,46 @@ describe("parseCaptureOrigin", () => {
     expect(captureReturnHref(origin, "new-id")).toBe(
       "/wallets/new?page=2&created=new-id",
     );
+  });
+});
+
+describe("parseEntryOrigin", () => {
+  test("keeps the history page a row menu opened from, filters and page included", () => {
+    expect(
+      parseEntryOrigin("/transactions?type=expense&page=3", isSignedInPathname),
+    ).toEqual({ pathname: "/transactions", search: "?type=expense&page=3" });
+  });
+
+  test.each([
+    undefined,
+    "",
+    "https://example.com/transactions",
+    "//example.com/transactions",
+    "/nope",
+  ])("has no origin for a missing or unsafe one (%s)", (origin) => {
+    expect(parseEntryOrigin(origin, isSignedInPathname)).toBeUndefined();
+  });
+});
+
+describe("entryReturnHref on the same page", () => {
+  test("returns to the same page of history, marking the saved row", () => {
+    const origin = parseEntryOrigin(
+      "/transactions?type=expense&page=3&created=older-id",
+      isSignedInPathname,
+    );
+    expect(
+      origin && entryReturnHref({ origin, firstPage: false }, "saved-id"),
+    ).toBe("/transactions?type=expense&page=3&created=saved-id");
+  });
+
+  test("keeps a wallet page's page too", () => {
+    const origin = parseEntryOrigin(
+      "/wallets/wallet-1?page=2",
+      isSignedInPathname,
+    );
+    expect(
+      origin && entryReturnHref({ origin, firstPage: false }, "saved-id"),
+    ).toBe("/wallets/wallet-1?page=2&created=saved-id");
   });
 });
 

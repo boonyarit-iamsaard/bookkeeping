@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { components } from "@/core/api/openapi.gen";
 import { transactionQueries, walletQueries } from "@/core/api/queries";
+import type { CaptureOrigin } from "@/features/transactions/capture-origin";
 import { editableTransaction } from "@/features/transactions/editable-transaction";
 import type { TransactionFormProps } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { linkedExpenseView } from "@/features/transactions/linked-expense";
@@ -10,11 +11,10 @@ import type {
 } from "@/features/transactions/transaction.types";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { toWalletOptions } from "@/features/transactions/wallet-options";
-import type { EntryDialogHost } from "@/shared/components/form/entry-dialog";
 
 type Transaction = components["schemas"]["Transaction"];
 
-/** The edit form's title, on its page and in its dialog. */
+/** The edit form's title. */
 export function editTransactionTitle(type: Transaction["type"]): string {
   return `Edit ${TRANSACTION_TYPE_LABELS[type].toLowerCase()}`;
 }
@@ -22,7 +22,7 @@ export function editTransactionTitle(type: Transaction["type"]): string {
 interface EditTransactionFormProps {
   transaction: Transaction;
   wallets: readonly WalletOption[];
-  host?: EntryDialogHost;
+  rowOrigin: CaptureOrigin | undefined;
   formComponent: React.ComponentType<TransactionFormProps>;
 }
 
@@ -40,7 +40,7 @@ function EditForm({
   wallets,
   refundOf,
   refunds,
-  host,
+  rowOrigin,
   formComponent: Form,
 }: Readonly<EditFormProps>) {
   return (
@@ -49,8 +49,8 @@ function EditForm({
       mode={{
         kind: "correct",
         transaction: editableTransaction({ transaction, refundOf, refunds }),
+        rowOrigin,
       }}
-      host={host}
     />
   );
 }
@@ -79,15 +79,15 @@ function EditExpenseForm(props: Readonly<EditTransactionFormProps>) {
 
 interface EditTransactionProps {
   transactionId: string;
-  host?: EntryDialogHost;
-  /** The composition to correct with; the route or dialog host picks it. */
+  rowOrigin?: CaptureOrigin;
+  /** The composition to correct with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
 }
 
 /** The edit form: a refund shows its expense; an expense shows what it has refunded. */
 export function EditTransaction({
   transactionId,
-  host,
+  rowOrigin,
   formComponent,
 }: Readonly<EditTransactionProps>) {
   const { data: transaction } = useSuspenseQuery(
@@ -102,7 +102,7 @@ export function EditTransaction({
         : []),
     ],
   });
-  const props = { transaction, wallets, host, formComponent };
+  const props = { transaction, wallets, rowOrigin, formComponent };
 
   if (transaction.refundOf) {
     return <EditRefundForm {...props} expenseId={transaction.refundOf.id} />;

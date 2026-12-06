@@ -27,7 +27,35 @@ interface TransactionSaveButtonProps {
   amount: string;
   walletId: string;
   destinationWalletId: string | undefined;
+  /** Reads plain "Save", where a summary beside it already reads the entry back. */
+  plain?: boolean;
   className?: string;
+}
+
+function SaveButtonLabel({
+  wallets,
+  pending,
+  isSubmitting,
+  type,
+  amount,
+  walletId,
+  destinationWalletId,
+  plain,
+}: Readonly<Omit<TransactionSaveButtonProps, "className">>) {
+  if (isSubmitting || pending) {
+    return "Saving…";
+  }
+  if (plain) {
+    return "Save";
+  }
+  return (
+    <SaveLabel
+      type={type}
+      amountText={amount}
+      walletName={walletNameOf(wallets, walletId)}
+      destinationWalletName={walletNameOf(wallets, destinationWalletId)}
+    />
+  );
 }
 
 /** The submit button, reading back what Save will record. */
@@ -39,6 +67,7 @@ export function TransactionSaveButton({
   amount,
   walletId,
   destinationWalletId,
+  plain,
   className,
 }: Readonly<TransactionSaveButtonProps>) {
   return (
@@ -51,18 +80,18 @@ export function TransactionSaveButton({
         (type === "transfer" && wallets.length < 2) ||
         (type === "refund" && !walletId)
       }
-      className={cn(type === "transfer" && "h-auto", className)}
+      className={cn(type === "transfer" && !plain && "h-auto", className)}
     >
-      {isSubmitting || pending ? (
-        "Saving…"
-      ) : (
-        <SaveLabel
-          type={type}
-          amountText={amount}
-          walletName={walletNameOf(wallets, walletId)}
-          destinationWalletName={walletNameOf(wallets, destinationWalletId)}
-        />
-      )}
+      <SaveButtonLabel
+        wallets={wallets}
+        pending={pending}
+        isSubmitting={isSubmitting}
+        type={type}
+        amount={amount}
+        walletId={walletId}
+        destinationWalletId={destinationWalletId}
+        plain={plain}
+      />
     </Button>
   );
 }

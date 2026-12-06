@@ -8,7 +8,7 @@ import type { components } from "@/core/api/openapi.gen";
 import { describeRejection } from "@/core/api/rejection-wording";
 import { useFormWrites } from "@/core/api/use-form-writes";
 import type { ApiRejection } from "@/core/api/write-submission";
-import { captureReturnHref } from "@/features/transactions/capture-origin";
+import { entryReturnHref } from "@/features/transactions/capture-origin";
 import type {
   CategoryOption,
   WalletOption,
@@ -33,8 +33,6 @@ interface UseTransactionFormOptions {
   wallets: readonly WalletOption[];
   categories: readonly CategoryOption[];
   today: CalendarDate;
-  /** Replaces the page's return after a save, as inside an entry dialog. */
-  onSaved?: () => void;
 }
 
 type CreateTransactionRequest =
@@ -64,9 +62,8 @@ export function useTransactionForm({
   wallets,
   categories,
   today,
-  onSaved,
 }: Readonly<UseTransactionFormOptions>) {
-  const { captureOrigin, limits } = entry;
+  const { saveTo, limits, cancelHref } = entry;
   const navigate = useNavigate();
   const schema = useMemo(
     () =>
@@ -81,11 +78,9 @@ export function useTransactionForm({
   );
 
   async function returnFrom(saved: Readonly<Transaction>) {
-    if (captureOrigin) {
-      await navigate({ href: captureReturnHref(captureOrigin, saved.id) });
-    } else {
-      await navigate({ to: "/transactions", search: { created: saved.id } });
-    }
+    await navigate({
+      href: saveTo ? entryReturnHref(saveTo, saved.id) : cancelHref,
+    });
   }
 
   const { submit, pending, serverError, fieldErrors, clearFieldError } =
@@ -102,8 +97,7 @@ export function useTransactionForm({
           describeFieldError: describeTransactionFieldError,
           describeRejection,
           refreshOnRejection,
-          onDone: (created: Transaction) =>
-            onSaved ? onSaved() : returnFrom(created),
+          onDone: (created: Transaction) => returnFrom(created),
         },
         update: {
           kind: "change",
@@ -115,8 +109,7 @@ export function useTransactionForm({
           describeFieldError: describeTransactionFieldError,
           describeRejection,
           refreshOnRejection,
-          onDone: (updated: Transaction) =>
-            onSaved ? onSaved() : returnFrom(updated),
+          onDone: (updated: Transaction) => returnFrom(updated),
         },
       },
     });

@@ -17,6 +17,11 @@ test(
   async ({ page }, testInfo) => {
     test.setTimeout(120_000);
     const phone = testInfo.project.name.startsWith("phone");
+    // Desktop Save is plain; its panel reads the transfer back.
+    const save = page.getByRole("button", {
+      name: phone ? "Save ฿1,000.01 Savings → Cash" : "Save",
+      exact: !phone,
+    });
     await signUpFreshUser(page);
     await createWalletThroughForm(page, {
       name: "Cash",
@@ -85,9 +90,7 @@ test(
     );
     await expect(page.getByLabel("To", { exact: true })).toContainText("Cash");
     await chooseDate(page.getByLabel("Date", { exact: true }), "2026-09-04");
-    await page
-      .getByRole("button", { name: "Save ฿1,000.01 Savings → Cash" })
-      .click();
+    await save.click();
     await expect(page.locator("#transactionDate-error")).toContainText(
       "5 Sep 2026",
     );
@@ -99,9 +102,7 @@ test(
       "different destination",
     );
     await chooseOption(page.getByLabel("To", { exact: true }), "Cash");
-    await expect(
-      page.getByRole("button", { name: "Save ฿1,000.01 Savings → Cash" }),
-    ).toBeEnabled();
+    await expect(save).toBeEnabled();
 
     if (phone) {
       // Approximate the space left above a native keyboard; Playwright does not open one.
@@ -109,9 +110,7 @@ test(
       const note = page.getByLabel("Note", { exact: false });
       await note.click();
       const noteBox = await note.boundingBox();
-      const saveBox = await page
-        .getByRole("button", { name: "Save ฿1,000.01 Savings → Cash" })
-        .boundingBox();
+      const saveBox = await save.boundingBox();
       expect(noteBox).not.toBeNull();
       expect(saveBox).not.toBeNull();
       if (noteBox && saveBox) {
@@ -137,9 +136,7 @@ test(
       await route.fetch();
       await route.abort("failed");
     });
-    await page
-      .getByRole("button", { name: "Save ฿1,000.01 Savings → Cash" })
-      .click();
+    await save.click();
     await expectSavedRecord(page);
     await expect(page.locator("[data-transaction-row]")).toHaveCount(1);
     const row = page.locator("[data-transaction-row]");

@@ -8,10 +8,12 @@ import type {
 import { ArrowLeft, Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
+import type { CategoryFieldProps } from "@/features/categories/category-field.types";
 import { CATEGORY_KIND_LABELS } from "@/features/categories/category-labels";
 import type { CategoryGroup } from "@/features/categories/category-search";
 import {
-  categoryPath,
+  chosenCategoryLabel,
+  impliedParentId,
   searchCategories,
 } from "@/features/categories/category-search";
 import {
@@ -19,6 +21,7 @@ import {
   CategoryTile,
   ChildMarker,
 } from "@/features/categories/components/category-icon";
+import { CategoryPickerDesktop } from "@/features/categories/components/category-picker.desktop";
 import { CreateCategoryForm } from "@/features/categories/components/create-category-form";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
 import {
@@ -31,15 +34,9 @@ import { fieldControlClass, Input } from "@/shared/components/ui/input";
 import { SheetHeader, SheetPortal } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/helpers/cn";
 
-interface CategoryPickerProps {
-  id: string;
-  kind: CategoryKind;
-  value: string;
-  onSelect: (categoryId: string) => void;
-  "aria-labelledby": string;
-  "aria-describedby"?: string;
-  invalid?: boolean;
-  disabled?: boolean;
+interface CategoryPickerProps extends CategoryFieldProps {
+  /** The 1024px list under the field instead of the sheet (ADR 0017). */
+  desktop?: boolean;
 }
 
 type View =
@@ -146,12 +143,7 @@ function SearchView({
   const offerCreate = trimmed.length > 0 && !exactMatch;
   const nothingMatched = groups.length === 0;
 
-  // A query that fell inside exactly one parent's children most likely
-  // wants to join them; anything more ambiguous leaves the parent unset.
-  const impliedParent =
-    groups.length === 1 && !groups[0]?.parentMatches
-      ? groups[0]?.parent.id
-      : undefined;
+  const impliedParent = impliedParentId(groups);
 
   const createRow = offerCreate && (
     <SheetOption
@@ -239,10 +231,10 @@ function SearchView({
  * The Category row: a trigger that reads the current choice back, and one
  * panel with two views. Search over both levels of the active tree, or
  * create a parent or child (with a missing parent) without leaving the
- * transaction. A sheet on phone, a dialog on desktop; either way the
- * transaction form behind it keeps every value.
+ * transaction. A sheet below 640px, a centred dialog from there; either
+ * way the transaction form behind it keeps every value.
  */
-export function CategoryPicker({
+function CategoryPickerSheet({
   id,
   kind,
   value,
@@ -251,7 +243,7 @@ export function CategoryPicker({
   disabled,
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
-}: Readonly<CategoryPickerProps>) {
+}: Readonly<CategoryFieldProps>) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ name: "search" });
   const [query, setQuery] = useState("");
@@ -259,12 +251,7 @@ export function CategoryPicker({
   const { categories, colorOf } = useCategoryCatalog();
   const valueId = `${id}-value`;
   const selected = categories.find((category) => category.id === value);
-  let selectedLabel = value
-    ? "Selected category is no longer available"
-    : "Choose a category";
-  if (selected) {
-    selectedLabel = categoryPath(selected, categories);
-  }
+  const selectedLabel = chosenCategoryLabel(value, categories);
 
   useEffect(
     () => () => {
@@ -375,6 +362,18 @@ export function CategoryPicker({
         )}
       </SheetPortal>
     </Dialog.Root>
+  );
+}
+
+/** The Category row: the sheet on phone, or the list under the field on desktop. */
+export function CategoryPicker({
+  desktop = false,
+  ...props
+}: Readonly<CategoryPickerProps>) {
+  return desktop ? (
+    <CategoryPickerDesktop {...props} />
+  ) : (
+    <CategoryPickerSheet {...props} />
   );
 }
 

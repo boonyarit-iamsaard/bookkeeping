@@ -1,4 +1,8 @@
-import { normalizeTagName } from "@bookkeeping/domain/tags";
+import {
+  MAX_TAG_NAME_LENGTH,
+  MAX_TAGS_PER_TRANSACTION,
+  normalizeTagName,
+} from "@bookkeeping/domain/tags";
 import type { components } from "@/core/api/openapi.gen";
 
 export type TagSummary = components["schemas"]["TagSummary"];
@@ -42,6 +46,83 @@ export function searchTags(
       ? tags.find((tag) => sameTagName(tag.name, query))
       : undefined,
   };
+}
+
+/** The chosen tags in choice order, skipping any no longer in the catalog. */
+export function chosenTags(
+  tags: readonly TagSummary[],
+  value: readonly string[],
+): TagSummary[] {
+  return value.flatMap((tagId) => {
+    const tag = tags.find((candidate) => candidate.id === tagId);
+    return tag ? [tag] : [];
+  });
+}
+
+interface TagCreationOptions {
+  tags: readonly TagSummary[];
+  value: readonly string[];
+  query: string;
+  /** A create is already in flight. */
+  pending: boolean;
+}
+
+/** What the Tags list offers for the typed text, and whether it can create it. */
+export interface TagCreation extends TagSearchResult {
+  typed: string;
+  full: boolean;
+  tooLong: boolean;
+  /** The typed name matches no tag, so the list offers to create it. */
+  offerCreate: boolean;
+  canCreate: boolean;
+  /** The create row's caption: why it is blocked, or what it does. */
+  caption: string;
+}
+
+export function tagCreation({
+  tags,
+  value,
+  query,
+  pending,
+}: Readonly<TagCreationOptions>): TagCreation {
+  const typed = normalizeTagName(query);
+  const search = searchTags(tags, query);
+  const full = value.length >= MAX_TAGS_PER_TRANSACTION;
+  const tooLong = typed.length > MAX_TAG_NAME_LENGTH;
+  const offerCreate = typed.length > 0 && !search.exactMatch;
+  let caption = "New tag";
+  if (tooLong) {
+    caption = `Names can be at most ${MAX_TAG_NAME_LENGTH} characters`;
+  } else if (pending) {
+    caption = "Creating…";
+  }
+  return {
+    ...search,
+    typed,
+    full,
+    tooLong,
+    offerCreate,
+    canCreate: offerCreate && !full && !tooLong && !pending,
+    caption,
+  };
+}
+
+/** The chosen set with one tag added or taken away, never past the limit. */
+export function toggleTag(value: readonly string[], tagId: string): string[] {
+  if (value.includes(tagId)) {
+    return value.filter((id) => id !== tagId);
+  }
+  return value.length < MAX_TAGS_PER_TRANSACTION
+    ? [...value, tagId]
+    : [...value];
+}
+
+/** The desktop list's footer: "2 of 5 chosen", and at the limit how to add another. */
+export function tagLimitNote(chosenCount: number): string {
+  const note = `${chosenCount} of ${MAX_TAGS_PER_TRANSACTION} chosen`;
+  return chosenCount >= MAX_TAGS_PER_TRANSACTION
+    ? `${note}. Remove one to add another.`
+    : note;
 }
 
 /** "12 transactions", "1 transaction", "Not on any transaction". */

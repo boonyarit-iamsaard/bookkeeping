@@ -8,6 +8,8 @@ import { cn } from "@/shared/helpers/cn";
 interface SheetPortalProps {
   children: React.ReactNode;
   className?: string;
+  /** Where focus lands on close, for a sheet opened without a trigger. */
+  finalFocus?: Dialog.Popup.Props["finalFocus"];
 }
 
 /**
@@ -20,12 +22,14 @@ interface SheetPortalProps {
 export function SheetPortal({
   children,
   className,
+  finalFocus,
 }: Readonly<SheetPortalProps>) {
   return (
     <Dialog.Portal>
       <Dialog.Backdrop className="fixed inset-0 z-50 bg-[oklch(0.18_0.04_285/45%)] transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
       <Dialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
         <Dialog.Popup
+          finalFocus={finalFocus}
           className={cn(
             // On phone a solid Card-coloured shadow 2rem beneath it fills
             // the gap the spring's settle would otherwise lift.

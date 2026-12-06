@@ -1,5 +1,5 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowRightLeft, Plus, ReceiptText } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
@@ -9,7 +9,7 @@ import {
 } from "@/features/categories/components/category-icon";
 import { useCategoryColors } from "@/features/categories/hooks/use-category-colors";
 import { TagChipList } from "@/features/tags/components/tag-chip";
-import { useOpenRecordDialog } from "@/features/transactions/components/record-transaction-dialog";
+import { captureSearchForLocation } from "@/features/transactions/capture-origin";
 import {
   isOutflow,
   TRANSACTION_TYPE_LABELS,
@@ -20,7 +20,6 @@ import { Money } from "@/shared/components/money";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { ARRIVAL_CLASS } from "@/shared/helpers/arrival";
 import { cn } from "@/shared/helpers/cn";
-import { isPlainClick } from "@/shared/helpers/plain-click";
 
 type ApiTransaction = components["schemas"]["Transaction"];
 type ApiTransactionWallet = components["schemas"]["TransactionWallet"];
@@ -58,8 +57,9 @@ export function transferWallets({
   return `${walletName(source)} → ${walletName(destination)}`;
 }
 
+/** Its capture link returns to the screen it sits on, as the top bar's does. */
 function EmptyTransactions() {
-  const openRecord = useOpenRecordDialog();
+  const { pathname, searchStr } = useLocation();
   return (
     <EmptyState
       icon={ReceiptText}
@@ -69,12 +69,7 @@ function EmptyTransactions() {
       action={
         <Link
           to="/transactions/new"
-          onClick={(event) => {
-            if (openRecord && isPlainClick(event)) {
-              event.preventDefault();
-              openRecord();
-            }
-          }}
+          search={captureSearchForLocation({ pathname, searchStr })}
           className={buttonVariants({ size: "lg" })}
         >
           <Plus data-icon="inline-start" />

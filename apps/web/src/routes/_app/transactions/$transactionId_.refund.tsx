@@ -5,8 +5,9 @@ import {
   transactionQueries,
   walletQueries,
 } from "@/core/api/queries";
-import { HistoryErrorBoundary } from "@/features/transactions/components/history-error-boundary";
+import { entrySearchSchema } from "@/features/transactions/capture-origin";
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
+import { useEntryOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { loadOwnedTransaction } from "@/features/transactions/owned-transaction";
 import {
   TransactionEntryDesktop,
@@ -16,12 +17,21 @@ import {
   TransactionEntryPhone,
   TransactionEntryPhoneLoading,
 } from "@/features/transactions/screens/transaction-entry.phone";
+import { TransactionEntryError } from "@/features/transactions/screens/transaction-entry-error";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
 function RefundPage() {
   const { transactionId } = Route.useParams();
+  const { origin } = Route.useSearch();
   const desktop = useIsDesktop();
-  const entry = { kind: "refund", transactionId } satisfies TransactionEntry;
+  const parsedOrigin = useEntryOrigin(origin);
+  // Only desktop row menus carry an origin; phone keeps its own returns.
+  const rowOrigin = desktop ? parsedOrigin : undefined;
+  const entry = {
+    kind: "refund",
+    transactionId,
+    rowOrigin,
+  } satisfies TransactionEntry;
   return desktop ? (
     <TransactionEntryDesktop entry={entry} />
   ) : (
@@ -41,6 +51,7 @@ export const Route = createFileRoute(
   "/_app/transactions/$transactionId_/refund",
 )({
   head: () => ({ meta: [{ title: "Record refund" }] }),
+  validateSearch: entrySearchSchema,
   loader: async ({ context, params }) => {
     const expense = await loadOwnedTransaction(
       context.queryClient,
@@ -59,6 +70,6 @@ export const Route = createFileRoute(
   },
   staticData: { form: true },
   pendingComponent: RefundLoading,
-  errorComponent: HistoryErrorBoundary,
+  errorComponent: TransactionEntryError,
   component: RefundPage,
 });

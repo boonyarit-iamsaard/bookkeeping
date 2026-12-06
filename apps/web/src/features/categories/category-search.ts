@@ -80,6 +80,32 @@ export function searchCategories({
   return { groups, exactMatch };
 }
 
+export interface CategoryListRow {
+  category: CategorySummary;
+  child: boolean;
+  /** A parent listed only for its matching children: greyed, not a choice. */
+  heading: boolean;
+}
+
+/** The desktop list's rows: each parent, then its children indented beneath. */
+export function categoryListRows(
+  options: Readonly<SearchCategoriesOptions>,
+): CategoryListRow[] {
+  const searching = foldName(options.query).length > 0;
+  return searchCategories(options).groups.flatMap((group) => [
+    {
+      category: group.parent,
+      child: false,
+      heading: searching && !group.parentMatches,
+    },
+    ...group.children.map((category) => ({
+      category,
+      child: true,
+      heading: false,
+    })),
+  ]);
+}
+
 /** "Food & Drink › Groceries" for a child, the bare name for a parent. */
 export function categoryPath(
   category: Readonly<CategorySummary>,
@@ -90,6 +116,34 @@ export function categoryPath(
   }
   const parent = categories.find((c) => c.id === category.parentId);
   return parent ? `${parent.name} › ${category.name}` : category.name;
+}
+
+/** The Category field's read-back: a prompt, the chosen path, or a lost choice. */
+export function chosenCategoryLabel(
+  value: string,
+  categories: readonly CategorySummary[],
+): string {
+  const selected = categories.find((category) => category.id === value);
+  if (selected) {
+    return categoryPath(selected, categories);
+  }
+  return value
+    ? "Selected category is no longer available"
+    : "Choose a category";
+}
+
+/**
+ * The parent a category created from the query joins: a query that fell
+ * inside exactly one parent's children most likely wants to join them;
+ * anything more ambiguous leaves the parent unset.
+ */
+export function impliedParentId(
+  groups: readonly CategoryGroup[],
+): string | undefined {
+  const [only] = groups;
+  return groups.length === 1 && only && !only.parentMatches
+    ? only.parent.id
+    : undefined;
 }
 
 interface CategoryLabelInput {
