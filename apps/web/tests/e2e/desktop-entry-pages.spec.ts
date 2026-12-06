@@ -85,7 +85,7 @@ test("from 1024px New transaction is a page that returns to where it opened", {
 
   // Escape in a nested picker closes only the picker.
   await main.getByRole("button", { name: /^Category/ }).click();
-  const picker = page.getByRole("dialog", { name: "Expense category" });
+  const picker = page.getByRole("listbox", { name: "Category" });
   await expect(picker).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
