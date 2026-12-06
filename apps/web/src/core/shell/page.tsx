@@ -8,6 +8,7 @@ import { cn } from "@/shared/helpers/cn";
 const PAGE_LAYOUTS = {
   column: "pb-8",
   wide: "pb-8 lg:max-w-384 lg:px-8",
+  form: "pb-8 lg:max-w-[68rem] lg:px-8",
   entry: "pb-56 sm:pb-12",
 } as const;
 

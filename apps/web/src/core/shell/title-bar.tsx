@@ -8,7 +8,7 @@ interface BackAnchorProps extends React.ComponentPropsWithRef<"a"> {
   "aria-label": string;
 }
 
-function BackAnchor({ className, ...props }: Readonly<BackAnchorProps>) {
+export function BackAnchor({ className, ...props }: Readonly<BackAnchorProps>) {
   return (
     <a
       {...props}

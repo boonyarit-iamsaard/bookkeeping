@@ -242,7 +242,7 @@ describe("recording a refund", () => {
     amount: "350.50",
   };
 
-  test("shows the expense, its Refund allowance now and after, and the receiving wallet", () => {
+  test("shows the original expense, the refund's own inputs, Refund allowance, and the receiving wallet", () => {
     expect(
       entryPreview({
         linkedExpense: expense,
@@ -254,8 +254,8 @@ describe("recording a refund", () => {
       rows: [
         {
           key: "expense",
-          label: "Expense",
-          value: "Food › Groceries",
+          label: "Original expense",
+          value: "Food › Groceries · −฿500.00",
           kind: "text",
         },
         {
@@ -264,11 +264,32 @@ describe("recording a refund", () => {
           value: "2 Sep 2026",
           kind: "text",
         },
-        { key: "amount", label: "Amount", value: "−฿500.00", kind: "money" },
+        {
+          key: "amount",
+          label: "Refund amount",
+          value: "฿100.00",
+          kind: "money",
+        },
+        { key: "wallet", label: "Received in", value: "Cash", kind: "text" },
+        { key: "date", label: "Date", value: "10 Nov 2026", kind: "text" },
       ],
       balances: [{ id: "cash", name: "Cash", now: 100_000n, after: 110_000n }],
       refundAllowance: { now: 35_050n, after: 25_050n },
     });
+  });
+
+  test("an incomplete refund shows — for missing amount and receiving wallet", () => {
+    const preview = entryPreview({
+      linkedExpense: expense,
+      values: { ...refund, amount: "", walletId: "" },
+      wallets,
+      categories,
+    });
+    expect(preview.rows.slice(2)).toEqual([
+      { key: "amount", label: "Refund amount", value: "—", kind: "money" },
+      { key: "wallet", label: "Received in", value: "—", kind: "text" },
+      { key: "date", label: "Date", value: "10 Nov 2026", kind: "text" },
+    ]);
   });
 
   test("more than the allowance has no allowance after", () => {

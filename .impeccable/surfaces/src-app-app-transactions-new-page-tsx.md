@@ -94,8 +94,7 @@ Save. Later, on any device: confirm what was recorded and when.
   confirmed form brief pins the amount as the focal moment); segmented
   Income / Expense / Transfer; rows Wallet, Category, Date (with Today / Yesterday
   chips), Note; Save fixed at the bottom safe area, ≥48px, full width.
-- Desktop: same order in a ~448px column; Save inline; Enter submits from
-  the amount field; Esc cancels to `/transactions`.
+- Desktop (from 1024px, ADR 0017 / ADR 0019): a 68rem workspace with a `minmax(0,1fr)` form Card beside a bounded `20rem`–`22rem` sticky Entry Summary rail (`max-h-[calc(100dvh-7rem)]` with internal body scroll and pinned Save/Cancel footer). Mode-aware sections: Expense/Income use Amount and wallet, Category and tags, Date and note; Transfer groups Amount, Type, From (+ Swap), and To under Amount and wallets; Refund uses Amount and wallet, Category (or Category and tags), Date and note. Edit/Refund collapse Type into a compact top strip. `Enter` submits from Amount and closed pickers; `Escape` does nothing (closes open pickers only).
 - Category row: a 44px capsule button styled like the wallet select, with a
   32px Mist disc holding the category pictogram, "Parent › Child" text, and
   a chevron. Opens the panel.
@@ -108,10 +107,7 @@ Save. Later, on any device: confirm what was recorded and when.
   indented with a 32px disc, a Graphite "›", and Caption-weight name; the
   selected row tints its disc and shows a cobalt check. Create rows use a
   56px row with a cobalt-ringed "+" disc.
-- Category panel (desktop): the same content in a centred 448px × 576px
-  dialog with a 14px corner and a hairline ring, fading and scaling in
-  (0.98 → 1) over 200ms. Both transitions collapse under
-  `prefers-reduced-motion`.
+- Category picker (desktop, from 1024px): an inline floating popover list at the trigger's width (min 192px, max 416px tall) with "Search or create…" and keyboard navigation; "New category…" opens the create dialog over the page.
 - Create view (same panel): header with a back arrow and "New expense
   category"; fields Name (prefilled from the query, focused), Parent (native
   select: none / existing parents / "New parent…"), a hairline-boxed "New
@@ -132,11 +128,7 @@ Save. Later, on any device: confirm what was recorded and when.
 THESIS: The amount leads; everything else is a defaulted row you touch only
 when it is wrong. It refuses the multi-step wizard and the calculator sheet.
 
-OWN-WORLD: The incumbent Bookkeeping world unchanged: near-white paper,
-ink type, one cobalt for Save, focus, and the selected segment; red for
-validation only. Inter for words, JetBrains Mono tabular for the amount
-input and every figure. Pill controls, hairline rows, Lucide pictograms at
-1.75 stroke inside a 40px mist disc.
+OWN-WORLD: The current Bookkeeping world in `DESIGN.md`: iris-tinted ground, white cards, Iris for Save, focus, and the selected segment; Signal Red for validation and destructive actions. Inter for words and tabular money (`tnum`, `cv01`), 14px-corner controls, hairline rows, and Lucide pictograms at 1.75 stroke inside category-tinted square tiles.
 
 STORY: Open, the keyboard is already up, type 120, read "Save −฿120.00 ·
 Cash", tap. The row appears at the top of the list; the detail proves when

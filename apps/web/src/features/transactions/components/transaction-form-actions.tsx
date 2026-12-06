@@ -29,6 +29,8 @@ interface TransactionSaveButtonProps {
   destinationWalletId: string | undefined;
   /** Reads plain "Save", where a summary beside it already reads the entry back. */
   plain?: boolean;
+  /** Disables Save on a Correction with no changes yet. */
+  unchanged?: boolean;
   className?: string;
 }
 
@@ -68,6 +70,7 @@ export function TransactionSaveButton({
   walletId,
   destinationWalletId,
   plain,
+  unchanged,
   className,
 }: Readonly<TransactionSaveButtonProps>) {
   return (
@@ -77,6 +80,7 @@ export function TransactionSaveButton({
       disabled={
         pending ||
         isSubmitting ||
+        Boolean(unchanged) ||
         (type === "transfer" && wallets.length < 2) ||
         (type === "refund" && !walletId)
       }

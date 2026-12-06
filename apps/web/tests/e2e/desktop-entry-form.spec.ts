@@ -74,10 +74,10 @@ test("the desktop entry page sets its form card beside a sticky summary panel", 
   await expect(main.getByLabel("Amount")).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // Sections in entry order, in a card on the leading columns; the panel
+  // Sections in entry order, in a card on the leading column; the panel
   // beside it is narrower.
-  await expect(main.getByRole("heading", { level: 2 })).toHaveText([
-    "Type",
+  const formSections = main.locator("form > div");
+  await expect(formSections.getByRole("heading", { level: 2 })).toHaveText([
     "Amount and wallet",
     "Category and tags",
     "Date and note",
@@ -97,11 +97,9 @@ test("the desktop entry page sets its form card beside a sticky summary panel", 
     expect(side?.x).toBeGreaterThan((card?.x ?? 0) + (card?.width ?? 0));
     expect(side?.width).toBeLessThan(card?.width ?? 0);
   }
-  // One Type label, the section title's; the field's own is for screen readers.
+  // One Type label, the field's own.
   expect(
-    await visibleTexts(
-      main.locator("form > div").getByText("Type", { exact: true }),
-    ),
+    await visibleTexts(formSections.getByText("Type", { exact: true })),
   ).toBe(1);
 
   // The panel leads with the balance preview, "—" while the amount is empty,
@@ -125,8 +123,16 @@ test("the desktop entry page sets its form card beside a sticky summary panel", 
   await expect(panel.getByRole("link", { name: "Cancel" })).toBeInViewport();
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // A transfer previews both wallets; Enter on the closed From field saves it.
+  // A transfer groups From, Swap, and To under "Amount and wallets", drops
+  // "Category and tags", and previews both wallets; Enter on closed From saves.
   await main.getByRole("radio", { name: "Transfer" }).click();
+  await expect(formSections.getByRole("heading", { level: 2 })).toHaveText([
+    "Amount and wallets",
+    "Date and note",
+  ]);
+  await expect(
+    formSections.getByRole("button", { name: "Swap wallets" }),
+  ).toBeEnabled();
   await chooseOption(main.getByLabel("To", { exact: true }), "Bank");
   await expect(panel).toContainText("Cash฿1,000.00 → ฿967.00");
   await expect(panel).toContainText("Bank฿200.00 → ฿233.00");
@@ -153,20 +159,22 @@ test("the desktop panel shows a Correction's changes and a Refund's allowance", 
   await expect(page.getByText("None recorded")).toBeVisible();
   const detailUrl = page.url();
 
-  // A Correction reverses its saved movement before applying the edit.
+  // A Correction disables Save until a field changes and reverses its saved movement first.
   await page.goto(`${detailUrl}/edit`);
   const correction = main.getByRole("region", {
     name: "Edit expense summary",
   });
   await expect(correction).toContainText("No changes yet");
-  await expect(correction).toContainText("Cash฿500.00 → ฿500.00");
-  // A fixed type shows one Type label, the section title's.
+  await expect(correction).toContainText("Cash฿500.00Unchanged");
+  await expect(correction.getByRole("button", { name: "Save" })).toBeDisabled();
+  // A fixed type shows one Type label in the compact top strip.
   expect(
     await visibleTexts(
       main.locator("form > div").getByText("Type", { exact: true }),
     ),
   ).toBe(1);
   await main.getByLabel("Amount").fill("450");
+  await expect(correction.getByRole("button", { name: "Save" })).toBeEnabled();
   await expect(correction).toContainText("Amount฿500.00 → ฿450.00");
   await expect(correction).toContainText("Cash฿500.00 → ฿550.00");
   // Moved to another wallet, both show; a balance below zero keeps its minus.
@@ -177,13 +185,18 @@ test("the desktop panel shows a Correction's changes and a Refund's allowance", 
   await main.getByRole("link", { name: "Cancel" }).click();
   await expect(page).toHaveURL(detailUrl);
 
-  // A Refund shows its expense, spent, and the Refund allowance now → after.
+  // A Refund shows its original expense, its own inputs, and the Refund allowance now → after.
   await page.goto(`${detailUrl}/refund`);
   const refund = main.getByRole("region", { name: "Record refund summary" });
-  await expect(refund).toContainText("Amount−฿500.00");
+  await expect(refund).toContainText(
+    "Original expenseUncategorized · −฿500.00",
+  );
+  await expect(refund).toContainText("Refund amount฿500.00");
+  await expect(refund).toContainText("Received inCash");
   // The amount starts at the whole allowance.
   await expect(refund).toContainText("Refund allowance฿500.00 → ฿0.00");
   await main.getByLabel("Amount").fill("50");
+  await expect(refund).toContainText("Refund amount฿50.00");
   await expect(refund).toContainText("Refund allowance฿500.00 → ฿450.00");
   await expect(refund).toContainText("Cash฿500.00 → ฿550.00");
   await refund.getByRole("button", { name: "Save" }).click();

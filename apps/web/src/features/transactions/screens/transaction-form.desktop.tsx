@@ -6,10 +6,12 @@ import {
   TransactionEditFooter,
   TransactionSaveButton,
 } from "@/features/transactions/components/transaction-form-actions";
+import { LinkedExpenseChip } from "@/features/transactions/components/transaction-form-fields";
 import {
   AmountSection,
   CategorySection,
   DateSection,
+  DestinationWalletSection,
   NoteSection,
   ServerErrorNotice,
   SourceWalletSection,
@@ -22,6 +24,7 @@ import type {
   TransactionFormProps,
 } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { useTransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
+import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/helpers/cn";
 import { isPlainClick } from "@/shared/helpers/plain-click";
@@ -51,9 +54,10 @@ function Cancel({ href }: Readonly<CancelProps>) {
 
 interface SaveButtonProps {
   entryForm: TransactionEntryForm;
+  unchanged?: boolean;
 }
 
-function SaveButton({ entryForm }: Readonly<SaveButtonProps>) {
+function SaveButton({ entryForm, unchanged }: Readonly<SaveButtonProps>) {
   const { form, wallets, pending } = entryForm;
   return (
     <form.Subscribe
@@ -70,6 +74,7 @@ function SaveButton({ entryForm }: Readonly<SaveButtonProps>) {
           wallets={wallets}
           pending={pending}
           plain
+          unchanged={unchanged}
           className="w-full"
           {...state}
         />
@@ -80,86 +85,116 @@ function SaveButton({ entryForm }: Readonly<SaveButtonProps>) {
 
 interface FormSectionProps {
   title: string;
-  description: string;
   children: React.ReactNode;
 }
 
-/**
- * One titled group of fields. From a 32rem card (a 1440px window with the sidebar open) the
- * title and its description sit beside the fields; below it the title alone
- * sits above them.
- */
-function FormSection({
-  title,
-  description,
-  children,
-}: Readonly<FormSectionProps>) {
+/** One compact titled group of fields, keeping visual order aligned with entry order. */
+function FormSection({ title, children }: Readonly<FormSectionProps>) {
   return (
     // Unnamed on purpose: a section named "Amount and wallet" would answer to the Amount label too.
-    <section className="grid grid-cols-1 gap-4 border-t py-6 first:border-t-0 @min-[32rem]:grid-cols-[11rem_minmax(0,1fr)] @min-[32rem]:gap-8">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-foreground text-base font-semibold">{title}</h2>
-        <p className="text-muted-foreground hidden text-sm @min-[32rem]:block">
-          {description}
-        </p>
-      </header>
-      <div className="grid grid-cols-1 items-start gap-6 *:min-w-0">
+    <section className="flex flex-col gap-4 border-t py-5 first:border-t-0">
+      <h2 className="text-foreground text-base font-semibold">{title}</h2>
+      <div className="grid grid-cols-1 items-start gap-5 *:min-w-0">
         {children}
       </div>
     </section>
   );
 }
 
+interface FixedTypeStripProps {
+  entryForm: TransactionEntryForm;
+}
+
+function FixedTypeStrip({ entryForm }: Readonly<FixedTypeStripProps>) {
+  const { entry, linked } = entryForm;
+  if (!entry.fixedType) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-3 border-b py-4">
+      <div className="flex items-center justify-between gap-4 text-sm">
+        <span className="text-muted-foreground font-medium">Type</span>
+        <span className="font-semibold">
+          {TRANSACTION_TYPE_LABELS[entry.fixedType]}
+        </span>
+      </div>
+      {linked && <LinkedExpenseChip expense={linked} />}
+    </div>
+  );
+}
+
 /**
- * The entry form from 1024px: a card of titled sections in entry order on 7
- * of 12 columns, and a sticky summary panel ending with Save on the other 5.
+ * The entry form from 1024px: mode-aware titled sections in a bounded
+ * workspace beside a fixed-width sticky summary rail ending with Save.
  */
 export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
   const entryForm = useTransactionEntryForm(props, "desktop");
-  const { wallets, editing, entry, pending, submit } = entryForm;
+  const { form, wallets, editing, linked, entry, pending, submit } = entryForm;
 
   return (
     <form
       noValidate
-      className="grid grid-cols-12 items-start gap-8"
+      className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
       onSubmit={submit}
     >
-      <div className="col-span-7 flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6">
         <ServerErrorNotice entryForm={entryForm} />
-        <div className="bg-card shadow-card @container rounded-2xl px-6">
+        <div className="bg-card shadow-card rounded-2xl px-6">
+          <FixedTypeStrip entryForm={entryForm} />
           <TransactionFieldset entryForm={entryForm}>
             {(busy) => (
-              <>
-                <FormSection
-                  title="Type"
-                  description="Which way the money moved."
-                >
-                  <TypeSection entryForm={entryForm} desktop />
-                </FormSection>
-                <FormSection
-                  title="Amount and wallet"
-                  description="How much moved, and which wallet it touches."
-                >
-                  <AmountSection entryForm={entryForm} />
-                  <SourceWalletSection entryForm={entryForm} desktop />
-                </FormSection>
-                <FormSection
-                  title="Category and tags"
-                  description="What it was for, as reports group it."
-                >
-                  <CategorySection entryForm={entryForm} busy={busy} desktop />
-                  <div className="empty:hidden">
-                    <TagsSection entryForm={entryForm} busy={busy} desktop />
-                  </div>
-                </FormSection>
-                <FormSection
-                  title="Date and note"
-                  description="When it happened, and anything to remember."
-                >
-                  <DateSection entryForm={entryForm} busy={busy} desktop />
-                  <NoteSection entryForm={entryForm} />
-                </FormSection>
-              </>
+              <form.Subscribe selector={(state) => state.values.type}>
+                {(type) => (
+                  <>
+                    <FormSection
+                      title={
+                        type === "transfer"
+                          ? "Amount and wallets"
+                          : "Amount and wallet"
+                      }
+                    >
+                      <AmountSection entryForm={entryForm} desktop />
+                      {!entry.fixedType && (
+                        <TypeSection entryForm={entryForm} desktop />
+                      )}
+                      <SourceWalletSection entryForm={entryForm} desktop />
+                      {type === "transfer" && (
+                        <DestinationWalletSection
+                          entryForm={entryForm}
+                          desktop
+                        />
+                      )}
+                    </FormSection>
+                    {type !== "transfer" && (
+                      <FormSection
+                        title={
+                          type === "refund" &&
+                          (!linked || linked.tags.length === 0)
+                            ? "Category"
+                            : "Category and tags"
+                        }
+                      >
+                        <CategorySection
+                          entryForm={entryForm}
+                          busy={busy}
+                          desktop
+                        />
+                        <div className="empty:hidden">
+                          <TagsSection
+                            entryForm={entryForm}
+                            busy={busy}
+                            desktop
+                          />
+                        </div>
+                      </FormSection>
+                    )}
+                    <FormSection title="Date and note">
+                      <DateSection entryForm={entryForm} busy={busy} desktop />
+                      <NoteSection entryForm={entryForm} />
+                    </FormSection>
+                  </>
+                )}
+              </form.Subscribe>
             )}
           </TransactionFieldset>
         </div>
@@ -173,17 +208,16 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
           </div>
         )}
       </div>
-      <aside className="sticky top-24 col-span-5 min-w-0">
-        <EntrySummaryPanel
-          entryForm={entryForm}
-          actions={
-            <>
-              <SaveButton entryForm={entryForm} />
-              <Cancel href={entry.cancelHref} />
-            </>
-          }
-        />
-      </aside>
+      <EntrySummaryPanel
+        entryForm={entryForm}
+        className="sticky top-24 max-h-[calc(100dvh-7rem)] min-w-0"
+        actions={({ unchanged }) => (
+          <>
+            <SaveButton entryForm={entryForm} unchanged={unchanged} />
+            <Cancel href={entry.cancelHref} />
+          </>
+        )}
+      />
     </form>
   );
 }

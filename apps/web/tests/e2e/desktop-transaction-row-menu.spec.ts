@@ -220,10 +220,15 @@ test("desktop row menu returns keep the history page, filters and sort", {
     expect(url.searchParams.has("created")).toBe(created);
   };
 
-  // Cancel returns to the same page without a highlight.
+  // Cancel and Back both return to the same page without a highlight.
   await menu("80.00").click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await main.getByRole("link", { name: "Cancel" }).click();
+  await expect(row("80.00")).toBeVisible();
+  expectKeptPage(false);
+  await menu("80.00").click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await main.getByRole("link", { name: "Back to transactions" }).click();
   await expect(row("80.00")).toBeVisible();
   expectKeptPage(false);
 
