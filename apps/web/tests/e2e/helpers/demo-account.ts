@@ -8,7 +8,7 @@ const walletsSchema = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 const transactionsSchema = z.object({
-  items: z.array(z.object({ id: z.string() })),
+  items: z.array(z.object({ id: z.string(), type: z.string() })),
 });
 
 /** The test API writes the seeded demo Account's credentials to this file. */
@@ -62,4 +62,15 @@ export async function firstTransactionId(
     throw new Error("The sample ledger has no transactions");
   }
   return first.id;
+}
+
+/** One expense id from the sample ledger, for its Correction and Refund routes. */
+export async function firstExpenseId(page: Readonly<Page>): Promise<string> {
+  const expense = transactionsSchema
+    .parse(await fetchDemoPath(page, "transactions?pageSize=50"))
+    .items.find((transaction) => transaction.type === "expense");
+  if (!expense) {
+    throw new Error("The sample ledger has no expense");
+  }
+  return expense.id;
 }

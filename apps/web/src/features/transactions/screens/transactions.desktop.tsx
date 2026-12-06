@@ -13,6 +13,7 @@ import {
 } from "@/features/transactions/components/transaction-history";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionRowActions } from "@/features/transactions/components/transaction-row-actions";
+import { TransactionSavedElsewhereNotice } from "@/features/transactions/components/transaction-saved-elsewhere-notice";
 import {
   changeHistoryTable,
   historyTableSettings,
@@ -136,6 +137,10 @@ export function TransactionsDesktop({
     <Page layout="wide">
       <TitleBar title="Transactions" />
       {search.deleted === 1 && <TransactionDeletedNotice />}
+      <TransactionSavedElsewhereNotice
+        savedId={search.created}
+        rows={transactions}
+      />
       {showSummaryStrip && (
         <SummaryStrip items={transactionSummaryItems(summary, total)} />
       )}

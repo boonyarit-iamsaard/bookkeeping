@@ -1,6 +1,6 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { EllipsisVertical, Pencil, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "@/core/api/openapi.gen";
@@ -39,6 +39,10 @@ export function TransactionRowMenu({
     ...transactionQueries.refunds(transaction.id),
     enabled: open && transaction.type === "expense",
   });
+  // Edit and Refund carry this page, filters and sort, so they return to it.
+  const origin = useLocation({
+    select: (location) => `${location.pathname}${location.searchStr}`,
+  });
   const name = transaction.category
     ? categoryLabel(transaction.category)
     : TRANSACTION_TYPE_LABELS[transaction.type];
@@ -59,6 +63,7 @@ export function TransactionRowMenu({
             <Link
               to="/transactions/$transactionId/edit"
               params={{ transactionId: transaction.id }}
+              search={{ origin }}
             />
           }
         >
@@ -71,6 +76,7 @@ export function TransactionRowMenu({
               <Link
                 to="/transactions/$transactionId/refund"
                 params={{ transactionId: transaction.id }}
+                search={{ origin }}
               />
             }
           >

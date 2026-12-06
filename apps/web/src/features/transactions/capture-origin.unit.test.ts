@@ -4,6 +4,8 @@ import {
   captureReturnHref,
   captureSearchForLocation,
   parseCaptureOrigin,
+  parseRowOrigin,
+  rowReturnHref,
 } from "@/features/transactions/capture-origin";
 
 const APP_PATHNAMES = new Set([
@@ -103,6 +105,46 @@ describe("parseCaptureOrigin", () => {
     );
     expect(captureReturnHref(origin, "new-id")).toBe(
       "/wallets/new?page=2&created=new-id",
+    );
+  });
+});
+
+describe("parseRowOrigin", () => {
+  test("keeps the history page a row menu opened from, filters and page included", () => {
+    expect(
+      parseRowOrigin("/transactions?type=expense&page=3", isSignedInPathname),
+    ).toEqual({ pathname: "/transactions", search: "?type=expense&page=3" });
+  });
+
+  test.each([
+    undefined,
+    "",
+    "https://example.com/transactions",
+    "//example.com/transactions",
+    "/nope",
+  ])("has no origin for a missing or unsafe one (%s)", (origin) => {
+    expect(parseRowOrigin(origin, isSignedInPathname)).toBeUndefined();
+  });
+});
+
+describe("rowReturnHref", () => {
+  test("returns to the same page of history, marking the saved row", () => {
+    const origin = parseRowOrigin(
+      "/transactions?type=expense&page=3&created=older-id",
+      isSignedInPathname,
+    );
+    expect(origin && rowReturnHref(origin, "saved-id")).toBe(
+      "/transactions?type=expense&page=3&created=saved-id",
+    );
+  });
+
+  test("keeps a wallet page's page too", () => {
+    const origin = parseRowOrigin(
+      "/wallets/wallet-1?page=2",
+      isSignedInPathname,
+    );
+    expect(origin && rowReturnHref(origin, "saved-id")).toBe(
+      "/wallets/wallet-1?page=2&created=saved-id",
     );
   });
 });

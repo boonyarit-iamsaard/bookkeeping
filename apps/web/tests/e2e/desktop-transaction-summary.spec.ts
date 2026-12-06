@@ -36,7 +36,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await plus.click();
   await main.getByRole("radio", { name: "Income" }).click();
   await main.getByLabel("Amount").fill("500");
-  await main.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
+  await main.getByRole("button", { name: "Save", exact: true }).click();
   await expectSavedRecord(page);
   await expectSummary(page, {
     income: "฿500.00",
@@ -50,7 +50,7 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   // Record an expense the same way.
   await plus.click();
   await main.getByLabel("Amount").fill("80");
-  await main.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
+  await main.getByRole("button", { name: "Save", exact: true }).click();
   await expectSavedRecord(page);
   await expectSummary(page, {
     income: "฿500.00",
@@ -71,9 +71,8 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await menu("80.00").click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await main.getByLabel("Amount").fill("70");
-  await main.getByRole("button", { name: "Save ฿70.00 · Cash" }).click();
-  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+$/);
-  await page.goto("/transactions");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",
@@ -87,9 +86,8 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await menu("70.00").click();
   await page.getByRole("menuitem", { name: "Refund" }).click();
   await main.getByLabel("Amount").fill("10");
-  await main.getByRole("button", { name: "Save ฿10.00 · Cash" }).click();
-  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+$/);
-  await page.goto("/transactions");
+  await main.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",

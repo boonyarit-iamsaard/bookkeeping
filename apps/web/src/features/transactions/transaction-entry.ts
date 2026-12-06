@@ -29,8 +29,18 @@ export type EntryMode =
       captureOrigin: CaptureOrigin;
     }
   /** A new refund of one expense; the wallet is unset when the original is archived. */
-  | { kind: "refund"; expense: LinkedExpenseView; defaultWalletId: string }
-  | { kind: "correct"; transaction: EditableTransaction };
+  | {
+      kind: "refund";
+      expense: LinkedExpenseView;
+      defaultWalletId: string;
+      rowOrigin?: CaptureOrigin;
+    }
+  | {
+      kind: "correct";
+      transaction: EditableTransaction;
+      /** The history page a desktop row menu opened it from. */
+      rowOrigin?: CaptureOrigin;
+    };
 
 /** Everything the entry form shows, constrains, and sends for one mode. */
 export interface TransactionEntry {
@@ -44,6 +54,8 @@ export interface TransactionEntry {
   cancelHref: string;
   /** Set only for a new record that returns to its opening screen. */
   captureOrigin?: CaptureOrigin;
+  /** Set for a Correction or Refund that returns to the history page it opened from. */
+  rowOrigin?: CaptureOrigin;
   /** Set when the entry corrects a saved transaction in place. */
   correcting?: EditableTransaction;
 }
@@ -103,6 +115,16 @@ function openRecord({
   };
 }
 
+/** Back to the row menu's history page when it opened there, else to the detail. */
+function returnsOf(
+  rowOrigin: Readonly<CaptureOrigin> | undefined,
+  detailId: string,
+): Pick<TransactionEntry, "cancelHref" | "rowOrigin"> {
+  return rowOrigin
+    ? { cancelHref: captureOriginHref(rowOrigin), rowOrigin }
+    : { cancelHref: `/transactions/${detailId}` };
+}
+
 function openRefund(
   mode: Readonly<Extract<EntryMode, { kind: "refund" }>>,
   today: CalendarDate,
@@ -128,13 +150,14 @@ function openRefund(
     limits: limitsOf(expense),
     fixedType: "refund",
     linkedExpense: expense,
-    cancelHref: `/transactions/${expense.id}`,
+    ...returnsOf(mode.rowOrigin, expense.id),
   };
 }
 
 function openCorrection(
-  transaction: Readonly<EditableTransaction>,
+  mode: Readonly<Extract<EntryMode, { kind: "correct" }>>,
 ): TransactionEntry {
+  const { transaction } = mode;
   const { refundOf } = transaction;
   return {
     initialValues: {
@@ -152,7 +175,7 @@ function openCorrection(
     limits: refundOf ? limitsOf(refundOf) : undefined,
     fixedType: transaction.type,
     linkedExpense: refundOf,
-    cancelHref: `/transactions/${transaction.id}`,
+    ...returnsOf(mode.rowOrigin, transaction.id),
     correcting: transaction,
   };
 }
@@ -164,7 +187,7 @@ export function openEntry({
   today,
 }: Readonly<OpenEntryOptions>): TransactionEntry {
   if (mode.kind === "correct") {
-    return openCorrection(mode.transaction);
+    return openCorrection(mode);
   }
   if (mode.kind === "refund") {
     return openRefund(mode, today);

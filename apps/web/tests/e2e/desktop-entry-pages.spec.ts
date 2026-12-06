@@ -100,7 +100,7 @@ test("from 1024px New transaction is a page that returns to where it opened", {
 
   // Save returns to the origin with the new row highlighted.
   await main.getByLabel("Amount").fill("14");
-  await main.getByRole("button", { name: /^Save ฿/ }).click();
+  await main.getByRole("button", { name: "Save", exact: true }).click();
   const saved = await expectSavedRecord(page);
   await expect(saved).toContainText("−฿14.00");
   expect(new URL(page.url()).searchParams.get("type")).toBe("expense");
@@ -135,7 +135,7 @@ test("from 1024px Edit and Record refund are pages that return to the detail, an
   });
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("500");
-  await page.getByRole("button", { name: "Save ฿500.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expectSavedRecord(page);
   await page.locator("[data-transaction-row]").getByRole("link").click();
   await expect(page.getByText("None recorded")).toBeVisible();
@@ -172,7 +172,7 @@ test("from 1024px Edit and Record refund are pages that return to the detail, an
   await expect(page).toHaveURL(detailUrl);
   await edit.click();
   await main.getByLabel("Amount").fill("450");
-  await main.getByRole("button", { name: "Save ฿450.00 · Cash" }).click();
+  await main.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(detailUrl);
   await expect(main.getByText("450.00").first()).toBeVisible();
 
@@ -185,7 +185,7 @@ test("from 1024px Edit and Record refund are pages that return to the detail, an
     page.getByRole("heading", { name: "Record refund", level: 1 }),
   ).toBeVisible();
   await main.getByLabel("Amount").fill("50");
-  await main.getByRole("button", { name: "Save ฿50.00 · Cash" }).click();
+  await main.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(detailUrl);
   await expect(
     main.getByRole("list", { name: "Linked refunds" }),

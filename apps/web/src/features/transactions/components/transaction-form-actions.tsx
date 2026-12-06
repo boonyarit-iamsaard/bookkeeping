@@ -27,6 +27,8 @@ interface TransactionSaveButtonProps {
   amount: string;
   walletId: string;
   destinationWalletId: string | undefined;
+  /** Reads plain "Save", where a summary beside it already reads the entry back. */
+  plain?: boolean;
   className?: string;
 }
 
@@ -39,6 +41,7 @@ export function TransactionSaveButton({
   amount,
   walletId,
   destinationWalletId,
+  plain,
   className,
 }: Readonly<TransactionSaveButtonProps>) {
   return (
@@ -51,10 +54,12 @@ export function TransactionSaveButton({
         (type === "transfer" && wallets.length < 2) ||
         (type === "refund" && !walletId)
       }
-      className={cn(type === "transfer" && "h-auto", className)}
+      className={cn(type === "transfer" && !plain && "h-auto", className)}
     >
       {isSubmitting || pending ? (
         "Saving…"
+      ) : plain ? (
+        "Save"
       ) : (
         <SaveLabel
           type={type}

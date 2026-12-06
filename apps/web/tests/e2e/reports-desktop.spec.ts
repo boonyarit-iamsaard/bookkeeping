@@ -32,7 +32,7 @@ test("the desktop grid pairs the net with the month, the charts, and the balance
   });
   await page.goto("/transactions/new");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save ฿80.00 · Cash" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expectSavedRecord(page);
 
   await page.goto("/reports");

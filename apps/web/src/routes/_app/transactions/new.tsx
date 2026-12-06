@@ -1,3 +1,4 @@
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
   categoryQueries,
@@ -6,6 +7,7 @@ import {
   walletQueries,
 } from "@/core/api/queries";
 import { isSignedInPathname } from "@/core/router/router";
+import { RootErrorBoundary } from "@/core/shell/root-error-boundary";
 import {
   captureSearchSchema,
   parseCaptureOrigin,
@@ -13,6 +15,7 @@ import {
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
 import {
   TransactionEntryDesktop,
+  TransactionEntryDesktopError,
   TransactionEntryDesktopLoading,
 } from "@/features/transactions/screens/transaction-entry.desktop";
 import {
@@ -48,6 +51,14 @@ function NewTransactionLoading() {
   );
 }
 
+function NewTransactionError(props: Readonly<ErrorComponentProps>) {
+  return useIsDesktop() ? (
+    <TransactionEntryDesktopError reset={props.reset} />
+  ) : (
+    <RootErrorBoundary {...props} />
+  );
+}
+
 export const Route = createFileRoute("/_app/transactions/new")({
   head: () => ({ meta: [{ title: "New transaction" }] }),
   validateSearch: captureSearchSchema,
@@ -60,6 +71,7 @@ export const Route = createFileRoute("/_app/transactions/new")({
     ]);
   },
   pendingComponent: NewTransactionLoading,
+  errorComponent: NewTransactionError,
   staticData: { form: true },
   component: NewTransactionPage,
 });

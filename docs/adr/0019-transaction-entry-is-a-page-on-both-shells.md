@@ -12,12 +12,18 @@ their existing addresses, as they are on phone. This replaces ADR 0017's
 data on both shells.
 
 - Every way in is a link, so a Ctrl or ⌘ click opens a new tab and a reload
-  keeps the form. The top bar's New transaction carries the screen it opened
-  from as `origin`.
-- Save on New returns to that origin with the new row highlighted; Save on a
-  Correction or Refund returns to the transaction's detail. Cancel and the
-  back link work as on phone, and Escape on the page does nothing.
-- The desktop form keeps its look: one card with Cancel and Save in its foot.
+  keeps the form. The top bar's New transaction, and a history or wallet
+  table's row menu Edit and Refund, carry the screen they opened from as
+  `origin`.
+- On desktop you finish where you started. Save on New returns to its origin
+  on page 1 with the new row highlighted. Edit and Refund from a row menu
+  return to the same page with its filters and sort, Save highlighting the
+  row and Cancel not. From the detail screen, or from an address with no
+  origin, Save and Cancel return to the detail. When the saved row is not on
+  the page returned to, a one-line notice above the list says so and links to
+  its detail. Escape on the page does nothing. Phone keeps its own returns.
+- The desktop form is one card beside an Entry Summary panel that holds Save
+  and Cancel.
 - New wallet stays a dialog over its screen, as it is short and is not
   transaction entry.
 

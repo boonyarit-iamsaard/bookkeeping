@@ -157,6 +157,40 @@ describe("openEntry", () => {
     });
   });
 
+  test("returns a row menu's Correction or Refund to the history page it opened from", () => {
+    const rowOrigin = {
+      pathname: "/transactions",
+      search: "?page=2&created=older-id",
+    };
+    const transaction: EditableTransaction = {
+      id: "expense-1",
+      type: "expense",
+      walletId: "cash",
+      categoryId: "groceries",
+      destinationWalletId: "",
+      amountText: "500.00",
+      transactionDate: "2026-09-02",
+      note: "",
+      tagIds: [],
+      recordedLabel: "2 Sep 2026, 12:04",
+    };
+    const correction = openEntry({
+      mode: { kind: "correct", transaction, rowOrigin },
+      categories,
+      today,
+    });
+    const refund = openEntry({
+      mode: { kind: "refund", expense, defaultWalletId: "cash", rowOrigin },
+      categories,
+      today,
+    });
+
+    for (const entry of [correction, refund]) {
+      expect(entry.cancelHref).toBe("/transactions?page=2");
+      expect(entry.rowOrigin).toEqual(rowOrigin);
+    }
+  });
+
   test("corrects a refund within what is left on its expense", () => {
     const transaction: EditableTransaction = {
       id: "refund-1",

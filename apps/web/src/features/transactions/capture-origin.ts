@@ -24,6 +24,9 @@ export const captureSearchSchema = z.object({
   wallet: searchValue,
 });
 
+/** Search parameters accepted by the Correction and Refund routes. */
+export const rowSearchSchema = captureSearchSchema.pick({ origin: true });
+
 function pathWithSearch({ pathname, search }: Readonly<CaptureOrigin>): string {
   return `${pathname}${search}`;
 }
@@ -62,19 +65,20 @@ function captureLinkSearch(
 }
 
 /**
- * Accepts only same-app absolute paths to a signed-in screen other than capture,
- * keeping their query string.
+ * The screen a row menu's Edit or Refund opened from, under the same rules as
+ * capture's origin; none when missing or unsafe, so the entry returns to the
+ * transaction's detail.
  */
-export function parseCaptureOrigin(
+export function parseRowOrigin(
   origin: string | undefined,
   isSignedInPathname: (pathname: string) => boolean,
-): CaptureOrigin {
+): CaptureOrigin | undefined {
   if (
     !origin?.startsWith("/") ||
     origin.startsWith("//") ||
     origin.includes("\\")
   ) {
-    return homeCaptureOrigin();
+    return undefined;
   }
 
   try {
@@ -84,12 +88,23 @@ export function parseCaptureOrigin(
       isCapturePathname(url.pathname) ||
       !isSignedInPathname(url.pathname)
     ) {
-      return homeCaptureOrigin();
+      return undefined;
     }
     return { pathname: url.pathname, search: url.search };
   } catch {
-    return homeCaptureOrigin();
+    return undefined;
   }
+}
+
+/**
+ * Accepts only same-app absolute paths to a signed-in screen other than capture,
+ * keeping their query string.
+ */
+export function parseCaptureOrigin(
+  origin: string | undefined,
+  isSignedInPathname: (pathname: string) => boolean,
+): CaptureOrigin {
+  return parseRowOrigin(origin, isSignedInPathname) ?? homeCaptureOrigin();
 }
 
 /**
@@ -131,6 +146,16 @@ export function captureReturnHref(
 ): string {
   const url = urlForCaptureOrigin(origin);
   resetHistoryPage(url);
+  url.searchParams.set(ARRIVAL_KEY, transactionId);
+  return pathWithSearch(url);
+}
+
+/** A row menu's return: the same page, filters and sort, with the saved row marked. */
+export function rowReturnHref(
+  origin: Readonly<CaptureOrigin>,
+  transactionId: string,
+): string {
+  const url = urlForCaptureOrigin(origin);
   url.searchParams.set(ARRIVAL_KEY, transactionId);
   return pathWithSearch(url);
 }

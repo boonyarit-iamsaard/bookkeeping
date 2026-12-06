@@ -8,7 +8,10 @@ import type { components } from "@/core/api/openapi.gen";
 import { describeRejection } from "@/core/api/rejection-wording";
 import { useFormWrites } from "@/core/api/use-form-writes";
 import type { ApiRejection } from "@/core/api/write-submission";
-import { captureReturnHref } from "@/features/transactions/capture-origin";
+import {
+  captureReturnHref,
+  rowReturnHref,
+} from "@/features/transactions/capture-origin";
 import type {
   CategoryOption,
   WalletOption,
@@ -66,7 +69,7 @@ export function useTransactionForm({
   today,
   returnToDetail = false,
 }: Readonly<UseTransactionFormOptions>) {
-  const { captureOrigin, limits, cancelHref } = entry;
+  const { captureOrigin, rowOrigin, limits, cancelHref } = entry;
   const navigate = useNavigate();
   const schema = useMemo(
     () =>
@@ -83,6 +86,8 @@ export function useTransactionForm({
   async function returnFrom(saved: Readonly<Transaction>) {
     if (captureOrigin) {
       await navigate({ href: captureReturnHref(captureOrigin, saved.id) });
+    } else if (rowOrigin) {
+      await navigate({ href: rowReturnHref(rowOrigin, saved.id) });
     } else if (returnToDetail) {
       // A correction or refund cancels to its detail, so it saves to it too.
       await navigate({ href: cancelHref });

@@ -149,25 +149,34 @@ export function AmountSection({
   );
 }
 
+/** On desktop the section title reads "Type", so the label is for screen readers only. */
 export function TypeSection({
   entryForm: { form, entry, linked, editing, changeType },
+  desktop,
 }: Readonly<SectionProps>) {
+  const labelClassName = desktop ? "sr-only" : undefined;
   return (
     <TransactionTypeField
       fixedType={entry.fixedType}
       linked={linked}
       editing={editing}
+      labelClassName={labelClassName}
     >
       <form.Field name="type">
         {(field) => (
           <Field>
-            <FieldLabel id="transaction-type-label">Type</FieldLabel>
+            <FieldLabel id="transaction-type-label" className={labelClassName}>
+              Type
+            </FieldLabel>
             <SegmentedControl
               name={field.name}
               aria-labelledby="transaction-type-label"
               options={TYPE_OPTIONS}
               value={field.state.value}
               onValueChange={changeType}
+              // Fitted to its three segments, 40px tall, as the desktop fields.
+              className={cn(desktop && "w-fit sm:h-10")}
+              optionClassName={cn(desktop && "px-5")}
             />
           </Field>
         )}

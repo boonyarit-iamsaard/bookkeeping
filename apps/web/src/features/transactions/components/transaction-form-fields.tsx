@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import { cn } from "@/shared/helpers/cn";
 
 // The capture form's pieces: its cards, fixed labels, the type once it is
 // fixed, chips, wallet choice, and the readbacks of what Save will record and
@@ -86,13 +87,17 @@ export function SaveLabel({
 
 interface FixedLabelProps {
   children: React.ReactNode;
+  className?: string;
 }
 
-export function FixedLabel({ children }: Readonly<FixedLabelProps>) {
+export function FixedLabel({ children, className }: Readonly<FixedLabelProps>) {
   return (
     <span
       data-slot="field-label"
-      className="flex items-center gap-2 text-sm leading-none font-medium select-none"
+      className={cn(
+        "flex items-center gap-2 text-sm leading-none font-medium select-none",
+        className,
+      )}
     >
       {children}
     </span>
@@ -182,6 +187,8 @@ interface TransactionTypeFieldProps {
   fixedType: TransactionType | undefined;
   linked: LinkedExpenseView | undefined;
   editing: EditableTransaction | undefined;
+  /** Hides the "Type" label from sight when a section title already reads "Type". */
+  labelClassName?: string;
   children: React.ReactNode;
 }
 
@@ -189,12 +196,13 @@ export function TransactionTypeField({
   fixedType,
   linked,
   editing,
+  labelClassName,
   children,
 }: Readonly<TransactionTypeFieldProps>) {
   if (linked) {
     return (
       <Field className="min-w-0">
-        <FixedLabel>Type</FixedLabel>
+        <FixedLabel className={labelClassName}>Type</FixedLabel>
         <p className="flex min-h-6 items-center font-semibold">Refund</p>
         <LinkedExpenseChip expense={linked} />
         <FieldDescription>
@@ -208,7 +216,7 @@ export function TransactionTypeField({
   if (fixedType) {
     return (
       <Field>
-        <FixedLabel>Type</FixedLabel>
+        <FixedLabel className={labelClassName}>Type</FixedLabel>
         <p className="flex min-h-6 items-center font-semibold">
           {TRANSACTION_TYPE_LABELS[fixedType]}
         </p>
@@ -256,7 +264,18 @@ export function WalletSelect({
       value={value || null}
       onValueChange={(next) => onValueChange(next ?? "")}
     >
-      <SelectTrigger id={id} onBlur={onBlur} {...aria}>
+      <SelectTrigger
+        id={id}
+        onBlur={onBlur}
+        onKeyDown={(event) => {
+          // On desktop Enter on the closed field saves, as the other pickers do.
+          if (desktop && event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.closest("form")?.requestSubmit();
+          }
+        }}
+        {...aria}
+      >
         <SelectValue>
           {(selected: string | null) => {
             const wallet = selected ? byId.get(selected) : undefined;
