@@ -163,14 +163,28 @@ test("desktop New transaction drawer refreshes in place and shows floating Saved
     openingDate: addDays(today, -3),
   });
 
-  // Opened from Reports: saving closes the drawer, stays on /reports, and shows floating Saved notice,
-  // which retires when navigating to another route.
-  await page.goto("/reports");
+  // Opened from Home: saving closes the drawer, stays on /, and shows the floating Saved notice
+  // with an action to reopen the transaction's Correction in the drawer.
+  await page.goto("/");
   const plus = page
     .getByRole("banner")
     .getByRole("link", { name: "New transaction" });
   await plus.click();
   const drawer = page.getByRole("dialog", { name: "New transaction" });
+  await drawer.getByLabel("Amount").fill("31");
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  const homeNotice = page.getByRole("status").filter({ hasText: "Saved." });
+  await expect(homeNotice).toBeVisible();
+  await expect(
+    homeNotice.getByRole("link", { name: "View transaction" }),
+  ).toBeVisible();
+
+  // Opened from Reports: saving closes the drawer, stays on /reports, and shows floating Saved notice,
+  // which retires when navigating to another route.
+  await page.goto("/reports");
+  await plus.click();
   await drawer.getByLabel("Amount").fill("42");
   await drawer.getByRole("button", { name: "Save", exact: true }).click();
   await expect(drawer).toHaveCount(0);
@@ -263,7 +277,7 @@ test("desktop Correction and Record refund drawers support in-drawer Back naviga
     editExpense.getByRole("list", { name: "Linked refunds" }),
   ).toContainText("฿20.00");
 
-  // Click linked refund row -> Edit refund with ‹ Back -> Delete refund -> returns to parent Correction with notice.
+  // Click linked refund row -> Edit refund with ‹ Back -> Save -> pops back to parent Correction with updated Refunds list.
   await editExpense
     .getByRole("list", { name: "Linked refunds" })
     .getByRole("link")
@@ -272,6 +286,20 @@ test("desktop Correction and Record refund drawers support in-drawer Back naviga
   const editRefund = page.getByRole("dialog", { name: "Edit refund" });
   await expect(editRefund).toBeVisible();
   await expect(editRefund.getByRole("button", { name: "Back" })).toBeVisible();
+  await editRefund.getByLabel("Amount").fill("15");
+  await editRefund.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editExpense).toBeVisible();
+  await expect(
+    editExpense.getByRole("list", { name: "Linked refunds" }),
+  ).toContainText("฿15.00");
+
+  // Reopen linked refund row -> Delete refund -> returns to parent Correction with notice.
+  await editExpense
+    .getByRole("list", { name: "Linked refunds" })
+    .getByRole("link")
+    .first()
+    .click();
+  await expect(editRefund).toBeVisible();
   await editRefund.getByRole("button", { name: "Delete refund" }).click();
   const confirmRefund = page.getByRole("alertdialog", {
     name: "Delete this refund?",

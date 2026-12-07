@@ -24,6 +24,7 @@ export interface BalancePreview {
   name: string;
   now: bigint;
   after: bigint | null;
+  role?: "from" | "to";
 }
 
 export interface EntryPreview {
@@ -144,7 +145,19 @@ function balancesOf({
       applied === null
         ? null
         : balance - (reversed.get(id) ?? 0n) + (applied.get(id) ?? 0n);
-    return [{ id, name, now: balance, after }];
+    const role =
+      values.type === "transfer"
+        ? id === values.walletId
+          ? "from"
+          : id === values.destinationWalletId
+            ? "to"
+            : undefined
+        : undefined;
+    return [
+      role
+        ? { id, name, now: balance, after, role }
+        : { id, name, now: balance, after },
+    ];
   });
 }
 

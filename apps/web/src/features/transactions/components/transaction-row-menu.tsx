@@ -17,7 +17,7 @@ import {
   DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { isPlainClick } from "@/shared/helpers/plain-click";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type ApiTransaction = components["schemas"]["Transaction"];
 
@@ -63,12 +63,11 @@ export function TransactionRowMenu({
               <Link
                 to="/transactions/$transactionId/refund"
                 params={{ transactionId: transaction.id }}
-                onClick={(event) => {
-                  if (openRefund && isPlainClick(event)) {
-                    event.preventDefault();
-                    openRefund({ expenseId: transaction.id });
-                  }
-                }}
+                onClick={openInPlace(
+                  openRefund
+                    ? () => openRefund({ expenseId: transaction.id })
+                    : null,
+                )}
               />
             }
           >

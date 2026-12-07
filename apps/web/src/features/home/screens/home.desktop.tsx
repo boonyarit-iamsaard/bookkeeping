@@ -14,10 +14,7 @@ import {
   RECENT_TRANSACTION_COLUMNS,
   transactionRowProps,
 } from "@/features/transactions/components/transaction-columns";
-import {
-  useDrawerSavedTransactionId,
-  useReportDrawerSavedVisible,
-} from "@/features/transactions/components/transaction-drawer";
+import { useDrawerSavedTransactionId } from "@/features/transactions/components/transaction-drawer";
 import { EmptyWallets } from "@/features/wallets/components/wallet-list";
 import { WalletTable } from "@/features/wallets/components/wallet-table";
 import { WalletsTotal } from "@/features/wallets/components/wallet-total";
@@ -59,12 +56,6 @@ export function HomeDesktop({
     useHomeReads(initialToday);
   const drawerSavedId = useDrawerSavedTransactionId();
   const effectiveSavedId = drawerSavedId ?? savedId;
-  useReportDrawerSavedVisible(
-    Boolean(
-      drawerSavedId &&
-        recent.some((transaction) => transaction.id === drawerSavedId),
-    ),
-  );
   // The trend's six months end with this one, so the one before is last month.
   const previous = useSuspenseQueries({
     queries: createHomeQueryPlan(today).trend(),

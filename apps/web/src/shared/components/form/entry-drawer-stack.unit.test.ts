@@ -53,7 +53,7 @@ describe("entryDrawerStack", () => {
     });
     expect(saved.saved).toEqual({ href: "/transactions", detail: "tx-1" });
 
-    const reopened = openDrawer(setDrawerDirty(opened, true), {
+    const reopened = openDrawer(setDrawerDirty(opened, { dirty: true }), {
       item: { kind: "edit", id: "tx-2" },
       href: "/transactions",
     });
@@ -68,7 +68,7 @@ describe("entryDrawerStack", () => {
       item: { kind: "edit", id: "exp-1" },
       href: "/transactions",
     });
-    const dirtyBase = setDrawerDirty(base, true);
+    const dirtyBase = setDrawerDirty(base, { dirty: true });
 
     const pushed = pushDrawerView(dirtyBase, { kind: "refund", id: "exp-1" });
     expect(activeDrawerView(pushed)).toEqual({ kind: "refund", id: "exp-1" });
@@ -76,7 +76,7 @@ describe("entryDrawerStack", () => {
     expect(pushed.dirty).toBe(false);
     expect(pushed.generation).toBe(dirtyBase.generation + 1);
 
-    const dirtyPushed = setDrawerDirty(pushed, true);
+    const dirtyPushed = setDrawerDirty(pushed, { dirty: true });
     const popped = popDrawerView(dirtyPushed);
     expect(activeDrawerView(popped)).toEqual({ kind: "edit", id: "exp-1" });
     expect(canGoBackInDrawer(popped)).toBe(false);
@@ -96,7 +96,7 @@ describe("entryDrawerStack", () => {
         item: { kind: "new" },
         href: "/transactions",
       }),
-      true,
+      { dirty: true },
     );
 
     const closed = closeDrawer(opened);
@@ -155,7 +155,7 @@ describe("entryDrawerStack", () => {
 
   test("setDrawerDirty ignores closed drawers and dismissSavedNotice clears saved", () => {
     const closed = createEntryDrawerState<View, string>();
-    expect(setDrawerDirty(closed, true)).toBe(closed);
+    expect(setDrawerDirty(closed, { dirty: true })).toBe(closed);
 
     const opened = openDrawer(closed, {
       item: { kind: "new" },
@@ -179,7 +179,7 @@ describe("entryDrawerStack", () => {
     });
     const child = setDrawerDirty(
       pushDrawerView(parent, { kind: "refund", id: "exp-1" }),
-      true,
+      { dirty: true },
     );
 
     const stale = completeChildDrawerSave(child, {
@@ -196,6 +196,23 @@ describe("entryDrawerStack", () => {
     expect(returned.dirty).toBe(false);
     expect(returned.saved).toBeNull();
     expect(returned.generation).toBe(child.generation + 1);
+
+    // Saving a stacked Correction (e.g. linked refund opened from an expense) also pops back.
+    const stackedEdit = pushDrawerView(parent, { kind: "edit", id: "ref-1" });
+    const returnedFromEdit = completeChildDrawerSave(stackedEdit, {
+      generation: stackedEdit.generation,
+    });
+    expect(isDrawerOpen(returnedFromEdit)).toBe(true);
+    expect(activeDrawerView(returnedFromEdit)).toEqual({
+      kind: "edit",
+      id: "exp-1",
+    });
+    expect(canGoBackInDrawer(returnedFromEdit)).toBe(false);
+
+    // Root frames cannot pop on save.
+    expect(
+      completeChildDrawerSave(parent, { generation: parent.generation }),
+    ).toBe(parent);
   });
 
   test("completeDrawerDelete closes root drawer with floating deleted notice or pops child with in-drawer notice", () => {

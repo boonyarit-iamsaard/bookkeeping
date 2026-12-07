@@ -2,7 +2,10 @@ import { useStore } from "@tanstack/react-form";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { parseApiMoney } from "@/core/api/money";
 import { walletQueries } from "@/core/api/queries";
-import type { EntryPreview } from "@/features/transactions/entry-preview";
+import type {
+  BalancePreview,
+  EntryPreview,
+} from "@/features/transactions/entry-preview";
 import {
   entryPreview,
   MISSING,
@@ -71,6 +74,16 @@ function BalanceRow({ label, now, after }: Readonly<BalanceRowProps>) {
   );
 }
 
+function balanceLabel(wallet: Readonly<BalancePreview>): string {
+  if (wallet.role === "from") {
+    return `From · ${wallet.name}`;
+  }
+  if (wallet.role === "to") {
+    return `To · ${wallet.name}`;
+  }
+  return wallet.name;
+}
+
 interface BalancePreviewListProps {
   preview: EntryPreview;
 }
@@ -84,7 +97,7 @@ function BalancePreviewList({ preview }: Readonly<BalancePreviewListProps>) {
       {preview.balances.map((wallet) => (
         <BalanceRow
           key={wallet.id}
-          label={wallet.name}
+          label={balanceLabel(wallet)}
           now={wallet.now}
           after={wallet.after}
         />

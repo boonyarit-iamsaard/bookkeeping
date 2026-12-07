@@ -130,8 +130,8 @@ test("the desktop entry page centers a single-column 30rem form with a compact b
     form.getByRole("button", { name: "Swap wallets" }),
   ).toBeEnabled();
   await chooseOption(main.getByLabel("To", { exact: true }), "Bank");
-  await expect(strip).toContainText("Cash฿1,000.00 → ฿967.00");
-  await expect(strip).toContainText("Bank฿200.00 → ฿233.00");
+  await expect(strip).toContainText("From · Cash฿1,000.00 → ฿967.00");
+  await expect(strip).toContainText("To · Bank฿200.00 → ฿233.00");
   await main.getByLabel("From", { exact: true }).focus();
   await page.keyboard.press("Enter");
   const saved = await expectSavedRecord(page);
@@ -149,13 +149,17 @@ test("the desktop balance strip shows Unchanged on a Correction and Refund allow
   await chooseOption(main.getByLabel("Wallet", { exact: true }), "Cash");
   await main.getByRole("button", { name: "Save" }).click();
   await expectSavedRecord(page);
-  await page
+  const editHref = await page
     .locator("[data-transaction-row]")
     .getByRole("link")
     .first()
-    .click();
+    .getAttribute("href");
+  if (!editHref) {
+    throw new Error("Missing transaction edit link");
+  }
+  await page.goto(editHref);
   await expect(page.getByText("None recorded")).toBeVisible();
-  const detailUrl = page.url().replace(/\/edit\?.*$/, "");
+  const detailUrl = page.url().replace(/\/edit(?:\?.*)?$/, "");
 
   // A Correction disables Save until a field changes and reverses its saved movement first.
   const strip = main.getByRole("region", {

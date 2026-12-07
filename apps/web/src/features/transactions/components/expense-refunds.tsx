@@ -9,7 +9,7 @@ import { canRecordRefund } from "@/features/transactions/linked-expense";
 import { ListSection, listCardClass } from "@/shared/components/list-section";
 import { Money } from "@/shared/components/money";
 import { buttonVariants } from "@/shared/components/ui/button";
-import { isPlainClick } from "@/shared/helpers/plain-click";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type ApiTransactionRefunds = components["schemas"]["TransactionRefunds"];
 
@@ -36,12 +36,11 @@ export function ExpenseRefundsView({
           <Link
             to="/transactions/$transactionId/refund"
             params={{ transactionId: expense.id }}
-            onClick={(event) => {
-              if (inDrawer && isPlainClick(event)) {
-                event.preventDefault();
-                inDrawer.openRefund({ expenseId: expense.id });
-              }
-            }}
+            onClick={openInPlace(
+              inDrawer
+                ? () => inDrawer.openRefund({ expenseId: expense.id })
+                : null,
+            )}
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             <Undo2 data-icon="inline-start" strokeWidth={1.75} />
@@ -69,15 +68,15 @@ export function ExpenseRefundsView({
               <Link
                 to="/transactions/$transactionId"
                 params={{ transactionId: refund.id }}
-                onClick={(event) => {
-                  if (inDrawer && isPlainClick(event)) {
-                    event.preventDefault();
-                    inDrawer.openCorrection({
-                      transactionId: refund.id,
-                      transactionType: "refund",
-                    });
-                  }
-                }}
+                onClick={openInPlace(
+                  inDrawer
+                    ? () =>
+                        inDrawer.openCorrection({
+                          transactionId: refund.id,
+                          transactionType: "refund",
+                        })
+                    : null,
+                )}
                 className="group/row hover:bg-accent/70 focus-visible:ring-ring/45 active:bg-accent flex min-h-16 items-center gap-3.5 px-4 py-3 transition-colors duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-inset motion-reduce:transition-none"
               >
                 <CategoryTile color={color}>

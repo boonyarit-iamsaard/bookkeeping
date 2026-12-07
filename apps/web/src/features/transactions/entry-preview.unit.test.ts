@@ -69,8 +69,14 @@ describe("recording a transaction", () => {
     });
 
     expect(preview.balances).toEqual([
-      { id: "bank", name: "Bank", now: 500_000n, after: 450_000n },
-      { id: "cash", name: "Cash", now: 100_000n, after: 150_000n },
+      {
+        id: "bank",
+        name: "Bank",
+        now: 500_000n,
+        after: 450_000n,
+        role: "from",
+      },
+      { id: "cash", name: "Cash", now: 100_000n, after: 150_000n, role: "to" },
     ]);
     expect(preview.unchanged).toBe(false);
   });
@@ -86,7 +92,9 @@ describe("recording a transaction", () => {
 
     expect(
       record({ type: "transfer", walletId: "bank", amount: "500" }).balances,
-    ).toEqual([{ id: "bank", name: "Bank", now: 500_000n, after: null }]);
+    ).toEqual([
+      { id: "bank", name: "Bank", now: 500_000n, after: null, role: "from" },
+    ]);
   });
 });
 

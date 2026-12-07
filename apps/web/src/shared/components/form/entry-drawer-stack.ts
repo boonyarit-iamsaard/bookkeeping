@@ -185,12 +185,12 @@ export function completeDrawerDelete<T, S>(
 /** Updates whether the active drawer form has unsaved changes. */
 export function setDrawerDirty<T, S>(
   state: Readonly<EntryDrawerState<T, S>>,
-  dirty: boolean,
+  options: Readonly<{ dirty: boolean }>,
 ): EntryDrawerState<T, S> {
-  if (state.openOn === null || state.dirty === dirty) {
+  if (state.openOn === null || state.dirty === options.dirty) {
     return state;
   }
-  return { ...state, dirty };
+  return { ...state, dirty: options.dirty };
 }
 
 /** Closes an open drawer and retires notices when the route changes. */

@@ -34,21 +34,11 @@ export interface EntryDrawerHost<S = void> {
   onDeleted?: () => void;
 }
 
-interface UseEntryDrawerOptions<T, S> {
-  /**
-   * When true for a stacked child view, saving pops back to the parent view
-   * instead of closing the drawer.
-   */
-  shouldPopOnSave?: (activeView: T, detail: S) => boolean;
-}
-
 /**
  * State and actions for a desktop right-hand entry drawer with a navigation
  * stack, location-scoped lifecycle, and stale-save guard.
  */
-export function useEntryDrawer<T, S = void>(
-  options?: Readonly<UseEntryDrawerOptions<T, S>>,
-) {
+export function useEntryDrawer<T, S = void>() {
   const { href } = useLocation();
   const [rawState, setRawState] = useState(() =>
     createEntryDrawerState<T, S>(),
@@ -60,8 +50,6 @@ export function useEntryDrawer<T, S = void>(
 
   const generationRef = useRef(state.generation);
   generationRef.current = state.generation;
-  const shouldPopOnSaveRef = useRef(options?.shouldPopOnSave);
-  shouldPopOnSaveRef.current = options?.shouldPopOnSave;
 
   const open = useCallback(
     (item: T) => {
@@ -87,23 +75,17 @@ export function useEntryDrawer<T, S = void>(
   }, []);
 
   const onDirtyChange = useCallback((dirty: boolean) => {
-    setRawState((current) => setDrawerDirty(current, dirty));
+    setRawState((current) => setDrawerDirty(current, { dirty }));
   }, []);
 
   const onSaved = useCallback(
     (detail: S) => {
       const generation = generationRef.current;
-      setRawState((current) => {
-        const active = activeDrawerView(current);
-        if (
-          active &&
-          canGoBackInDrawer(current) &&
-          shouldPopOnSaveRef.current?.(active, detail)
-        ) {
-          return completeChildDrawerSave(current, { generation });
-        }
-        return completeDrawerSave(current, { generation, detail, href });
-      });
+      setRawState((current) =>
+        canGoBackInDrawer(current)
+          ? completeChildDrawerSave(current, { generation })
+          : completeDrawerSave(current, { generation, detail, href }),
+      );
     },
     [href],
   );

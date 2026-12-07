@@ -29,7 +29,7 @@ import {
   EntryDrawer,
   useEntryDrawer,
 } from "@/shared/components/form/entry-drawer";
-import { isPlainClick } from "@/shared/helpers/plain-click";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type TransactionDrawerView =
   | {
@@ -124,12 +124,43 @@ export function useDrawerSavedTransactionId(): string | undefined {
  * screen's list so the floating Saved notice only appears when off-page or on
  * another screen.
  */
-export function useReportDrawerSavedVisible(visible: boolean): void {
+export function useReportDrawerSavedVisible({
+  visible,
+}: Readonly<{ visible: boolean }>): void {
   const report = useContext(ReportDrawerSavedVisible);
   useLayoutEffect(() => {
     report?.(visible);
     return () => report?.(false);
   }, [report, visible]);
+}
+
+interface UseDrawerSavedListHighlightOptions {
+  rows: readonly { id: string }[];
+  pending: boolean;
+  pastLastPage: boolean;
+  routeSavedId?: string;
+}
+
+/**
+ * Reports whether the drawer-saved transaction is visible in the current list
+ * and returns the effective `savedId` to highlight in the table.
+ */
+export function useDrawerSavedListHighlight({
+  rows,
+  pending,
+  pastLastPage,
+  routeSavedId,
+}: Readonly<UseDrawerSavedListHighlightOptions>): string | undefined {
+  const drawerSavedId = useDrawerSavedTransactionId();
+  useReportDrawerSavedVisible({
+    visible: Boolean(
+      drawerSavedId &&
+        !pending &&
+        !pastLastPage &&
+        rows.some((row) => row.id === drawerSavedId),
+    ),
+  });
+  return drawerSavedId ?? routeSavedId;
 }
 
 function drawerTitle(view: TransactionDrawerView | null): string {
@@ -188,9 +219,7 @@ export function TransactionDrawer({
     pop,
     drawer,
     host,
-  } = useEntryDrawer<TransactionDrawerView, SavedDrawerTransaction>({
-    shouldPopOnSave: (view) => view.kind === "refund",
-  });
+  } = useEntryDrawer<TransactionDrawerView, SavedDrawerTransaction>();
   const [visibleOnScreen, setVisibleOnScreen] = useState(false);
 
   const openNewTransaction = useCallback<OpenNewTransactionFn>(
@@ -264,15 +293,12 @@ export function TransactionDrawer({
                   <Link
                     to="/transactions/$transactionId"
                     params={{ transactionId: saved.id }}
-                    onClick={(event) => {
-                      if (isPlainClick(event)) {
-                        event.preventDefault();
-                        openCorrection({
-                          transactionId: saved.id,
-                          transactionType: saved.type,
-                        });
-                      }
-                    }}
+                    onClick={openInPlace(() =>
+                      openCorrection({
+                        transactionId: saved.id,
+                        transactionType: saved.type,
+                      }),
+                    )}
                     className="text-link font-semibold underline underline-offset-4"
                   >
                     View transaction

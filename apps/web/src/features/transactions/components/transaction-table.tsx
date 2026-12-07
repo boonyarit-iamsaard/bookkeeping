@@ -18,7 +18,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/helpers/cn";
-import { isPlainClick } from "@/shared/helpers/plain-click";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type ApiTransaction = components["schemas"]["Transaction"];
 type ApiTransactionWallet = components["schemas"]["TransactionWallet"];
@@ -116,15 +116,15 @@ export function TransactionCategoryCell({
     <Link
       to="/transactions/$transactionId/edit"
       params={{ transactionId: transaction.id }}
-      onClick={(event) => {
-        if (openCorrection && isPlainClick(event)) {
-          event.preventDefault();
-          openCorrection({
-            transactionId: transaction.id,
-            transactionType: transaction.type,
-          });
-        }
-      }}
+      onClick={openInPlace(
+        openCorrection
+          ? () =>
+              openCorrection({
+                transactionId: transaction.id,
+                transactionType: transaction.type,
+              })
+          : null,
+      )}
       // The full path or transfer label names the link. No title: it showed over the whole row.
       aria-label={path || transferLabel}
       // One line in the width its column gives it; the link is unpositioned,
