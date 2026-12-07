@@ -67,9 +67,8 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
       .filter({ hasText: text })
       .getByRole("button", { name: /^Actions for/ });
 
-  // Edit (correct) the expense from 80 to 70.
-  await menu("80.00").click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
+  // Correct the expense from 80 to 70 through its row.
+  await rows.filter({ hasText: "80.00" }).getByRole("link").first().click();
   await main.getByLabel("Amount").fill("70");
   await main.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);

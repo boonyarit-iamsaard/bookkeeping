@@ -142,13 +142,27 @@ test(
     const row = page.locator("[data-transaction-row]");
     await expect(row).toContainText("Transfer");
     await expect(row).toContainText("Savings → Cash");
-    await row.getByRole("link").click();
-    await expect(
-      page.getByRole("heading", { name: "Transfer", level: 1 }),
-    ).toBeVisible();
-    await expect(page.locator("dl")).toContainText("FromSavings");
-    await expect(page.locator("dl")).toContainText("ToCash");
-    await expect(page.getByText("Category", { exact: true })).toHaveCount(0);
+    await row.getByRole("link").first().click();
+    if (phone) {
+      await expect(
+        page.getByRole("heading", { name: "Transfer", level: 1 }),
+      ).toBeVisible();
+      await expect(page.locator("dl")).toContainText("FromSavings");
+      await expect(page.locator("dl")).toContainText("ToCash");
+      await expect(page.getByText("Category", { exact: true })).toHaveCount(0);
+    } else {
+      // Desktop has no detail screen; the row opens its Correction page.
+      const main = page.locator("main");
+      await expect(
+        page.getByRole("heading", { name: "Edit transfer", level: 1 }),
+      ).toBeVisible();
+      await expect(main.getByLabel("From", { exact: true })).toContainText(
+        "Savings",
+      );
+      await expect(main.getByLabel("To", { exact: true })).toContainText(
+        "Cash",
+      );
+    }
     await page.goto("/wallets");
     await expect(
       page.locator("[data-wallet-row]").filter({ hasText: /^Cash/ }),

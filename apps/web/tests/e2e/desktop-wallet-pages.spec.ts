@@ -144,11 +144,7 @@ test("a wallet's row menu deletes and stays on the wallet's page", {
     .locator("[data-transaction-row]");
   const newest = rows.filter({ hasText: "25 Sep 2026" });
   await newest.getByRole("button", { name: /^Actions for/ }).click();
-  await expect(page.getByRole("menuitem")).toHaveText([
-    "Edit",
-    "Refund",
-    "Delete",
-  ]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Refund", "Delete"]);
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const confirm = page.getByRole("alertdialog", {
     name: "Delete this expense?",
