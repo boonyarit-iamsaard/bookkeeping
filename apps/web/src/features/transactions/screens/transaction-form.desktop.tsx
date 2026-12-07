@@ -30,6 +30,14 @@ import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/helpers/cn";
 import { isPlainClick } from "@/shared/helpers/plain-click";
 
+/**
+ * The form workspace: the form Card beside the Entry Summary rail, at most
+ * 68rem (DESIGN.md `column-form`) and starting at the page frame's leading
+ * edge. The loading skeleton shares it.
+ */
+export const ENTRY_WORKSPACE_GRID =
+  "grid max-w-272 grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]";
+
 interface CancelProps {
   href: string;
 }
@@ -133,11 +141,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
   const { form, wallets, editing, linked, entry, pending, submit } = entryForm;
 
   return (
-    <form
-      noValidate
-      className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
-      onSubmit={submit}
-    >
+    <form noValidate className={ENTRY_WORKSPACE_GRID} onSubmit={submit}>
       <div className="flex min-w-0 flex-col gap-6">
         <ServerErrorNotice entryForm={entryForm} />
         <div className="bg-card shadow-card rounded-2xl px-6">

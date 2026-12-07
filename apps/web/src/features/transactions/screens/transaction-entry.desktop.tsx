@@ -11,7 +11,10 @@ import {
 } from "@/features/transactions/components/transaction-entry-content";
 import { Skeleton } from "@/shared/components/skeleton";
 import { isPlainClick } from "@/shared/helpers/plain-click";
-import { TransactionFormDesktop } from "./transaction-form.desktop";
+import {
+  ENTRY_WORKSPACE_GRID,
+  TransactionFormDesktop,
+} from "./transaction-form.desktop";
 
 interface OriginBackLinkProps {
   href: string;
@@ -62,7 +65,7 @@ export function TransactionEntryDesktop({
     );
 
   return (
-    <Page layout="form">
+    <Page layout="wide">
       <TitleBar title={transactionEntryTitle(entry)} back={back} />
       <TransactionEntryContent
         entry={entry}
@@ -82,7 +85,7 @@ export function TransactionEntryDesktopLoading({
   fixedType,
 }: Readonly<TransactionEntryDesktopLoadingProps>) {
   return (
-    <Page layout="form" loading>
+    <Page layout="wide" loading>
       <TitleBar
         title={title}
         back={
@@ -95,10 +98,7 @@ export function TransactionEntryDesktopLoading({
         }
       />
       <output className="sr-only">Loading entry form…</output>
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
-      >
+      <div aria-hidden="true" className={ENTRY_WORKSPACE_GRID}>
         <div className="flex min-w-0 flex-col gap-6">
           <div className="bg-card shadow-card flex flex-col rounded-2xl px-6">
             {fixedType && (
@@ -143,13 +143,12 @@ interface TransactionEntryDesktopErrorProps {
   reset: ErrorComponentProps["reset"];
 }
 
-/** A failed load in the form card's place, so Try again keeps the screen's shape. */
+/** A failed load, centred like every screen's Load Error. */
 export function TransactionEntryDesktopError({
   reset,
 }: Readonly<TransactionEntryDesktopErrorProps>) {
   return (
     <LoadError
-      wide
       reset={reset}
       title="This entry could not load"
       message="Try again to load the form. Nothing has been saved, and this address keeps your place."

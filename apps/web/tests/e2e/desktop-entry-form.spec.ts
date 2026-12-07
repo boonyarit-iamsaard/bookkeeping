@@ -192,7 +192,7 @@ test("the desktop panel shows a Correction's changes and a Refund's allowance", 
   await page.goto(`${detailUrl}/refund`);
   const refund = main.getByRole("region", { name: "Record refund summary" });
   await expect(refund).toContainText(
-    "Original expenseUncategorized · −฿500.00",
+    "Original expenseUncategorized · −⁠฿500.00",
   );
   await expect(refund).toContainText("Refund amount฿500.00");
   await expect(refund).toContainText("Received inCash");

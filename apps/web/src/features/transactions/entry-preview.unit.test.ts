@@ -255,7 +255,8 @@ describe("recording a refund", () => {
         {
           key: "expense",
           label: "Original expense",
-          value: "Food › Groceries · −฿500.00",
+          // A word joiner keeps the sign on the figure's line.
+          value: "Food › Groceries · −⁠฿500.00",
           kind: "text",
         },
         {
