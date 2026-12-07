@@ -2,6 +2,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { CatchBoundary, useLocation } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import {
@@ -26,7 +27,7 @@ import { DrawerHeader, DrawerPortal } from "@/shared/components/ui/drawer";
 
 /** How an entry form hands its outcome to the drawer hosting it. */
 export interface EntryDrawerHost<S = void> {
-  /** The write succeeded and its reads are refreshed. */
+  /** The active entry was saved and its reads are refreshed; S is the saved value. */
   onSaved: (detail: S) => void;
   /** Whether the person has changed a field since the active view opened. */
   onDirtyChange: (dirty: boolean) => void;
@@ -150,7 +151,7 @@ function DrawerLoading() {
 }
 
 interface DrawerLoadErrorProps extends ErrorComponentProps {
-  message: React.ReactNode;
+  message: ReactNode;
 }
 
 /** A failed load stays inside the drawer, so the screen behind keeps its place. */
@@ -184,11 +185,11 @@ interface EntryDrawerProps {
   /** Changes when the active view changes so a load error resets on swap. */
   viewKey?: string;
   /** Optional status notice shown inside the drawer above the body. */
-  notice?: React.ReactNode;
+  notice?: ReactNode;
   /** What a failed load says, with nothing saved yet. */
-  loadError: React.ReactNode;
+  loadError: ReactNode;
   className?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 /**
@@ -209,6 +210,14 @@ export function EntryDrawer({
   className,
   children,
 }: Readonly<EntryDrawerProps>) {
+  // Stable per message: CatchBoundary renders this as a component, so a new function remounts it.
+  const errorComponent = useCallback(
+    (props: ErrorComponentProps) => (
+      <DrawerLoadError {...props} message={loadError} />
+    ),
+    [loadError],
+  );
+
   return (
     <Dialog.Root
       open={open}
@@ -226,9 +235,7 @@ export function EntryDrawer({
           {notice && <div className="shrink-0 px-6 pt-4">{notice}</div>}
           <CatchBoundary
             getResetKey={() => `${open}:${viewKey ?? ""}`}
-            errorComponent={(props) => (
-              <DrawerLoadError {...props} message={loadError} />
-            )}
+            errorComponent={errorComponent}
           >
             <Suspense fallback={<DrawerLoading />}>{children}</Suspense>
           </CatchBoundary>

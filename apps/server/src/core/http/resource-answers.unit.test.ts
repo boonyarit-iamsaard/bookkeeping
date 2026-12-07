@@ -19,16 +19,38 @@ type RemovalError = NotFound | { code: "in-use" };
 
 const created = { id: "0199", name: "Cash" };
 
+function creationResult(outcome: string | undefined) {
+  if (outcome === "conflict") {
+    return err<Rejection>({ code: "idempotency-conflict" });
+  }
+  if (outcome === "rejected") {
+    return err<Rejection>({ code: "blank-name" });
+  }
+  return ok({ wallet: created });
+}
+
+function correctionResult(id: string, outcome: string | undefined) {
+  if (id !== created.id) {
+    return err<CorrectionError>({ code: "not-found" });
+  }
+  return outcome === "rejected"
+    ? err<CorrectionError>({ code: "blank-name" })
+    : ok(created);
+}
+
+function removalResult(id: string, outcome: string | undefined) {
+  if (id !== created.id) {
+    return err<RemovalError>({ code: "not-found" });
+  }
+  return outcome === "blocked"
+    ? err<RemovalError>({ code: "in-use" })
+    : ok({ id: created.id });
+}
+
 function app() {
   return new Hono()
     .post("/wallets", (c) => {
-      const outcome = c.req.query("outcome");
-      const result =
-        outcome === "conflict"
-          ? err<Rejection>({ code: "idempotency-conflict" })
-          : outcome === "rejected"
-            ? err<Rejection>({ code: "blank-name" })
-            : ok({ wallet: created });
+      const result = creationResult(c.req.query("outcome"));
       return answerCreation(c, {
         result,
         present: (value: { wallet: typeof created }) => value.wallet,
@@ -42,12 +64,10 @@ function app() {
       }),
     )
     .put("/wallets/:id", (c) => {
-      const result =
-        c.req.param("id") === created.id
-          ? c.req.query("outcome") === "rejected"
-            ? err<CorrectionError>({ code: "blank-name" })
-            : ok(created)
-          : err<CorrectionError>({ code: "not-found" });
+      const result = correctionResult(
+        c.req.param("id"),
+        c.req.query("outcome"),
+      );
       return answerCorrection(c, {
         result,
         present: (wallet) => wallet,
@@ -55,12 +75,7 @@ function app() {
       });
     })
     .delete("/wallets/:id", (c) => {
-      const result =
-        c.req.param("id") === created.id
-          ? c.req.query("outcome") === "blocked"
-            ? err<RemovalError>({ code: "in-use" })
-            : ok({ id: created.id })
-          : err<RemovalError>({ code: "not-found" });
+      const result = removalResult(c.req.param("id"), c.req.query("outcome"));
       return answerRemoval(c, {
         result,
         toBlockerProblem: () => ({

@@ -64,11 +64,10 @@ function EmptyTransactions() {
   const { pathname, searchStr } = useLocation();
   const openNewTransaction = useOpenNewTransactionDrawer();
   const captureSearch = captureSearchForLocation({ pathname, searchStr });
-  const linkSearch = openNewTransaction
-    ? captureSearch.wallet
-      ? { wallet: captureSearch.wallet }
-      : undefined
-    : captureSearch;
+  const walletSearch = captureSearch.wallet
+    ? { wallet: captureSearch.wallet }
+    : undefined;
+  const linkSearch = openNewTransaction ? walletSearch : captureSearch;
   return (
     <EmptyState
       icon={ReceiptText}
@@ -191,7 +190,7 @@ export function TransactionList({
               <Link
                 to="/transactions/$transactionId"
                 params={{ transactionId: transaction.refundOf.id }}
-                className="text-link focus-visible:outline-ring mb-3 ml-[4.625rem] inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+                className="text-link focus-visible:outline-ring mb-3 ml-18.5 inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
               >
                 View original expense
               </Link>

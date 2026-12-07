@@ -126,6 +126,19 @@ export function isEntryUnchanged(
   );
 }
 
+function resolveRole(
+  walletId: string,
+  values: Readonly<TransactionFormInput>,
+): BalancePreview["role"] {
+  if (values.type !== "transfer") {
+    return undefined;
+  }
+  if (walletId === values.walletId) {
+    return "from";
+  }
+  return walletId === values.destinationWalletId ? "to" : undefined;
+}
+
 function balancesOf({
   values,
   saved,
@@ -145,14 +158,7 @@ function balancesOf({
       applied === null
         ? null
         : balance - (reversed.get(id) ?? 0n) + (applied.get(id) ?? 0n);
-    const role =
-      values.type === "transfer"
-        ? id === values.walletId
-          ? "from"
-          : id === values.destinationWalletId
-            ? "to"
-            : undefined
-        : undefined;
+    const role = resolveRole(id, values);
     return [
       role
         ? { id, name, now: balance, after, role }
