@@ -54,6 +54,8 @@ interface ClientDataTableProps<TData extends RowData> {
   rowCountLabel?: string | ((pageSize: number) => string);
   /** Optional summary rendered beside the pagination count, such as Matching balance. */
   footerSummary?: React.ReactNode;
+  /** Turns to the page holding this row once it is among `rows`, such as one just saved. */
+  revealRowId?: string;
 }
 
 function resolveRowCountLabel(
@@ -97,6 +99,7 @@ interface UseClientTableOptions<TData extends RowData> {
   columnsStorageKey?: string;
   pageSizes?: readonly number[];
   defaultPageSize?: number;
+  revealRowId?: string;
 }
 
 function useClientTable<TData extends RowData>({
@@ -107,6 +110,7 @@ function useClientTable<TData extends RowData>({
   columnsStorageKey,
   pageSizes,
   defaultPageSize,
+  revealRowId,
 }: Readonly<UseClientTableOptions<TData>>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const { pagination, setPagination, resetPageIndex } = useClientPagination(
@@ -129,6 +133,8 @@ function useClientTable<TData extends RowData>({
       ? { sorting, columnVisibility, pagination }
       : { sorting, columnVisibility },
     manualPagination: !paginated,
+    // useClientPagination resets the page itself, after which a saved row is revealed.
+    autoResetPageIndex: false,
     onSortingChange: (updater) => {
       setSorting(functionalUpdate(updater, sorting));
       if (paginated) {
@@ -144,6 +150,24 @@ function useClientTable<TData extends RowData>({
     enableSortingRemoval: false,
     defaultColumn: { enableSorting: false, enableHiding: false },
   });
+  // A refresh resets to page 1, so the row is revealed again in each new `rows`.
+  const [revealed, setRevealed] = useState<{ id: string; rows: unknown }>();
+  if (
+    paginated &&
+    revealRowId &&
+    (revealed?.id !== revealRowId || revealed.rows !== rows)
+  ) {
+    const index = table
+      .getPrePaginatedRowModel()
+      .rows.findIndex((row) => row.id === revealRowId);
+    if (index >= 0) {
+      setRevealed({ id: revealRowId, rows });
+      setPagination((current) => ({
+        ...current,
+        pageIndex: Math.floor(index / current.pageSize),
+      }));
+    }
+  }
   return { table, pagination };
 }
 
@@ -169,6 +193,7 @@ export function ClientDataTable<TData extends RowData>({
   defaultPageSize,
   rowCountLabel,
   footerSummary,
+  revealRowId,
 }: Readonly<ClientDataTableProps<TData>>) {
   const { table, pagination } = useClientTable({
     columns,
@@ -178,6 +203,7 @@ export function ClientDataTable<TData extends RowData>({
     columnsStorageKey,
     pageSizes,
     defaultPageSize,
+    revealRowId,
   });
 
   const hasToolbar = Boolean(toolbarStart || toolbarEnd || columnsStorageKey);

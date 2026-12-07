@@ -3,7 +3,16 @@ import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { CatchBoundary, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Suspense, useCallback, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import {
   activeDrawerView,
@@ -21,9 +30,17 @@ import {
   setDrawerDirty,
   syncDrawerLocation,
 } from "@/shared/components/form/entry-drawer-stack";
+import { SavedNotice } from "@/shared/components/saved-notice";
 import { Skeleton } from "@/shared/components/skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { DrawerHeader, DrawerPortal } from "@/shared/components/ui/drawer";
+
+/**
+ * The single-column 30rem (480px) desktop entry column, shared by direct-URL
+ * pages and their loading skeletons.
+ */
+export const DESKTOP_ENTRY_COLUMN =
+  "mx-auto flex w-full max-w-120 flex-col gap-6 sm:gap-8";
 
 /** How an entry form hands its outcome to the drawer hosting it. */
 export interface EntryDrawerHost<S = void> {
@@ -35,12 +52,36 @@ export interface EntryDrawerHost<S = void> {
   onDeleted?: () => void;
 }
 
+const ActiveDrawerClose = createContext<React.RefObject<
+  (() => void) | null
+> | null>(null);
+
+interface EntryDrawerGroupProps {
+  children: ReactNode;
+}
+
+/**
+ * Coordinates sibling entry drawers (such as transaction and wallet drawers)
+ * so opening one closes any other that is open and they never stack.
+ */
+export function EntryDrawerGroup({
+  children,
+}: Readonly<EntryDrawerGroupProps>) {
+  const activeClose = useRef<(() => void) | null>(null);
+  return (
+    <ActiveDrawerClose.Provider value={activeClose}>
+      {children}
+    </ActiveDrawerClose.Provider>
+  );
+}
+
 /**
  * State and actions for a desktop right-hand entry drawer with a navigation
  * stack, location-scoped lifecycle, and stale-save guard.
  */
 export function useEntryDrawer<T, S = void>() {
   const { href } = useLocation();
+  const activeClose = useContext(ActiveDrawerClose);
   const [rawState, setRawState] = useState(() =>
     createEntryDrawerState<T, S>(),
   );
@@ -52,11 +93,30 @@ export function useEntryDrawer<T, S = void>() {
   const generationRef = useRef(state.generation);
   generationRef.current = state.generation;
 
+  const close = useCallback(() => {
+    setRawState((current) => closeDrawer(current));
+  }, []);
+
+  useEffect(() => {
+    if (!activeClose) {
+      return;
+    }
+    return () => {
+      if (activeClose.current === close) {
+        activeClose.current = null;
+      }
+    };
+  }, [activeClose, close]);
+
   const open = useCallback(
     (item: T) => {
+      if (activeClose && activeClose.current !== close) {
+        activeClose.current?.();
+        activeClose.current = close;
+      }
       setRawState((current) => openDrawer(current, { item, href }));
     },
-    [href],
+    [activeClose, close, href],
   );
 
   const push = useCallback((item: T) => {
@@ -67,9 +127,12 @@ export function useEntryDrawer<T, S = void>() {
     setRawState((current) => popDrawerView(current));
   }, []);
 
-  const close = useCallback(() => {
-    setRawState((current) => closeDrawer(current));
-  }, []);
+  const handleClose = useCallback(() => {
+    if (activeClose?.current === close) {
+      activeClose.current = null;
+    }
+    close();
+  }, [activeClose, close]);
 
   const dismissSaved = useCallback(() => {
     setRawState((current) => dismissSavedNotice(current));
@@ -106,10 +169,10 @@ export function useEntryDrawer<T, S = void>() {
   const onOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen) {
-        close();
+        handleClose();
       }
     },
-    [close],
+    [handleClose],
   );
 
   return {
@@ -121,7 +184,7 @@ export function useEntryDrawer<T, S = void>() {
     open,
     push,
     pop,
-    close,
+    close: handleClose,
     dismissSaved,
     drawer: {
       open: isDrawerOpen(state),
@@ -242,5 +305,20 @@ export function EntryDrawer({
         </div>
       </DrawerPortal>
     </Dialog.Root>
+  );
+}
+
+interface EntrySavedNoticeProps {
+  children: ReactNode;
+}
+
+/** The floating notice an entry drawer leaves on the screen it closed onto. */
+export function EntrySavedNotice({
+  children,
+}: Readonly<EntrySavedNoticeProps>) {
+  return (
+    <SavedNotice className="shadow-float fixed bottom-6 left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2">
+      {children}
+    </SavedNotice>
   );
 }

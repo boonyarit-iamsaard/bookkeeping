@@ -1,22 +1,45 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { apiClient } from "@/core/api/client";
-import { formatApiMoneyInput, presentApiMoney } from "@/core/api/money";
+import {
+  formatApiMoneyInput,
+  parseApiMoney,
+  presentApiMoney,
+} from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
 import { walletQueries } from "@/core/api/queries";
 import { useFormWrites } from "@/core/api/use-form-writes";
-import { createWalletFormSchema } from "@/features/wallets/wallet-form-schema";
+import {
+  createWalletFormSchema,
+  hasOpeningChanged,
+} from "@/features/wallets/wallet-form-schema";
 import { WALLET_REFUSAL_WORDING } from "@/features/wallets/wallet-rejection";
 import { useToday } from "@/shared/hooks/use-today";
 
 type Wallet = components["schemas"]["Wallet"];
 type WalletOpeningRequest = components["schemas"]["WalletOpeningRequest"];
 type WalletStateRequest = components["schemas"]["WalletStateRequest"];
-type ChangeSource = "savings" | "other";
+type ChangeSource = "savings" | "archive" | "delete" | "other";
 
 const NO_OUTCOME = { error: "", notice: "" };
 
-export function useWalletManagement(wallet: Readonly<Wallet>) {
+interface WalletManagementOptions {
+  /** Replaces the in-place notice after an Opening correction, such as by leaving the page. */
+  onOpeningCorrected?: () => void;
+  /** Replaces the default navigation to Wallets after deletion. */
+  onDeleted?: () => Promise<void> | void;
+  /** Where Archive and Delete feedback renders: `"page"` (default, phone) or `"section"` (desktop). */
+  outcomeScope?: "page" | "section";
+}
+
+export function useWalletManagement(
+  wallet: Readonly<Wallet>,
+  {
+    onOpeningCorrected,
+    onDeleted,
+    outcomeScope = "page",
+  }: Readonly<WalletManagementOptions> = {},
+) {
   const navigate = useNavigate();
   const [amount, setAmount] = useState(() =>
     formatApiMoneyInput(wallet.openingAmount),
@@ -54,7 +77,10 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
             body: input,
           }),
         ...WALLET_REFUSAL_WORDING,
-        onDone: () => setNotice("Opening balance corrected."),
+        onDone: () =>
+          onOpeningCorrected
+            ? onOpeningCorrected()
+            : setNotice("Opening balance corrected."),
       },
       archive: {
         kind: "change",
@@ -86,16 +112,20 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
           }),
         ...WALLET_REFUSAL_WORDING,
         retired: [walletQueries.detail(wallet.id).queryKey],
-        onDone: () => navigate({ to: "/wallets" }),
+        onDone: () => (onDeleted ? onDeleted() : navigate({ to: "/wallets" })),
       },
     },
   });
 
   const error = invalidOpening || serverError || "";
-  // A change reads back in the card that made it, not in both.
-  const pageOutcome = changeSource === "other" ? { error, notice } : NO_OUTCOME;
-  const savingsOutcome =
-    changeSource === "savings" ? { error, notice } : NO_OUTCOME;
+  function outcomeFor(source: ChangeSource) {
+    return changeSource === source ? { error, notice } : NO_OUTCOME;
+  }
+  // A change reads back in the card or section that made it, not in others.
+  const pageOutcome = outcomeFor("other");
+  const savingsOutcome = outcomeFor("savings");
+  const archiveOutcome = outcomeFor("archive");
+  const deleteOutcome = outcomeFor("delete");
 
   function beginChange(source: ChangeSource = "other") {
     setChangeSource(source);
@@ -129,7 +159,7 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
     if (pending) {
       return;
     }
-    beginChange();
+    beginChange(outcomeScope === "section" ? "archive" : "other");
     await submit("archive", { archived: !archived });
   }
 
@@ -142,11 +172,20 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
   }
 
   async function submitDelete() {
-    beginChange();
+    beginChange(outcomeScope === "section" ? "delete" : "other");
     await submit("remove");
   }
 
   const archived = Boolean(wallet.archivedAt);
+  // Compared as amounts, so 500 and 500.00 are the same; an invalid entry
+  // counts as a change, so Save can explain it.
+  const openingChanged = hasOpeningChanged({
+    today,
+    draftAmount: amount,
+    draftDate: date,
+    currentAmountInMinorUnits: parseApiMoney(wallet.openingAmount),
+    currentDate: wallet.openingDate,
+  });
 
   return {
     amount,
@@ -154,14 +193,18 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
     date,
     setDate,
     today,
+    openingChanged,
     pending,
     archived,
     pageOutcome,
     savingsOutcome,
+    archiveOutcome,
+    deleteOutcome,
     changeSource,
     confirmDelete,
     setConfirmDelete,
     savingSavings: isRunning("savings"),
+    savingOpening: isRunning("opening"),
     submitOpening,
     submitArchiveState,
     submitSavingsState,

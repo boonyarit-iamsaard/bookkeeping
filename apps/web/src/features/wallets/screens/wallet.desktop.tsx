@@ -39,6 +39,7 @@ import { WalletHistory } from "@/features/wallets/components/wallet-history";
 import { WalletManageLink } from "@/features/wallets/components/wallet-manage-link";
 import { walletDetailSummaryItems } from "@/features/wallets/wallet-summary";
 import { TableCard } from "@/shared/components/dashboard-card";
+import { SavedNotice } from "@/shared/components/saved-notice";
 import { Skeleton, TableCardSkeleton } from "@/shared/components/skeleton";
 import {
   SummaryStrip,
@@ -139,9 +140,14 @@ export function WalletDesktop({
       <TitleBar
         title={wallet.name}
         back={<BackLink to="/wallets" aria-label="Back to Wallets" />}
-        actions={<WalletManageLink walletId={wallet.id} />}
+        actions={
+          <WalletManageLink walletId={wallet.id} walletName={wallet.name} />
+        }
       />
       {search.deleted === 1 && <TransactionDeletedNotice />}
+      {search.corrected === 1 && (
+        <SavedNotice>Opening balance corrected.</SavedNotice>
+      )}
       <TransactionSavedElsewhereNotice
         savedId={search.created}
         rows={transactions}

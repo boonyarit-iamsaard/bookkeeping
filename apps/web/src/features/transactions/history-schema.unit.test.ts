@@ -36,6 +36,13 @@ describe("history search", () => {
     expect(historySearchSchema.parse({ deleted: "yes" })).toEqual({});
   });
 
+  test("reads the Opening correction flag the same way", () => {
+    expect(historySearchSchema.parse({ corrected: "1" })).toEqual({
+      corrected: 1,
+    });
+    expect(historySearchSchema.parse({ corrected: "yes" })).toEqual({});
+  });
+
   test("drops a repeated page or saved id rather than reading it", () => {
     expect(
       historySearchSchema.parse({ page: ["2", "3"], created: ["c", "d"] }),

@@ -5,6 +5,7 @@ import type { useWalletManagement } from "@/features/wallets/hooks/use-wallet-ma
 import { ConfirmPanel } from "@/shared/components/confirm-panel";
 import { DatePicker } from "@/shared/components/date-picker";
 import { ErrorNotice } from "@/shared/components/error-notice";
+import { AmountInput } from "@/shared/components/form/amount-input";
 import { Money } from "@/shared/components/money";
 import { SavedNotice } from "@/shared/components/saved-notice";
 import { Skeleton } from "@/shared/components/skeleton";
@@ -19,22 +20,75 @@ interface WalletManagementPanelProps {
   management: Management;
 }
 
-interface WalletManagementBalanceProps {
+interface BareProps {
+  /** A plain section of a single-column body instead of its own card. */
+  bare?: boolean;
+}
+
+interface WalletManagementBalanceProps extends BareProps {
   wallet: components["schemas"]["Wallet"];
   nameLine?: React.ReactNode;
 }
 
-interface WalletSavingsPanelProps extends WalletManagementPanelProps {
+interface WalletSavingsPanelProps
+  extends WalletManagementPanelProps,
+    BareProps {
   savings: boolean;
 }
 
-interface WalletDeletionPanelProps extends WalletManagementPanelProps {
+interface WalletArchivePanelProps
+  extends WalletManagementPanelProps,
+    BareProps {}
+
+interface WalletDeletionPanelProps
+  extends WalletManagementPanelProps,
+    BareProps {
   className?: string;
 }
 
 /** Each management task is its own card on the ground. */
 const manageCardClass =
   "flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-card sm:p-7 *:max-w-md";
+
+// A section of the desktop single-column body, behind a hairline.
+const bareSectionClass = "flex flex-col gap-4 border-t py-5";
+
+// The balance line opens the body, so no hairline above it.
+const bareBalanceClass = "flex py-5";
+
+function sectionClass({ bare }: Readonly<BareProps>) {
+  return bare ? bareSectionClass : manageCardClass;
+}
+
+interface PanelOutcomeProps {
+  outcome: Management["pageOutcome"];
+  active: boolean;
+  errorId?: string;
+}
+
+function PanelOutcome({
+  outcome,
+  active,
+  errorId,
+}: Readonly<PanelOutcomeProps>) {
+  return (
+    <>
+      {outcome.error &&
+        (errorId ? (
+          <div id={errorId}>
+            <ErrorNotice>{outcome.error}</ErrorNotice>
+          </div>
+        ) : (
+          <ErrorNotice>{outcome.error}</ErrorNotice>
+        ))}
+      {active && (
+        <SavedNotice className={cn(!outcome.notice && "sr-only")}>
+          {outcome.notice}
+        </SavedNotice>
+      )}
+    </>
+  );
+}
 
 function savingsButtonLabel({
   pending,
@@ -49,12 +103,16 @@ function savingsButtonLabel({
 export function WalletManagementBalance({
   wallet,
   nameLine,
+  bare,
 }: Readonly<WalletManagementBalanceProps>) {
   const archived = Boolean(wallet.archivedAt);
   return (
     <section
       aria-label="Wallet balance"
-      className={cn(manageCardClass, "flex-row items-center gap-3.5")}
+      className={cn(
+        bare ? bareBalanceClass : manageCardClass,
+        "flex-row items-center gap-3.5",
+      )}
     >
       <WalletTile type={wallet.type} archived={archived} />
       <div className="flex min-w-0 flex-col">
@@ -77,18 +135,11 @@ export function WalletManagementNotice({
 }: Readonly<WalletManagementPanelProps>) {
   const { pageOutcome, changeSource } = management;
   return (
-    <>
-      {pageOutcome.error && (
-        <div id="wallet-error">
-          <ErrorNotice>{pageOutcome.error}</ErrorNotice>
-        </div>
-      )}
-      {changeSource === "other" && (
-        <SavedNotice className={cn(!pageOutcome.notice && "sr-only")}>
-          {pageOutcome.notice}
-        </SavedNotice>
-      )}
-    </>
+    <PanelOutcome
+      outcome={pageOutcome}
+      active={changeSource === "other"}
+      errorId="wallet-error"
+    />
   );
 }
 
@@ -166,9 +217,43 @@ export function WalletOpeningPanel({
   );
 }
 
+/** The Opening correction's fields at the desktop scale; its form brings Save. */
+export function WalletOpeningFields({
+  management,
+}: Readonly<WalletManagementPanelProps>) {
+  const { pending, amount, setAmount, date, setDate, today } = management;
+  return (
+    <div className="flex flex-col gap-5 border-t py-5">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="opening-amount">Opening balance</Label>
+        <AmountInput
+          compact
+          id="opening-amount"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          disabled={pending}
+          required
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="opening-date">Opening date</Label>
+        <DatePicker
+          id="opening-date"
+          today={today}
+          max={today}
+          value={date}
+          onChange={setDate}
+          disabled={pending}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function WalletSavingsPanel({
   management,
   savings,
+  bare,
 }: Readonly<WalletSavingsPanelProps>) {
   const {
     pending,
@@ -178,7 +263,10 @@ export function WalletSavingsPanel({
     submitSavingsState,
   } = management;
   return (
-    <section aria-labelledby="savings-heading" className={manageCardClass}>
+    <section
+      aria-labelledby="savings-heading"
+      className={sectionClass({ bare })}
+    >
       <div className="flex flex-col gap-1.5">
         <h2 id="savings-heading" className="text-lg font-bold tracking-tight">
           Savings wallet
@@ -207,24 +295,30 @@ export function WalletSavingsPanel({
           savings: savings,
         })}
       </Button>
-      {savingsOutcome.error && (
-        <ErrorNotice>{savingsOutcome.error}</ErrorNotice>
-      )}
-      {changeSource === "savings" && (
-        <SavedNotice className={cn(!savingsOutcome.notice && "sr-only")}>
-          {savingsOutcome.notice}
-        </SavedNotice>
-      )}
+      <PanelOutcome
+        outcome={savingsOutcome}
+        active={changeSource === "savings"}
+      />
     </section>
   );
 }
 
 export function WalletArchivePanel({
   management,
-}: Readonly<WalletManagementPanelProps>) {
-  const { archived, pending, submitArchiveState } = management;
+  bare,
+}: Readonly<WalletArchivePanelProps>) {
+  const {
+    archived,
+    pending,
+    archiveOutcome,
+    changeSource,
+    submitArchiveState,
+  } = management;
   return (
-    <section aria-labelledby="archive-heading" className={manageCardClass}>
+    <section
+      aria-labelledby="archive-heading"
+      className={sectionClass({ bare })}
+    >
       <div className="flex flex-col gap-1.5">
         <h2 id="archive-heading" className="text-lg font-bold tracking-tight">
           {archived ? "Unarchive wallet" : "Archive wallet"}
@@ -249,6 +343,10 @@ export function WalletArchivePanel({
         )}
         {archived ? "Unarchive wallet" : "Archive wallet"}
       </Button>
+      <PanelOutcome
+        outcome={archiveOutcome}
+        active={changeSource === "archive"}
+      />
     </section>
   );
 }
@@ -256,12 +354,19 @@ export function WalletArchivePanel({
 export function WalletDeletionPanel({
   management,
   className,
+  bare,
 }: Readonly<WalletDeletionPanelProps>) {
-  const { confirmDelete, setConfirmDelete, pending, submitDelete } = management;
+  const {
+    confirmDelete,
+    setConfirmDelete,
+    pending,
+    deleteOutcome,
+    submitDelete,
+  } = management;
   return (
     <section
       aria-labelledby="delete-heading"
-      className={cn(manageCardClass, className)}
+      className={cn(sectionClass({ bare }), className)}
     >
       <div className="flex flex-col gap-1.5">
         <h2 id="delete-heading" className="text-lg font-bold tracking-tight">
@@ -311,6 +416,7 @@ export function WalletDeletionPanel({
           Delete wallet…
         </Button>
       )}
+      {deleteOutcome.error && <ErrorNotice>{deleteOutcome.error}</ErrorNotice>}
     </section>
   );
 }

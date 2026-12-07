@@ -23,7 +23,7 @@ const WALLET_FORM_FIELDS = [
 
 interface UseCreateWalletFormOptions {
   /** Replaces the return to Wallets, for a host that stays on its screen. */
-  onSaved?: () => void;
+  onSaved?: (created: Wallet) => void;
 }
 
 export function useCreateWalletForm({
@@ -45,7 +45,7 @@ export function useCreateWalletForm({
         ...WALLET_REFUSAL_WORDING,
         onDone: (created: Wallet) =>
           onSaved
-            ? onSaved()
+            ? onSaved(created)
             : navigate({ to: "/wallets", search: { created: created.id } }),
       },
     },

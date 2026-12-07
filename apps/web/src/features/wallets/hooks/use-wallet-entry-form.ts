@@ -1,19 +1,20 @@
 import { useStore } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import type { components } from "@/core/api/openapi.gen";
 import { useCreateWalletForm } from "@/features/wallets/hooks/use-create-wallet-form";
-import type { EntryDialogHost } from "@/shared/components/form/entry-dialog";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 
 /** What both compositions of the wallet form are given. */
 export interface WalletFormProps {
-  /** Set inside an entry dialog, which owns closing and the outcome of a save. */
-  host?: EntryDialogHost;
+  /** Set inside the entry drawer, which owns closing and the outcome of a save. */
+  host?: EntryDrawerHost<components["schemas"]["Wallet"]>;
 }
 
 /**
  * Everything the phone and desktop compositions of the wallet form share:
  * the form state and its write, Escape on a page, and the dirty flag a
- * dialog reads. They share no layout.
+ * drawer reads. They share no layout.
  */
 export function useWalletEntryForm({ host }: Readonly<WalletFormProps>) {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ export function useWalletEntryForm({ host }: Readonly<WalletFormProps>) {
     formElement.dataset.ready = "true";
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape" && event.target instanceof Node) {
-        // A dialog closes on Escape itself and has no page to cancel to.
+        // A drawer closes on Escape itself and has no page to cancel to.
         if (hosted || !formElement.contains(event.target)) {
           return;
         }

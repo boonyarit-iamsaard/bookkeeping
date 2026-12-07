@@ -36,9 +36,12 @@ describe("history pages", () => {
     ).toEqual({ sort: "amount", pageSize: 100 });
   });
 
-  test("a table change lets go of the saved highlight and deletion notice", () => {
+  test("a table change lets go of the saved highlight and notices", () => {
     expect(
-      changeHistoryTable({ created: CASH, deleted: 1 }, { page: 2 }),
+      changeHistoryTable(
+        { created: CASH, deleted: 1, corrected: 1 },
+        { page: 2 },
+      ),
     ).toEqual({ page: 2 });
   });
 
