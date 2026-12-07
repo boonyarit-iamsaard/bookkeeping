@@ -121,12 +121,14 @@ interface TransactionEditFooterProps {
   transaction: EditableTransaction;
   wallets: readonly WalletOption[];
   pending: boolean;
+  onDeleted?: () => void;
 }
 
 export function TransactionEditFooter({
   transaction,
   wallets,
   pending,
+  onDeleted,
 }: Readonly<TransactionEditFooterProps>) {
   return (
     <footer className="flex flex-col gap-6 border-t pt-6 sm:order-last">
@@ -152,6 +154,7 @@ export function TransactionEditFooter({
           transaction.destinationWalletId,
         )}
         disabled={pending}
+        onDeleted={onDeleted}
       />
     </footer>
   );

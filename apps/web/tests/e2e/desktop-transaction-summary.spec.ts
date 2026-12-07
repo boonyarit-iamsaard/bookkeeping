@@ -28,7 +28,6 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
   await expect(page.getByRole("region", { name: "Income" })).toHaveCount(0);
 
   // Record an income through the top bar's New transaction drawer, which refreshes in place.
-  const main = page.locator("main");
   const drawer = page.getByRole("dialog", { name: "New transaction" });
   const plus = page
     .getByRole("banner")
@@ -69,11 +68,13 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
       .filter({ hasText: text })
       .getByRole("button", { name: /^Actions for/ });
 
-  // Correct the expense from 80 to 70 through its row.
+  // Correct the expense from 80 to 70 through its row in the drawer.
   await rows.filter({ hasText: "80.00" }).getByRole("link").first().click();
-  await main.getByLabel("Amount").fill("70");
-  await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
+  await editDrawer.getByLabel("Amount").fill("70");
+  await editDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editDrawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/transactions$/);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",
@@ -83,12 +84,14 @@ test("desktop history refreshes summary widgets after record, correct, refund, a
     netCaption: "2 transactions",
   });
 
-  // Refund 10 against the 70 expense.
+  // Refund 10 against the 70 expense through the row menu in the drawer.
   await menu("70.00").click();
   await page.getByRole("menuitem", { name: "Refund" }).click();
-  await main.getByLabel("Amount").fill("10");
-  await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  const refundDrawer = page.getByRole("dialog", { name: "Record refund" });
+  await refundDrawer.getByLabel("Amount").fill("10");
+  await refundDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(refundDrawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/transactions$/);
   await expectSummary(page, {
     income: "฿500.00",
     incomeCaption: "1 entry",

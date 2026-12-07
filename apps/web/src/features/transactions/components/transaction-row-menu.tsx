@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { components } from "@/core/api/openapi.gen";
 import { transactionQueries } from "@/core/api/queries";
 import { categoryLabel } from "@/features/categories/category-search";
+import { useOpenRefundDrawer } from "@/features/transactions/components/transaction-drawer";
 import { useRowOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { canRecordRefund } from "@/features/transactions/linked-expense";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
@@ -17,6 +18,7 @@ import {
   DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { isPlainClick } from "@/shared/helpers/plain-click";
 
 type ApiTransaction = components["schemas"]["Transaction"];
 
@@ -41,6 +43,7 @@ export function TransactionRowMenu({
     enabled: open && transaction.type === "expense",
   });
   const origin = useRowOrigin();
+  const openRefund = useOpenRefundDrawer();
   const name = transaction.category
     ? categoryLabel(transaction.category)
     : TRANSACTION_TYPE_LABELS[transaction.type];
@@ -63,6 +66,12 @@ export function TransactionRowMenu({
                 to="/transactions/$transactionId/refund"
                 params={{ transactionId: transaction.id }}
                 search={{ origin }}
+                onClick={(event) => {
+                  if (openRefund && isPlainClick(event)) {
+                    event.preventDefault();
+                    openRefund({ expenseId: transaction.id });
+                  }
+                }}
               />
             }
           >

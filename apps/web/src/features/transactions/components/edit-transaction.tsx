@@ -3,7 +3,10 @@ import type { components } from "@/core/api/openapi.gen";
 import { transactionQueries, walletQueries } from "@/core/api/queries";
 import type { CaptureOrigin } from "@/features/transactions/capture-origin";
 import { editableTransaction } from "@/features/transactions/editable-transaction";
-import type { TransactionFormProps } from "@/features/transactions/hooks/use-transaction-entry-form";
+import type {
+  SavedDrawerTransaction,
+  TransactionFormProps,
+} from "@/features/transactions/hooks/use-transaction-entry-form";
 import { linkedExpenseView } from "@/features/transactions/linked-expense";
 import type {
   LinkedExpenseView,
@@ -11,6 +14,7 @@ import type {
 } from "@/features/transactions/transaction.types";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { toWalletOptions } from "@/features/transactions/wallet-options";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 
 type Transaction = components["schemas"]["Transaction"];
 
@@ -24,6 +28,7 @@ interface EditTransactionFormProps {
   wallets: readonly WalletOption[];
   rowOrigin: CaptureOrigin | undefined;
   formComponent: React.ComponentType<TransactionFormProps>;
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 interface EditRefundFormProps extends EditTransactionFormProps {
@@ -42,6 +47,7 @@ function EditForm({
   refunds,
   rowOrigin,
   formComponent: Form,
+  host,
 }: Readonly<EditFormProps>) {
   return (
     <Form
@@ -51,6 +57,7 @@ function EditForm({
         transaction: editableTransaction({ transaction, refundOf, refunds }),
         rowOrigin,
       }}
+      host={host}
     />
   );
 }
@@ -82,6 +89,7 @@ interface EditTransactionProps {
   rowOrigin?: CaptureOrigin;
   /** The composition to correct with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 /** The edit form: a refund shows its expense; an expense shows what it has refunded. */
@@ -89,6 +97,7 @@ export function EditTransaction({
   transactionId,
   rowOrigin,
   formComponent,
+  host,
 }: Readonly<EditTransactionProps>) {
   const { data: transaction } = useSuspenseQuery(
     transactionQueries.detail(transactionId),
@@ -102,7 +111,7 @@ export function EditTransaction({
         : []),
     ],
   });
-  const props = { transaction, wallets, rowOrigin, formComponent };
+  const props = { transaction, wallets, rowOrigin, formComponent, host };
 
   if (transaction.refundOf) {
     return <EditRefundForm {...props} expenseId={transaction.refundOf.id} />;

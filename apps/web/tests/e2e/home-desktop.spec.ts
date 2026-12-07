@@ -240,13 +240,15 @@ test("the desktop grid compares category spending by month, then sets the wallet
   await expectNoClippedMoney(page);
   await page.setViewportSize({ width: 1024, height: 900 });
   await expectNoClippedMoney(page);
+  const beforeClick = page.url();
   await row.getByRole("link").click();
-  await expect(page).toHaveURL(
-    new RegExp(`/transactions/${savedId}/edit\\?origin=%2F`),
-  );
-  await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
+  expect(page.url()).toBe(beforeClick);
+  const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(editDrawer).toBeVisible();
+  await expect(editDrawer.getByLabel("Amount")).toHaveValue("80.00");
+  await editDrawer.getByRole("button", { name: "Close" }).click();
+  await expect(editDrawer).toHaveCount(0);
 
-  await page.goto("/");
   await page.getByRole("link", { name: "View all transactions" }).click();
   await expect(page).toHaveURL(/\/transactions$/);
 });

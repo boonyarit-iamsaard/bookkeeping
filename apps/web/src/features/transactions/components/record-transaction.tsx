@@ -3,7 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { Wallet as WalletIcon } from "lucide-react";
 import { transactionQueries, walletQueries } from "@/core/api/queries";
 import type { CaptureOrigin } from "@/features/transactions/capture-origin";
-import type { TransactionFormProps } from "@/features/transactions/hooks/use-transaction-entry-form";
+import type {
+  SavedDrawerTransaction,
+  TransactionFormProps,
+} from "@/features/transactions/hooks/use-transaction-entry-form";
 import {
   resolveDefaultWalletId,
   toWalletOptions,
@@ -41,7 +44,7 @@ interface RecordTransactionProps {
   requestedWalletId?: string;
   /** The composition to record with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
-  host?: EntryDrawerHost<string>;
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 /** The new-transaction form, or what to do first when no wallet is active. */

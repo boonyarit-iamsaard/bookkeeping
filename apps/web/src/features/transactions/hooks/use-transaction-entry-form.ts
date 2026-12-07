@@ -1,4 +1,5 @@
 import { addDays } from "@bookkeeping/domain/dates";
+import type { TransactionType } from "@bookkeeping/domain/transactions";
 import { useStore } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,12 +11,18 @@ import { openEntry } from "@/features/transactions/transaction-entry";
 import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 import { useToday } from "@/shared/hooks/use-today";
 
+/** The saved transaction identity passed back to a drawer host. */
+export interface SavedDrawerTransaction {
+  id: string;
+  type: TransactionType;
+}
+
 /** What both compositions of the entry form are given. */
 export interface TransactionFormProps {
   wallets: readonly WalletOption[];
   mode: EntryMode;
   /** Set inside the desktop entry drawer, which owns closing and save feedback. */
-  host?: EntryDrawerHost<string>;
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 /**

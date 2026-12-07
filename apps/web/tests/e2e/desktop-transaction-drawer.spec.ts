@@ -183,11 +183,138 @@ test("desktop New transaction drawer refreshes in place and shows floating Saved
   await expect(savedNotice).toHaveCount(0);
 
   // Saving an expense while filtered to Income keeps the filter and shows the floating Saved notice
-  // because the new row is off-filter.
+  // because the new row is off-filter. Clicking "View transaction" reopens its Correction in the drawer.
   await plus.click();
   await drawer.getByLabel("Amount").fill("19");
   await drawer.getByRole("button", { name: "Save", exact: true }).click();
   await expect(drawer).toHaveCount(0);
   await expect(page).toHaveURL(/\/transactions\?type=income$/);
-  await expect(page.getByText("Saved.")).toBeVisible();
+  const offFilterNotice = page
+    .getByRole("status")
+    .filter({ hasText: "Saved." });
+  await expect(offFilterNotice).toBeVisible();
+  await offFilterNotice.getByRole("link", { name: "View transaction" }).click();
+  const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(editDrawer).toBeVisible();
+  await expect(editDrawer.getByLabel("Amount")).toHaveValue("19.00");
+  await editDrawer.getByRole("button", { name: "Close" }).click();
+  await expect(editDrawer).toHaveCount(0);
+});
+
+test("desktop Correction and Record refund drawers support in-drawer Back navigation, dirty discard, Delete, and Wallet rows", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "The desktop entry drawer is desktop-only");
+  await signUpFreshUser(page);
+  await createWalletThroughForm(page, {
+    name: "Cash",
+    openingAmount: "1000",
+    openingDate: addDays(today, -3),
+  });
+
+  // Seed an 80.00 expense from /transactions.
+  await page.goto("/transactions");
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "New transaction" })
+    .click();
+  const newDrawer = page.getByRole("dialog", { name: "New transaction" });
+  await newDrawer.getByLabel("Amount").fill("80");
+  await newDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(newDrawer).toHaveCount(0);
+
+  // Open Wallet page and verify clicking a transaction row opens Correction in the drawer without changing URL.
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Wallets" })
+    .click();
+  await page.getByRole("link", { name: /Cash/ }).click();
+  await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+$/);
+  const walletUrl = page.url();
+
+  const rows = page.locator("[data-transaction-row]");
+  await rows.filter({ hasText: "80.00" }).getByRole("link").first().click();
+  await expect(page).toHaveURL(walletUrl);
+  const editExpense = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(editExpense).toBeVisible();
+  const initialBox = await editExpense.boundingBox();
+  expect(initialBox?.width).toBeGreaterThanOrEqual(479);
+  expect(initialBox?.width).toBeLessThanOrEqual(480.5);
+
+  // Dirty discard + ‹ Back reload fresh: edit Amount to 99, switch to Record refund without modal,
+  // then press ‹ Back and verify parent expense reloads fresh at 80.00.
+  await editExpense.getByLabel("Amount").fill("99");
+  await editExpense.getByRole("link", { name: "Record refund" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  const refundDrawer = page.getByRole("dialog", { name: "Record refund" });
+  await expect(refundDrawer).toBeVisible();
+  const refundBox = await refundDrawer.boundingBox();
+  expect(refundBox?.width).toBe(initialBox?.width);
+  await refundDrawer.getByRole("button", { name: "Back" }).click();
+  await expect(editExpense).toBeVisible();
+  await expect(editExpense.getByLabel("Amount")).toHaveValue("80.00");
+
+  // Record a 20.00 refund from inside Correction: saving returns to parent Correction with updated Refunds list.
+  await editExpense.getByRole("link", { name: "Record refund" }).click();
+  await refundDrawer.getByLabel("Amount").fill("20");
+  await refundDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editExpense).toBeVisible();
+  await expect(
+    editExpense.getByRole("list", { name: "Linked refunds" }),
+  ).toContainText("฿20.00");
+
+  // Click linked refund row -> Edit refund with ‹ Back -> Delete refund -> returns to parent Correction with notice.
+  await editExpense
+    .getByRole("list", { name: "Linked refunds" })
+    .getByRole("link")
+    .first()
+    .click();
+  const editRefund = page.getByRole("dialog", { name: "Edit refund" });
+  await expect(editRefund).toBeVisible();
+  await expect(editRefund.getByRole("button", { name: "Back" })).toBeVisible();
+  await editRefund.getByRole("button", { name: "Delete refund" }).click();
+  const confirmRefund = page.getByRole("alertdialog", {
+    name: "Delete this refund?",
+  });
+  await confirmRefund
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
+  await expect(confirmRefund).toHaveCount(0);
+  await expect(editExpense).toBeVisible();
+  await expect(editExpense.getByText("Transaction deleted.")).toBeVisible();
+  await expect(editExpense.getByText("None recorded.")).toBeVisible();
+
+  // Delete the root expense from inside Correction: closes drawer, refreshes table in place, shows notice.
+  await editExpense.getByRole("button", { name: "Delete expense" }).click();
+  const confirmExpense = page.getByRole("alertdialog", {
+    name: "Delete this expense?",
+  });
+  await confirmExpense
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
+  await expect(confirmExpense).toHaveCount(0);
+  await expect(editExpense).toHaveCount(0);
+  await expect(page.getByText("Transaction deleted.")).toBeVisible();
+  await expect(rows.filter({ hasText: "80.00" })).toHaveCount(0);
+
+  // Seed another expense and test row menu Refund -> Linked expense chip -> ‹ Back.
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "New transaction" })
+    .click();
+  await newDrawer.getByLabel("Amount").fill("50");
+  await newDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(newDrawer).toHaveCount(0);
+
+  await rows
+    .filter({ hasText: "50.00" })
+    .getByRole("button", { name: /^Actions for/ })
+    .click();
+  await page.getByRole("menuitem", { name: "Refund" }).click();
+  await expect(refundDrawer).toBeVisible();
+  await refundDrawer.getByRole("link", { name: /Refund of/ }).click();
+  await expect(editExpense).toBeVisible();
+  await expect(editExpense.getByRole("button", { name: "Back" })).toBeVisible();
+  await editExpense.getByRole("button", { name: "Back" }).click();
+  await expect(refundDrawer).toBeVisible();
 });

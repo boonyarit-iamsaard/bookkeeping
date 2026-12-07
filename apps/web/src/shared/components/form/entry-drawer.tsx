@@ -8,6 +8,8 @@ import {
   activeDrawerView,
   canGoBackInDrawer,
   closeDrawer,
+  completeChildDrawerSave,
+  completeDrawerDelete,
   completeDrawerSave,
   createEntryDrawerState,
   dismissSavedNotice,
@@ -28,13 +30,25 @@ export interface EntryDrawerHost<S = void> {
   onSaved: (detail: S) => void;
   /** Whether the person has changed a field since the active view opened. */
   onDirtyChange: (dirty: boolean) => void;
+  /** The active entry was deleted and its reads are refreshed. */
+  onDeleted?: () => void;
+}
+
+interface UseEntryDrawerOptions<T, S> {
+  /**
+   * When true for a stacked child view, saving pops back to the parent view
+   * instead of closing the drawer.
+   */
+  shouldPopOnSave?: (activeView: T, detail: S) => boolean;
 }
 
 /**
  * State and actions for a desktop right-hand entry drawer with a navigation
  * stack, location-scoped lifecycle, and stale-save guard.
  */
-export function useEntryDrawer<T, S = void>() {
+export function useEntryDrawer<T, S = void>(
+  options?: Readonly<UseEntryDrawerOptions<T, S>>,
+) {
   const { href } = useLocation();
   const [rawState, setRawState] = useState(() =>
     createEntryDrawerState<T, S>(),
@@ -46,6 +60,8 @@ export function useEntryDrawer<T, S = void>() {
 
   const generationRef = useRef(state.generation);
   generationRef.current = state.generation;
+  const shouldPopOnSaveRef = useRef(options?.shouldPopOnSave);
+  shouldPopOnSaveRef.current = options?.shouldPopOnSave;
 
   const open = useCallback(
     (item: T) => {
@@ -77,16 +93,31 @@ export function useEntryDrawer<T, S = void>() {
   const onSaved = useCallback(
     (detail: S) => {
       const generation = generationRef.current;
-      setRawState((current) =>
-        completeDrawerSave(current, { generation, detail, href }),
-      );
+      setRawState((current) => {
+        const active = activeDrawerView(current);
+        if (
+          active &&
+          canGoBackInDrawer(current) &&
+          shouldPopOnSaveRef.current?.(active, detail)
+        ) {
+          return completeChildDrawerSave(current, { generation });
+        }
+        return completeDrawerSave(current, { generation, detail, href });
+      });
     },
     [href],
   );
 
+  const onDeleted = useCallback(() => {
+    const generation = generationRef.current;
+    setRawState((current) =>
+      completeDrawerDelete(current, { generation, href }),
+    );
+  }, [href]);
+
   const host = useMemo<EntryDrawerHost<S>>(
-    () => ({ onSaved, onDirtyChange }),
-    [onSaved, onDirtyChange],
+    () => ({ onSaved, onDirtyChange, onDeleted }),
+    [onSaved, onDirtyChange, onDeleted],
   );
 
   const onOpenChange = useCallback(
@@ -101,7 +132,9 @@ export function useEntryDrawer<T, S = void>() {
   return {
     activeView: activeDrawerView(state),
     canGoBack: canGoBackInDrawer(state),
+    generation: state.generation,
     saved: state.saved?.detail ?? null,
+    deleted: state.deleted,
     open,
     push,
     pop,
@@ -168,6 +201,8 @@ interface EntryDrawerProps {
   backLabel?: string;
   /** Changes when the active view changes so a load error resets on swap. */
   viewKey?: string;
+  /** Optional status notice shown inside the drawer above the body. */
+  notice?: React.ReactNode;
   /** What a failed load says, with nothing saved yet. */
   loadError: React.ReactNode;
   className?: string;
@@ -187,6 +222,7 @@ export function EntryDrawer({
   onBack,
   backLabel,
   viewKey,
+  notice,
   loadError,
   className,
   children,
@@ -205,6 +241,7 @@ export function EntryDrawer({
           >
             {title}
           </DrawerHeader>
+          {notice && <div className="shrink-0 px-6 pt-4">{notice}</div>}
           <CatchBoundary
             getResetKey={() => `${open}:${viewKey ?? ""}`}
             errorComponent={(props) => (

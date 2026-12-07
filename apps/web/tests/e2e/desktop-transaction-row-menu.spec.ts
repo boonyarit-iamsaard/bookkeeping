@@ -133,27 +133,28 @@ test("desktop history's rows open the Correction page, and the row menu offers R
   await tab.close();
   await expect(page).toHaveURL(/\/transactions$/);
 
-  // The row opens the Correction page, and Save returns to history with the row lit.
+  // The row opens the Correction drawer without changing the URL, and Save refreshes history in place with the row lit.
   await row("80.00").getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit\?origin=/);
-  await expect(
-    page.getByRole("heading", { name: "Edit expense", level: 1 }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  const main = page.locator("main");
-  await main.getByLabel("Amount").fill("70");
-  await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/transactions$/);
+  const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(editDrawer).toBeVisible();
+  await editDrawer.getByLabel("Amount").fill("70");
+  await editDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editDrawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/transactions$/);
   await expect(row("70.00")).toHaveAttribute("data-saved", "true");
   await expect(row("80.00")).toHaveCount(0);
 
-  // Refund opens the Refund page, and Save returns with the refund lit.
+  // Refund opens the Record refund drawer, and Save refreshes in place with the refund lit.
   await menu("70.00").click();
   await page.getByRole("menuitem", { name: "Refund" }).click();
-  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+\/refund\?origin=/);
-  await main.getByLabel("Amount").fill("10");
-  await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/transactions$/);
+  const refundDrawer = page.getByRole("dialog", { name: "Record refund" });
+  await expect(refundDrawer).toBeVisible();
+  await refundDrawer.getByLabel("Amount").fill("10");
+  await refundDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(refundDrawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/transactions$/);
   await expect(row("10.00").filter({ hasText: "Refund" })).toHaveAttribute(
     "data-saved",
     "true",
@@ -205,9 +206,9 @@ test("desktop row returns keep the history page, filters and sort", {
   const menu = (text: string) =>
     row(text).getByRole("button", { name: /^Actions for/ });
   const open = (text: string) => row(text).getByRole("link").first().click();
-  const main = page.locator("main");
-  const save = main.getByRole("button", { name: "Save", exact: true });
-  const expectKeptPage = (created: boolean) => {
+  const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
+  const refundDrawer = page.getByRole("dialog", { name: "Record refund" });
+  const expectKeptPage = () => {
     const url = new URL(page.url());
     expect(url.pathname).toBe("/transactions");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
@@ -216,46 +217,50 @@ test("desktop row returns keep the history page, filters and sort", {
       order: "desc",
       page: "2",
     });
-    expect(url.searchParams.has("created")).toBe(created);
   };
 
-  // Cancel and Back both return to the same page without a highlight.
+  // Cancel and Close both keep the same page without a highlight.
   await open("80.00");
-  await main.getByRole("link", { name: "Cancel" }).click();
+  await editDrawer.getByRole("button", { name: "Cancel" }).click();
+  await expect(editDrawer).toHaveCount(0);
   await expect(row("80.00")).toBeVisible();
-  expectKeptPage(false);
+  expectKeptPage();
   await open("80.00");
-  await main.getByRole("link", { name: "Back to transactions" }).click();
+  await editDrawer.getByRole("button", { name: "Close" }).click();
+  await expect(editDrawer).toHaveCount(0);
   await expect(row("80.00")).toBeVisible();
-  expectKeptPage(false);
+  expectKeptPage();
 
-  // Save returns to the same page and lights the saved row.
+  // Save closes the drawer, refreshes in place, and lights the saved row.
   await open("80.00");
-  await main.getByLabel("Amount").fill("70");
-  await save.click();
+  await editDrawer.getByLabel("Amount").fill("70");
+  await editDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editDrawer).toHaveCount(0);
   await expect(row("70.00")).toHaveAttribute("data-saved", "true");
-  expectKeptPage(true);
+  expectKeptPage();
 
-  // A save that moves the row off this page says so and links to it.
+  // A save that moves the row off this page shows the floating Saved notice and reopens in the drawer.
   await open("70.00");
-  await main.getByLabel("Amount").fill("900");
-  await save.click();
+  await editDrawer.getByLabel("Amount").fill("900");
+  await editDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editDrawer).toHaveCount(0);
   const notice = page.getByRole("status").filter({ hasText: "Saved." });
-  await expect(notice).toContainText("It’s now outside this page or filter.");
-  expectKeptPage(true);
+  await expect(notice).toBeVisible();
+  expectKeptPage();
   await expect(row("900.00")).toHaveCount(0);
   await notice.getByRole("link", { name: "View transaction" }).click();
-  await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit$/);
-  await expect(main.getByLabel("Amount")).toHaveValue("900.00");
+  await expect(editDrawer).toBeVisible();
+  await expect(editDrawer.getByLabel("Amount")).toHaveValue("900.00");
+  await editDrawer.getByRole("button", { name: "Close" }).click();
 
-  // A wallet page's row menu returns to that wallet page.
+  // A wallet page's row menu opens Record refund in the drawer and refreshes in place.
   await page.goto(`/wallets/${cashId}`);
   await menu("101.00").click();
   await page.getByRole("menuitem", { name: "Refund" }).click();
-  await main.getByLabel("Amount").fill("1");
-  await save.click();
-  await expect(page).toHaveURL(
-    new RegExp(`/wallets/${cashId}\\?created=[0-9a-f-]+$`),
-  );
+  await expect(refundDrawer).toBeVisible();
+  await refundDrawer.getByLabel("Amount").fill("1");
+  await refundDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(refundDrawer).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/wallets/${cashId}$`));
   await expect(page.locator("[data-saved]")).toContainText("Refund");
 });

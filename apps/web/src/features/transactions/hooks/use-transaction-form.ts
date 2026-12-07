@@ -33,8 +33,8 @@ interface UseTransactionFormOptions {
   wallets: readonly WalletOption[];
   categories: readonly CategoryOption[];
   today: CalendarDate;
-  /** When hosted in a drawer, reports the saved transaction id instead of navigating. */
-  onSaved?: (transactionId: string) => void;
+  /** When hosted in a drawer, reports the saved transaction instead of navigating. */
+  onSaved?: (saved: Pick<Transaction, "id" | "type">) => void;
 }
 
 type CreateTransactionRequest =
@@ -82,7 +82,7 @@ export function useTransactionForm({
 
   async function returnFrom(saved: Readonly<Transaction>) {
     if (onSaved) {
-      onSaved(saved.id);
+      onSaved({ id: saved.id, type: saved.type });
       return;
     }
     await navigate({

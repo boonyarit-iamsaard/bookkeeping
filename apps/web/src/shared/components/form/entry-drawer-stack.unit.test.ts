@@ -3,6 +3,8 @@ import {
   activeDrawerView,
   canGoBackInDrawer,
   closeDrawer,
+  completeChildDrawerSave,
+  completeDrawerDelete,
   completeDrawerSave,
   createEntryDrawerState,
   dismissSavedNotice,
@@ -168,5 +170,68 @@ describe("entryDrawerStack", () => {
 
     const dismissed = dismissSavedNotice(saved);
     expect(dismissed.saved).toBeNull();
+  });
+
+  test("completeChildDrawerSave pops back to parent on current generation without closing", () => {
+    const parent = openDrawer(createEntryDrawerState<View, string>(), {
+      item: { kind: "edit", id: "exp-1" },
+      href: "/transactions",
+    });
+    const child = setDrawerDirty(
+      pushDrawerView(parent, { kind: "refund", id: "exp-1" }),
+      true,
+    );
+
+    const stale = completeChildDrawerSave(child, {
+      generation: parent.generation,
+    });
+    expect(stale).toBe(child);
+
+    const returned = completeChildDrawerSave(child, {
+      generation: child.generation,
+    });
+    expect(isDrawerOpen(returned)).toBe(true);
+    expect(activeDrawerView(returned)).toEqual({ kind: "edit", id: "exp-1" });
+    expect(canGoBackInDrawer(returned)).toBe(false);
+    expect(returned.dirty).toBe(false);
+    expect(returned.saved).toBeNull();
+    expect(returned.generation).toBe(child.generation + 1);
+  });
+
+  test("completeDrawerDelete closes root drawer with floating deleted notice or pops child with in-drawer notice", () => {
+    const root = openDrawer(createEntryDrawerState<View, string>(), {
+      item: { kind: "edit", id: "tx-1" },
+      href: "/transactions",
+    });
+    const afterRootDelete = completeDrawerDelete(root, {
+      generation: root.generation,
+      href: "/transactions",
+    });
+    expect(isDrawerOpen(afterRootDelete)).toBe(false);
+    expect(afterRootDelete.deleted).toEqual({
+      href: "/transactions",
+      inDrawer: false,
+    });
+    expect(syncDrawerLocation(afterRootDelete, "/reports").deleted).toBeNull();
+
+    const parent = openDrawer(createEntryDrawerState<View, string>(), {
+      item: { kind: "edit", id: "exp-1" },
+      href: "/transactions",
+    });
+    const child = pushDrawerView(parent, { kind: "edit", id: "ref-1" });
+    const afterChildDelete = completeDrawerDelete(child, {
+      generation: child.generation,
+      href: "/transactions",
+    });
+    expect(isDrawerOpen(afterChildDelete)).toBe(true);
+    expect(activeDrawerView(afterChildDelete)).toEqual({
+      kind: "edit",
+      id: "exp-1",
+    });
+    expect(afterChildDelete.deleted).toEqual({
+      href: "/transactions",
+      inDrawer: true,
+    });
+    expect(closeDrawer(afterChildDelete).deleted).toBeNull();
   });
 });

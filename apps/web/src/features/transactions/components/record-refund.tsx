@@ -4,10 +4,14 @@ import { Wallet as WalletIcon } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
 import { transactionQueries, walletQueries } from "@/core/api/queries";
 import type { CaptureOrigin } from "@/features/transactions/capture-origin";
-import type { TransactionFormProps } from "@/features/transactions/hooks/use-transaction-entry-form";
+import type {
+  SavedDrawerTransaction,
+  TransactionFormProps,
+} from "@/features/transactions/hooks/use-transaction-entry-form";
 import { linkedExpenseView } from "@/features/transactions/linked-expense";
 import { toWalletOptions } from "@/features/transactions/wallet-options";
 import { EmptyState } from "@/shared/components/empty-state";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 interface NoReceivingWalletProps {
@@ -70,6 +74,7 @@ interface RecordRefundProps {
   rowOrigin?: CaptureOrigin;
   /** The composition to record with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 /** The refund form for an expense, or what to do first when no wallet can receive it. */
@@ -77,6 +82,7 @@ export function RecordRefund({
   expenseId,
   rowOrigin,
   formComponent: Form,
+  host,
 }: Readonly<RecordRefundProps>) {
   const { data: expense } = useSuspenseQuery(
     transactionQueries.detail(expenseId),
@@ -98,6 +104,7 @@ export function RecordRefund({
     <Form
       wallets={wallets}
       mode={{ kind: "refund", expense: linked, defaultWalletId, rowOrigin }}
+      host={host}
     />
   ) : (
     <NoReceivingWallet expenseId={expense.id} originalWallet={expense.wallet} />

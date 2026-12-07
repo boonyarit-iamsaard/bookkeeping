@@ -197,6 +197,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
               transaction={editing}
               wallets={wallets}
               pending={pending}
+              onDeleted={props.host?.onDeleted}
             />
           </div>
         )}

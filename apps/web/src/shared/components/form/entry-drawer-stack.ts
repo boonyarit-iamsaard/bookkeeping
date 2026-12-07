@@ -4,16 +4,24 @@ export interface DrawerSaved<S> {
   detail: S;
 }
 
+/** A deleted confirmation belonging to the route address where it occurred. */
+export interface DrawerDeleted {
+  href: string;
+  /** True when deletion popped back to a parent view inside the open drawer. */
+  inDrawer: boolean;
+}
+
 /**
  * Navigation-stack state for a desktop right-hand entry drawer.
  * `stack` keeps the last rendered views while closed so exit transitions hold
- * their content; `openOn` and `saved` belong to the route address they were
- * created on so route changes close the drawer and retire the notice.
+ * their content; `openOn`, `saved`, and `deleted` belong to the route address
+ * they were created on so route changes close the drawer and retire notices.
  */
 export interface EntryDrawerState<T, S = void> {
   readonly stack: readonly T[];
   readonly openOn: string | null;
   readonly saved: DrawerSaved<S> | null;
+  readonly deleted: DrawerDeleted | null;
   readonly dirty: boolean;
   readonly generation: number;
 }
@@ -24,6 +32,7 @@ export function createEntryDrawerState<T, S = void>(): EntryDrawerState<T, S> {
     stack: [],
     openOn: null,
     saved: null,
+    deleted: null,
     dirty: false,
     generation: 0,
   };
@@ -47,7 +56,7 @@ export function canGoBackInDrawer<T, S>(
   return state.stack.length > 1;
 }
 
-/** Opens the drawer with a single root view on `href`, retiring any prior notice. */
+/** Opens the drawer with a single root view on `href`, retiring any prior notices. */
 export function openDrawer<T, S>(
   state: Readonly<EntryDrawerState<T, S>>,
   options: Readonly<{ item: T; href: string }>,
@@ -56,6 +65,7 @@ export function openDrawer<T, S>(
     stack: [options.item],
     openOn: options.href,
     saved: null,
+    deleted: null,
     dirty: false,
     generation: state.generation + 1,
   };
@@ -72,6 +82,7 @@ export function pushDrawerView<T, S>(
   return {
     ...state,
     stack: [...state.stack, item],
+    deleted: null,
     dirty: false,
     generation: state.generation + 1,
   };
@@ -87,6 +98,7 @@ export function popDrawerView<T, S>(
   return {
     ...state,
     stack: state.stack.slice(0, -1),
+    deleted: null,
     dirty: false,
     generation: state.generation + 1,
   };
@@ -102,6 +114,7 @@ export function closeDrawer<T, S>(
   return {
     ...state,
     openOn: null,
+    deleted: state.deleted?.inDrawer ? null : state.deleted,
     dirty: false,
     generation: state.generation + 1,
   };
@@ -120,6 +133,51 @@ export function completeDrawerSave<T, S>(
     openOn: null,
     dirty: false,
     saved: { href: options.href, detail: options.detail },
+    deleted: null,
+    generation: state.generation + 1,
+  };
+}
+
+/** Pops back to the parent view after a child save when the generation is current. */
+export function completeChildDrawerSave<T, S>(
+  state: Readonly<EntryDrawerState<T, S>>,
+  options: Readonly<{ generation: number }>,
+): EntryDrawerState<T, S> {
+  if (
+    state.openOn === null ||
+    state.stack.length <= 1 ||
+    options.generation !== state.generation
+  ) {
+    return state;
+  }
+  return {
+    ...state,
+    stack: state.stack.slice(0, -1),
+    dirty: false,
+    deleted: null,
+    generation: state.generation + 1,
+  };
+}
+
+/**
+ * Completes a delete inside the drawer: pops to the parent view when stacked,
+ * otherwise closes the drawer, and records the deleted confirmation notice.
+ */
+export function completeDrawerDelete<T, S>(
+  state: Readonly<EntryDrawerState<T, S>>,
+  options: Readonly<{ generation: number; href: string }>,
+): EntryDrawerState<T, S> {
+  if (state.openOn === null || options.generation !== state.generation) {
+    return state;
+  }
+  const inDrawer = state.stack.length > 1;
+  return {
+    ...state,
+    stack: inDrawer ? state.stack.slice(0, -1) : state.stack,
+    openOn: inDrawer ? state.openOn : null,
+    dirty: false,
+    saved: null,
+    deleted: { href: options.href, inDrawer },
     generation: state.generation + 1,
   };
 }
@@ -135,14 +193,16 @@ export function setDrawerDirty<T, S>(
   return { ...state, dirty };
 }
 
-/** Closes an open drawer and retires any saved notice when the route changes. */
+/** Closes an open drawer and retires notices when the route changes. */
 export function syncDrawerLocation<T, S>(
   state: Readonly<EntryDrawerState<T, S>>,
   href: string,
 ): EntryDrawerState<T, S> {
   const shouldClose = state.openOn !== null && state.openOn !== href;
   const shouldRetireSaved = state.saved !== null && state.saved.href !== href;
-  if (!shouldClose && !shouldRetireSaved) {
+  const shouldRetireDeleted =
+    state.deleted !== null && state.deleted.href !== href;
+  if (!shouldClose && !shouldRetireSaved && !shouldRetireDeleted) {
     return state;
   }
   return {
@@ -150,6 +210,7 @@ export function syncDrawerLocation<T, S>(
     openOn: shouldClose ? null : state.openOn,
     dirty: shouldClose ? false : state.dirty,
     saved: shouldRetireSaved ? null : state.saved,
+    deleted: shouldRetireDeleted ? null : state.deleted,
     generation: shouldClose ? state.generation + 1 : state.generation,
   };
 }
