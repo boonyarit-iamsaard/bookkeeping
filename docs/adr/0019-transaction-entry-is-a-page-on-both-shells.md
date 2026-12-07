@@ -1,6 +1,6 @@
 # Transaction entry is a page on both shells
 
-Amends ADR 0017.
+Amends ADR 0017. Superseded by ADR 0021.
 
 ADR 0017 opened New and Edit in a dialog from 1024px, while a direct URL to
 the same form rendered it as a page, and the refund form followed. Desktop
