@@ -16,6 +16,7 @@ import {
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import { SegmentedControl } from "@/shared/components/ui/segmented-control";
+import { cn } from "@/shared/helpers/cn";
 
 // The fields of the wallet form, shared by its phone and desktop compositions.
 
@@ -40,6 +41,11 @@ function describeOpeningDate(value: string): string {
 
 interface WalletFieldProps {
   entryForm: WalletEntryForm;
+}
+
+interface ScaledWalletFieldProps extends WalletFieldProps {
+  /** The 40px controls and 48px amount of the desktop forms. */
+  desktop?: boolean;
 }
 
 export function WalletNameField({
@@ -79,7 +85,8 @@ export function WalletNameField({
 
 export function WalletTypeField({
   entryForm: { form, serverFieldErrors },
-}: Readonly<WalletFieldProps>) {
+  desktop,
+}: Readonly<ScaledWalletFieldProps>) {
   return (
     <form.Field name="type">
       {(field) => {
@@ -96,6 +103,7 @@ export function WalletTypeField({
               onValueChange={field.handleChange}
               // "Bank account" needs the room on a 360px card.
               optionClassName="max-sm:px-0.5 max-sm:text-[0.8125rem]"
+              className={cn(desktop && "sm:h-10")}
             />
             <FieldErrors
               id={`${field.name}-error`}
@@ -111,7 +119,8 @@ export function WalletTypeField({
 
 export function WalletSavingsField({
   entryForm: { form, serverFieldErrors },
-}: Readonly<WalletFieldProps>) {
+  desktop,
+}: Readonly<ScaledWalletFieldProps>) {
   return (
     <form.Field name="savings">
       {(field) => {
@@ -127,6 +136,7 @@ export function WalletSavingsField({
               options={SAVINGS_OPTIONS}
               value={field.state.value ? "on" : "off"}
               onValueChange={(value) => field.handleChange(value === "on")}
+              className={cn(desktop && "sm:h-10")}
             />
             <FieldDescription id="wallet-savings-description">
               Its balance counts in Set aside instead of Spendable. You can
@@ -146,7 +156,8 @@ export function WalletSavingsField({
 
 export function OpeningAmountField({
   entryForm: { form, serverFieldErrors },
-}: Readonly<WalletFieldProps>) {
+  desktop,
+}: Readonly<ScaledWalletFieldProps>) {
   return (
     <form.Field name="openingAmount">
       {(field) => {
@@ -156,6 +167,7 @@ export function OpeningAmountField({
           <Field data-invalid={invalid}>
             <FieldLabel htmlFor={field.name}>Opening balance</FieldLabel>
             <AmountInput
+              compact={desktop}
               id={field.name}
               name={field.name}
               value={field.state.value}

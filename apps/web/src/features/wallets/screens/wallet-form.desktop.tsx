@@ -4,6 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Link } from "@tanstack/react-router";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
+import { DESKTOP_ENTRY_COLUMN } from "@/features/transactions/screens/transaction-form.desktop";
 import {
   CreateWalletButton,
   OpeningAmountField,
@@ -16,13 +17,12 @@ import type { WalletFormProps } from "@/features/wallets/hooks/use-wallet-entry-
 import { useWalletEntryForm } from "@/features/wallets/hooks/use-wallet-entry-form";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/helpers/cn";
 
 /**
- * The wallet form from 1024px: the opening balance beside its date, and
- * Cancel and Create wallet pinned to the foot while only the fields scroll.
- * In the entry dialog the dialog is its surface; on a direct URL it is its
- * own card.
+ * The wallet form from 1024px: one 30rem column of hairline-divided field
+ * groups, with Cancel and Create wallet pinned to the foot while only the
+ * fields scroll. In the entry drawer the drawer is its surface; on a direct
+ * URL it is its own centered card.
  */
 export function WalletFormDesktop(props: Readonly<WalletFormProps>) {
   const entryForm = useWalletEntryForm(props);
@@ -32,24 +32,32 @@ export function WalletFormDesktop(props: Readonly<WalletFormProps>) {
     <form
       ref={formRef}
       noValidate
-      className={cn(
-        "flex min-h-0 flex-auto flex-col",
-        !hosted && "bg-card shadow-card overflow-hidden rounded-2xl",
-      )}
+      className={
+        hosted
+          ? "flex min-h-0 flex-1 flex-col"
+          : "bg-card shadow-card flex w-full flex-col overflow-hidden rounded-2xl"
+      }
       onSubmit={submit}
     >
       <div
-        className={cn(
-          "flex min-h-0 flex-auto [scrollbar-width:thin] flex-col gap-6 overflow-y-auto px-6 py-6 *:shrink-0",
-          hosted && "border-t",
-        )}
+        className={
+          hosted
+            ? "min-h-0 flex-1 scrollbar-thin overflow-y-auto px-6"
+            : "flex flex-col px-6"
+        }
       >
-        {serverError && <ErrorNotice>{serverError}</ErrorNotice>}
-        <WalletNameField entryForm={entryForm} />
-        <WalletTypeField entryForm={entryForm} />
-        <WalletSavingsField entryForm={entryForm} />
-        <div className="grid grid-cols-2 items-start gap-x-6 gap-y-6 border-t pt-6 *:min-w-0">
-          <OpeningAmountField entryForm={entryForm} />
+        {serverError && (
+          <div className="pt-5">
+            <ErrorNotice>{serverError}</ErrorNotice>
+          </div>
+        )}
+        <div className="flex flex-col gap-5 py-5">
+          <WalletNameField entryForm={entryForm} />
+          <WalletTypeField entryForm={entryForm} desktop />
+          <WalletSavingsField entryForm={entryForm} desktop />
+        </div>
+        <div className="flex flex-col gap-5 border-t py-5">
+          <OpeningAmountField entryForm={entryForm} desktop />
           <OpeningDateField entryForm={entryForm} />
         </div>
       </div>
@@ -77,9 +85,11 @@ export function WalletFormDesktop(props: Readonly<WalletFormProps>) {
 
 export function NewWalletDesktop() {
   return (
-    <Page layout="column">
-      <TitleBar title="New wallet" />
-      <WalletFormDesktop />
+    <Page layout="wide">
+      <div className={DESKTOP_ENTRY_COLUMN}>
+        <TitleBar title="New wallet" />
+        <WalletFormDesktop />
+      </div>
     </Page>
   );
 }

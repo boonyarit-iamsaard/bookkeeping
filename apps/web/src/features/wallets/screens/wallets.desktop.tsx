@@ -2,8 +2,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { components } from "@/core/api/openapi.gen";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
-import { useOpenNewWalletDialog } from "@/features/wallets/components/new-wallet-dialog";
 import { WalletDataTable } from "@/features/wallets/components/wallet-data-table";
+import {
+  useDrawerSavedWalletHighlight,
+  useOpenNewWalletDrawer,
+} from "@/features/wallets/components/wallet-drawer";
 import { WalletFilterPopover } from "@/features/wallets/components/wallet-filter-popover";
 import { EmptyWallets } from "@/features/wallets/components/wallet-list";
 import { WalletToolbarChips } from "@/features/wallets/components/wallet-toolbar-chips";
@@ -80,15 +83,16 @@ function NoMatchingWallets() {
   );
 }
 
-/** Single admin-style TableCard with URL-backed filters, column visibility, and balance footer; New wallet opens in a dialog. */
+/** Single admin-style TableCard with URL-backed filters, column visibility, and balance footer; New wallet opens in the right-hand drawer. */
 export function WalletsDesktop({
   collection,
   search,
 }: Readonly<WalletsDesktopProps>) {
   const navigate = useNavigate();
-  const openNewWallet = useOpenNewWalletDialog();
+  const openNewWallet = useOpenNewWalletDrawer();
   const view = buildWalletsView(search);
   const filteredWallets = filterWallets(collection.items, view);
+  const savedId = useDrawerSavedWalletHighlight(filteredWallets);
 
   function showFilters(next: WalletFilterValues) {
     void navigate({
@@ -119,6 +123,7 @@ export function WalletsDesktop({
               wallets={filteredWallets}
               totalWalletCount={collection.items.length}
               filtered={view.hasFilters}
+              savedId={savedId}
               toolbarStart={
                 <WalletToolbarChips view={view} onChange={showFilters} />
               }

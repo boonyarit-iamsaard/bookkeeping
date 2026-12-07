@@ -17,6 +17,7 @@ import { Money } from "@/shared/components/money";
 import { RowActionsMenu } from "@/shared/components/row-actions-menu";
 import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
+import { ARRIVAL_CLASS } from "@/shared/helpers/arrival";
 import { cn } from "@/shared/helpers/cn";
 
 type WalletSummary = components["schemas"]["Wallet"];
@@ -31,6 +32,8 @@ interface WalletDataTableProps {
   toolbarStart?: React.ReactNode;
   toolbarEnd?: React.ReactNode;
   empty?: React.ReactNode;
+  /** The wallet just saved, highlighted on arrival. */
+  savedId?: string;
 }
 
 const column = dataTableColumns<WalletSummary>();
@@ -164,6 +167,7 @@ export function WalletDataTable({
   toolbarStart,
   toolbarEnd,
   empty,
+  savedId,
 }: Readonly<WalletDataTableProps>) {
   const matchingBalance = filtered ? matchingWalletsBalance(wallets) : null;
   const rowCountLabel = (pageSize: number) =>
@@ -214,7 +218,11 @@ export function WalletDataTable({
           </DropdownMenuItem>
         </RowActionsMenu>
       )}
-      rowProps={() => ({ "data-wallet-row": true })}
+      rowProps={(wallet) => ({
+        "data-wallet-row": true,
+        "data-saved": wallet.id === savedId || undefined,
+        className: cn(wallet.id === savedId && [ARRIVAL_CLASS, "bg-primary/7"]),
+      })}
     />
   );
 }

@@ -21,6 +21,7 @@ import {
   setDrawerDirty,
   syncDrawerLocation,
 } from "@/shared/components/form/entry-drawer-stack";
+import { SavedNotice } from "@/shared/components/saved-notice";
 import { Skeleton } from "@/shared/components/skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { DrawerHeader, DrawerPortal } from "@/shared/components/ui/drawer";
@@ -242,5 +243,20 @@ export function EntryDrawer({
         </div>
       </DrawerPortal>
     </Dialog.Root>
+  );
+}
+
+interface EntrySavedNoticeProps {
+  children: ReactNode;
+}
+
+/** The floating notice an entry drawer leaves on the screen it closed onto. */
+export function EntrySavedNotice({
+  children,
+}: Readonly<EntrySavedNoticeProps>) {
+  return (
+    <SavedNotice className="shadow-float fixed bottom-6 left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2">
+      {children}
+    </SavedNotice>
   );
 }

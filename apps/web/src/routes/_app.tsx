@@ -13,8 +13,8 @@ import { TabBar } from "@/core/shell/tab-bar";
 import { AccountMenu } from "@/features/auth/components/account-menu";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
 import { TransactionDrawer } from "@/features/transactions/components/transaction-drawer";
-import { NewWalletDialog } from "@/features/wallets/components/new-wallet-dialog";
 import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
+import { WalletDrawer } from "@/features/wallets/components/wallet-drawer";
 import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
@@ -75,7 +75,7 @@ function AppLayout() {
     return (
       <TransactionDrawer>
         {(openNewTransaction) => (
-          <NewWalletDialog>
+          <WalletDrawer>
             {(openNewWallet) => (
               <DesktopShell
                 accountMenu={<AccountMenu email={session.user.email} />}
@@ -94,7 +94,7 @@ function AppLayout() {
                 <Outlet />
               </DesktopShell>
             )}
-          </NewWalletDialog>
+          </WalletDrawer>
         )}
       </TransactionDrawer>
     );

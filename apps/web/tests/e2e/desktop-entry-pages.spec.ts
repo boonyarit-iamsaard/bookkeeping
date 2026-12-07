@@ -7,8 +7,8 @@ import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
 // From 1024px transaction entry forms are pages on their own address, reached
-// by links and returning the way phone does (ADR 0019). New wallet alone
-// stays a dialog over its screen.
+// by links and returning the way phone does (ADR 0019). New wallet opens in
+// the right-hand drawer over its screen (ADR 0022).
 
 test.setTimeout(120_000);
 
@@ -112,7 +112,7 @@ test("from 1024px New transaction opens in the drawer from in-app triggers while
   await expect(plus).toBeVisible();
 });
 
-test("from 1024px a transaction opens on its Correction page, which returns to history without an origin, and New wallet stays a dialog", {
+test("from 1024px a transaction opens on its Correction page, which returns to history without an origin, and New wallet opens in the drawer", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "The desktop entry page is desktop-only");
@@ -235,11 +235,10 @@ test("from 1024px a transaction opens on its Correction page, which returns to h
   await wallet.getByLabel("Opening balance").fill("200");
   await wallet.getByRole("button", { name: "Create wallet" }).click();
   await expect(wallet).toHaveCount(0);
-  await expect(page.getByText("Wallet created.")).toBeVisible();
   await expect(page).toHaveURL(/\/wallets$/);
   await expect(
     page.locator("[data-wallet-row]").filter({ hasText: "Bank" }),
-  ).toBeVisible();
+  ).toHaveAttribute("data-saved", "true");
 
   await page.goto("/wallets/new");
   await expect(

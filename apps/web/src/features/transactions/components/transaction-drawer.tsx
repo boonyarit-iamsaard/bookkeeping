@@ -24,9 +24,9 @@ import { RecordTransaction } from "@/features/transactions/components/record-tra
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
 import type { SavedDrawerTransaction } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { TransactionFormDesktop } from "@/features/transactions/screens/transaction-form.desktop";
-import { EntrySavedNotice } from "@/shared/components/form/entry-dialog";
 import {
   EntryDrawer,
+  EntrySavedNotice,
   useEntryDrawer,
 } from "@/shared/components/form/entry-drawer";
 import { openInPlace } from "@/shared/helpers/plain-click";
