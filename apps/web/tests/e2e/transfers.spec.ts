@@ -151,15 +151,13 @@ test(
       await expect(page.locator("dl")).toContainText("ToCash");
       await expect(page.getByText("Category", { exact: true })).toHaveCount(0);
     } else {
-      // Desktop has no detail screen; the row opens its Correction page.
-      const main = page.locator("main");
-      await expect(
-        page.getByRole("heading", { name: "Edit transfer", level: 1 }),
-      ).toBeVisible();
-      await expect(main.getByLabel("From", { exact: true })).toContainText(
+      // Desktop opens the transfer's Correction in the right-hand drawer.
+      const drawer = page.getByRole("dialog", { name: "Edit transfer" });
+      await expect(drawer).toBeVisible();
+      await expect(drawer.getByLabel("From", { exact: true })).toContainText(
         "Savings",
       );
-      await expect(main.getByLabel("To", { exact: true })).toContainText(
+      await expect(drawer.getByLabel("To", { exact: true })).toContainText(
         "Cash",
       );
     }

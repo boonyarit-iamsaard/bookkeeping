@@ -78,8 +78,6 @@ test("from 1024px History and every transaction entry page keep one page frame",
   const history = page.locator("main:not([aria-busy])");
   await expect(history).toBeVisible();
   const frame = await history.boundingBox();
-  const titleLeft =
-    (await history.getByRole("heading", { level: 1 }).boundingBox())?.x ?? 0;
   for (const path of [
     "/transactions/new",
     correction,
@@ -95,14 +93,13 @@ test("from 1024px History and every transaction entry page keep one page frame",
       Math.abs((box?.width ?? 0) - (frame?.width ?? 0)),
       path,
     ).toBeLessThan(1);
-    // The form Card's column starts under History's title.
-    const card = await main.locator("form > div").first().boundingBox();
-    expect(Math.abs((card?.x ?? 0) - titleLeft), path).toBeLessThan(1);
-    // The form workspace: the form Card beside the Entry Summary panel.
-    const workspace = await main.locator("form").boundingBox();
-    expect(
-      workspace?.width ?? Number.POSITIVE_INFINITY,
-      path,
-    ).toBeLessThanOrEqual(68 * 16);
+    // The form renders as a centered 30rem single-column card inside main.
+    const form = await main.locator("form").boundingBox();
+    expect(form?.width ?? Number.POSITIVE_INFINITY, path).toBeLessThanOrEqual(
+      30 * 16 + 1,
+    );
+    const mainMid = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    const formMid = (form?.x ?? 0) + (form?.width ?? 0) / 2;
+    expect(Math.abs(formMid - mainMid), path).toBeLessThan(1);
   }
 });
