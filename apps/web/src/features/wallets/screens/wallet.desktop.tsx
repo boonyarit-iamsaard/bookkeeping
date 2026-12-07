@@ -15,6 +15,7 @@ import { HistoryToolbarChips } from "@/features/transactions/components/history-
 import { PastLastPage } from "@/features/transactions/components/past-last-page";
 import { transactionColumns } from "@/features/transactions/components/transaction-columns";
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
+import { useDrawerSavedListHighlight } from "@/features/transactions/components/transaction-drawer";
 import {
   FilterErrorNotice,
   NoMatchingTransactions,
@@ -87,16 +88,22 @@ export function WalletDesktop({
   const { data: tagCollection } = useSuspenseQuery(tagQueries.list());
 
   const pending = listQuery !== null && page === undefined;
-  if (pending) {
-    return <WalletDesktopLoading />;
-  }
-
   const transactions = listQuery && page ? page.items : [];
   const total = listQuery && page ? page.page.total : 0;
   const summary = listQuery && page ? page.summary : null;
   const filterErrors = view.state === "invalid" ? view.errors : [];
   const lastPage =
     view.state === "valid" ? lastHistoryPage(readSearch, total) : undefined;
+  const savedId = useDrawerSavedListHighlight({
+    rows: transactions,
+    pending,
+    pastLastPage: lastPage !== undefined,
+    routeSavedId: readSearch.created,
+  });
+  if (pending) {
+    return <WalletDesktopLoading />;
+  }
+
   const unfilteredEmpty =
     total === 0 && !view.hasFilters && view.state === "valid";
 
@@ -186,6 +193,7 @@ export function WalletDesktop({
                   }
                   empty={empty}
                   renderRowActions={renderRowActions}
+                  savedId={savedId}
                 />
               )}
             </TransactionRowActions>

@@ -1,44 +1,17 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { useNavigate } from "@tanstack/react-router";
 import { LoadError } from "@/core/shell/load-error";
 import { Page } from "@/core/shell/page";
-import { BackAnchor, BackLink, TitleBar } from "@/core/shell/title-bar";
-import { captureOriginHref } from "@/features/transactions/capture-origin";
+import { BackLink, TitleBar } from "@/core/shell/title-bar";
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
 import {
   TransactionEntryContent,
   transactionEntryTitle,
 } from "@/features/transactions/components/transaction-entry-content";
 import { Skeleton } from "@/shared/components/skeleton";
-import { isPlainClick } from "@/shared/helpers/plain-click";
 import {
-  ENTRY_WORKSPACE_GRID,
+  DESKTOP_ENTRY_COLUMN,
   TransactionFormDesktop,
 } from "./transaction-form.desktop";
-
-interface OriginBackLinkProps {
-  href: string;
-  "aria-label": string;
-}
-
-function OriginBackLink({
-  href,
-  "aria-label": ariaLabel,
-}: Readonly<OriginBackLinkProps>) {
-  const navigate = useNavigate();
-  return (
-    <BackAnchor
-      href={href}
-      aria-label={ariaLabel}
-      onClick={(event) => {
-        if (isPlainClick(event)) {
-          event.preventDefault();
-          void navigate({ href });
-        }
-      }}
-    />
-  );
-}
 
 interface TransactionEntryDesktopProps {
   entry: TransactionEntry;
@@ -48,29 +21,20 @@ export function TransactionEntryDesktop({
   entry,
 }: Readonly<TransactionEntryDesktopProps>) {
   const back =
-    entry.kind === "record" ? undefined : entry.rowOrigin ? (
-      <OriginBackLink
-        href={captureOriginHref(entry.rowOrigin)}
-        aria-label={
-          entry.rowOrigin.pathname === "/"
-            ? "Back to home"
-            : entry.rowOrigin.pathname.startsWith("/wallets/")
-              ? "Back to wallet"
-              : "Back to transactions"
-        }
-      />
-    ) : (
+    entry.kind === "record" ? undefined : (
       // Desktop has no detail screen to return to (ADR 0020).
       <BackLink to="/transactions" aria-label="Back to transactions" />
     );
 
   return (
     <Page layout="wide">
-      <TitleBar title={transactionEntryTitle(entry)} back={back} />
-      <TransactionEntryContent
-        entry={entry}
-        formComponent={TransactionFormDesktop}
-      />
+      <div className={DESKTOP_ENTRY_COLUMN}>
+        <TitleBar title={transactionEntryTitle(entry)} back={back} />
+        <TransactionEntryContent
+          entry={entry}
+          formComponent={TransactionFormDesktop}
+        />
+      </div>
     </Page>
   );
 }
@@ -86,21 +50,24 @@ export function TransactionEntryDesktopLoading({
 }: Readonly<TransactionEntryDesktopLoadingProps>) {
   return (
     <Page layout="wide" loading>
-      <TitleBar
-        title={title}
-        back={
-          fixedType && (
-            <Skeleton
-              aria-hidden="true"
-              className="-ml-2 size-11 rounded-full"
-            />
-          )
-        }
-      />
-      <output className="sr-only">Loading entry form…</output>
-      <div aria-hidden="true" className={ENTRY_WORKSPACE_GRID}>
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="bg-card shadow-card flex flex-col rounded-2xl px-6">
+      <div className={DESKTOP_ENTRY_COLUMN}>
+        <TitleBar
+          title={title}
+          back={
+            fixedType && (
+              <Skeleton
+                aria-hidden="true"
+                className="-ml-2 size-11 rounded-full"
+              />
+            )
+          }
+        />
+        <output className="sr-only">Loading entry form…</output>
+        <div
+          aria-hidden="true"
+          className="bg-card shadow-card flex w-full flex-col overflow-hidden rounded-2xl"
+        >
+          <div className="flex flex-col px-6">
             {fixedType && (
               <div className="border-b py-4">
                 <Skeleton className="h-5 w-full" />
@@ -116,22 +83,12 @@ export function TransactionEntryDesktopLoading({
               </div>
             ))}
           </div>
-          {fixedType && (
-            <div className="bg-card shadow-card flex flex-col gap-6 rounded-2xl p-6">
-              <Skeleton className="h-5 w-72" />
-              <Skeleton className="h-10 w-40" />
+          <div className="flex flex-col gap-4 border-t px-6 py-4">
+            <Skeleton className="h-9 w-full" />
+            <div className="flex justify-end gap-2">
+              <Skeleton className="h-10 w-20" />
+              <Skeleton className="h-10 w-20" />
             </div>
-          )}
-        </div>
-        <div className="bg-card shadow-card sticky top-24 flex flex-col rounded-2xl">
-          <div className="flex flex-col gap-5 p-6">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-12" />
-            <Skeleton className="h-24" />
-          </div>
-          <div className="flex flex-col gap-2 border-t p-6 pt-5">
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
           </div>
         </div>
       </div>

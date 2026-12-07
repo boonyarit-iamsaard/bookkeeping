@@ -3,12 +3,16 @@ import { Link } from "@tanstack/react-router";
 import { Wallet as WalletIcon } from "lucide-react";
 import { transactionQueries, walletQueries } from "@/core/api/queries";
 import type { CaptureOrigin } from "@/features/transactions/capture-origin";
-import type { TransactionFormProps } from "@/features/transactions/hooks/use-transaction-entry-form";
+import type {
+  SavedDrawerTransaction,
+  TransactionFormProps,
+} from "@/features/transactions/hooks/use-transaction-entry-form";
 import {
   resolveDefaultWalletId,
   toWalletOptions,
 } from "@/features/transactions/wallet-options";
 import { EmptyState } from "@/shared/components/empty-state";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 function NoWallet() {
@@ -40,6 +44,7 @@ interface RecordTransactionProps {
   requestedWalletId?: string;
   /** The composition to record with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 /** The new-transaction form, or what to do first when no wallet is active. */
@@ -47,6 +52,7 @@ export function RecordTransaction({
   captureOrigin,
   requestedWalletId,
   formComponent: Form,
+  host,
 }: Readonly<RecordTransactionProps>) {
   const { data: walletCollection } = useSuspenseQuery(walletQueries.list());
   const { data: entryDefaults } = useSuspenseQuery(
@@ -63,6 +69,7 @@ export function RecordTransaction({
     <Form
       wallets={wallets}
       mode={{ kind: "record", defaultWalletId, captureOrigin }}
+      host={host}
     />
   ) : (
     <NoWallet />

@@ -1,7 +1,6 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { createLink, Link } from "@tanstack/react-router";
 import { AppMark } from "@/core/shell/app-mark";
-import type { CaptureLinkSearch } from "@/core/shell/capture-link-search";
 import type { Destination } from "@/core/shell/destinations";
 import {
   DESTINATIONS,
@@ -86,7 +85,9 @@ function SidebarGroupLinks({ destinations }: Readonly<SidebarGroupLinksProps>) {
 interface DesktopShellProps {
   /** The account control the signed-in layout supplies; the shell owns no feature. */
   accountMenu: React.ReactNode;
-  captureSearch: CaptureLinkSearch;
+  captureWallet?: string;
+  /** Opens New transaction in place when no per-screen primaryAction replaces it. */
+  onOpenNewTransaction?: () => void;
   /**
    * Per-screen primary action replacing the default New transaction button;
    * null shows none.
@@ -103,7 +104,8 @@ interface DesktopShellProps {
  */
 export function DesktopShell({
   accountMenu,
-  captureSearch,
+  captureWallet,
+  onOpenNewTransaction,
   primaryAction,
   children,
 }: Readonly<DesktopShellProps>) {
@@ -139,7 +141,10 @@ export function DesktopShell({
           </p>
           <div className="ml-auto flex items-center gap-2">
             {primaryAction === undefined ? (
-              <NewTransactionLink captureSearch={captureSearch} />
+              <NewTransactionLink
+                wallet={captureWallet}
+                onOpen={onOpenNewTransaction}
+              />
             ) : (
               primaryAction
             )}

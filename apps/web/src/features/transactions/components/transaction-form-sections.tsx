@@ -124,6 +124,7 @@ export function AmountSection({
             <AmountInput
               id={field.name}
               name={field.name}
+              compact={desktop}
               autoFocus={!editing}
               onFocus={(event) => {
                 if (mode.kind === "refund") {
@@ -458,6 +459,7 @@ export function DateSection({
 
 export function NoteSection({
   entryForm: { form, fieldErrors, clearFieldError },
+  desktop,
 }: Readonly<SectionProps>) {
   return (
     <form.Field name="note">
@@ -489,7 +491,10 @@ export function NoteSection({
               aria-describedby={
                 invalid ? "note-description note-error" : "note-description"
               }
-              className="text-foreground h-11"
+              className={cn(
+                "text-foreground",
+                desktop ? "h-10 sm:h-10" : "h-11",
+              )}
             />
             <FieldDescription
               id="note-description"

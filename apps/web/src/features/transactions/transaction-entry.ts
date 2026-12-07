@@ -36,14 +36,10 @@ export type EntryMode =
       kind: "refund";
       expense: LinkedExpenseView;
       defaultWalletId: string;
-      /** The screen a desktop row menu opened it from. */
-      rowOrigin?: CaptureOrigin;
     }
   | {
       kind: "correct";
       transaction: EditableTransaction;
-      /** The screen whose desktop row opened it. */
-      rowOrigin?: CaptureOrigin;
     };
 
 /** Everything the entry form shows, constrains, and sends for one mode. */
@@ -119,30 +115,21 @@ function openRecord({
 }
 
 interface ReturnsOfOptions {
-  rowOrigin: CaptureOrigin | undefined;
   detailId: string;
   shell: OpenEntryOptions["shell"];
 }
 
 /**
- * A Correction or Refund returns to the desktop screen whose row opened it, on
- * the same page. Without one it saves to history; it cancels to its detail on
- * phone, and to history on desktop, which has no detail screen (ADR 0020).
+ * A Correction or Refund saves to history; it cancels to its detail on phone,
+ * and to history on desktop, which has no detail screen (ADR 0020).
  */
 function returnsOf({
-  rowOrigin,
   detailId,
   shell,
 }: Readonly<ReturnsOfOptions>): Pick<
   TransactionEntry,
   "cancelHref" | "saveTo"
 > {
-  if (rowOrigin) {
-    return {
-      cancelHref: captureOriginHref(rowOrigin),
-      saveTo: { origin: rowOrigin, firstPage: false },
-    };
-  }
   return {
     cancelHref:
       shell === "desktop" ? "/transactions" : `/transactions/${detailId}`,
@@ -183,7 +170,7 @@ function openRefund({
     limits: limitsOf(expense),
     fixedType: "refund",
     linkedExpense: expense,
-    ...returnsOf({ rowOrigin: mode.rowOrigin, detailId: expense.id, shell }),
+    ...returnsOf({ detailId: expense.id, shell }),
   };
 }
 
@@ -210,7 +197,6 @@ function openCorrection(
     fixedType: transaction.type,
     linkedExpense: refundOf,
     ...returnsOf({
-      rowOrigin: mode.rowOrigin,
       detailId: transaction.id,
       shell,
     }),

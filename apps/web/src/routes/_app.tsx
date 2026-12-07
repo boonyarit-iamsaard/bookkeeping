@@ -12,6 +12,7 @@ import { useIsFormScreen } from "@/core/shell/form-screen";
 import { TabBar } from "@/core/shell/tab-bar";
 import { AccountMenu } from "@/features/auth/components/account-menu";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
+import { TransactionDrawer } from "@/features/transactions/components/transaction-drawer";
 import { NewWalletDialog } from "@/features/wallets/components/new-wallet-dialog";
 import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
 import { cn } from "@/shared/helpers/cn";
@@ -72,22 +73,30 @@ function AppLayout() {
 
   if (isDesktop) {
     return (
-      <NewWalletDialog>
-        {(openNewWallet) => (
-          <DesktopShell
-            accountMenu={<AccountMenu email={session.user.email} />}
-            captureSearch={captureSearch}
-            primaryAction={desktopPrimaryAction({
-              showNewWallet: wallets !== undefined,
-              isFormScreen,
-              isEntryScreen,
-              onOpenNewWallet: openNewWallet,
-            })}
-          >
-            <Outlet />
-          </DesktopShell>
+      <TransactionDrawer>
+        {(openNewTransaction) => (
+          <NewWalletDialog>
+            {(openNewWallet) => (
+              <DesktopShell
+                accountMenu={<AccountMenu email={session.user.email} />}
+                captureWallet={captureSearch.wallet}
+                // On a form page it navigates, so two forms never share field ids.
+                onOpenNewTransaction={
+                  isFormScreen ? undefined : openNewTransaction
+                }
+                primaryAction={desktopPrimaryAction({
+                  showNewWallet: wallets !== undefined,
+                  isFormScreen,
+                  isEntryScreen,
+                  onOpenNewWallet: openNewWallet,
+                })}
+              >
+                <Outlet />
+              </DesktopShell>
+            )}
+          </NewWalletDialog>
         )}
-      </NewWalletDialog>
+      </TransactionDrawer>
     );
   }
 

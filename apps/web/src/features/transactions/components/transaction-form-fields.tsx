@@ -8,6 +8,7 @@ import {
   CategoryTile,
 } from "@/features/categories/components/category-icon";
 import { useCategoryColors } from "@/features/categories/hooks/use-category-colors";
+import { useInDrawerTransactionNavigation } from "@/features/transactions/components/transaction-drawer";
 import { refundAllowanceLabel } from "@/features/transactions/linked-expense";
 import type {
   EditableTransaction,
@@ -31,6 +32,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { cn } from "@/shared/helpers/cn";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 // The capture form's pieces: its cards, fixed labels, the type once it is
 // fixed, chips, wallet choice, and the readbacks of what Save will record and
@@ -145,10 +147,20 @@ export function LinkedExpenseChip({
   expense,
 }: Readonly<LinkedExpenseChipProps>) {
   const colorOf = useCategoryColors();
+  const inDrawer = useInDrawerTransactionNavigation();
   return (
     <Link
       to="/transactions/$transactionId"
       params={{ transactionId: expense.id }}
+      onClick={openInPlace(
+        inDrawer
+          ? () =>
+              inDrawer.openCorrection({
+                transactionId: expense.id,
+                transactionType: "expense",
+              })
+          : null,
+      )}
       aria-label={`Refund of ${expense.categoryLabel}, ${expense.amountLabel} on ${formatCalendarDate(expense.transactionDate)}, ${refundAllowanceLabel(expense)} left to refund. Open the expense.`}
       className="bg-muted hover:bg-accent focus-visible:ring-ring/45 flex min-h-16 min-w-0 items-center gap-3.5 rounded-xl px-3 py-2.5 transition-colors duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none"
     >

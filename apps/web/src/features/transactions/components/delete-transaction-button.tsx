@@ -39,6 +39,7 @@ interface DeleteTransactionButtonProps {
   walletName: string | undefined;
   destinationWalletName?: string;
   disabled?: boolean;
+  onDeleted?: () => void;
 }
 
 function deletionEffect(type: TransactionType) {
@@ -172,6 +173,7 @@ export function DeleteTransactionDialog({
 export function DeleteTransactionButton({
   transaction,
   disabled,
+  onDeleted,
   ...names
 }: Readonly<DeleteTransactionButtonProps>) {
   const [open, setOpen] = useState(false);
@@ -182,6 +184,14 @@ export function DeleteTransactionButton({
       transaction={transaction}
       open={open}
       onOpenChange={setOpen}
+      onDeleted={
+        onDeleted
+          ? () => {
+              setOpen(false);
+              onDeleted();
+            }
+          : undefined
+      }
     >
       <AlertDialog.Trigger
         disabled={disabled}

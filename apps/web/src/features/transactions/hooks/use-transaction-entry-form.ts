@@ -1,4 +1,6 @@
 import { addDays } from "@bookkeeping/domain/dates";
+import type { TransactionType } from "@bookkeeping/domain/transactions";
+import { useStore } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
@@ -6,12 +8,21 @@ import { useTransactionForm } from "@/features/transactions/hooks/use-transactio
 import type { WalletOption } from "@/features/transactions/transaction.types";
 import type { EntryMode } from "@/features/transactions/transaction-entry";
 import { openEntry } from "@/features/transactions/transaction-entry";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 import { useToday } from "@/shared/hooks/use-today";
+
+/** The saved transaction identity passed back to a drawer host. */
+export interface SavedDrawerTransaction {
+  id: string;
+  type: TransactionType;
+}
 
 /** What both compositions of the entry form are given. */
 export interface TransactionFormProps {
   wallets: readonly WalletOption[];
   mode: EntryMode;
+  /** Set inside the desktop entry drawer, which owns closing and save feedback. */
+  host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
 
 /**
@@ -21,7 +32,7 @@ export interface TransactionFormProps {
  * return is the opened entry's, by shell (ADR 0019).
  */
 export function useTransactionEntryForm(
-  { wallets, mode }: Readonly<TransactionFormProps>,
+  { wallets, mode, host }: Readonly<TransactionFormProps>,
   shell: "phone" | "desktop",
 ) {
   const navigate = useNavigate();
@@ -60,8 +71,17 @@ export function useTransactionEntryForm(
     return () => document.removeEventListener("keydown", cancelOnEscape);
   }, [navigate, cancelHref, shell]);
 
-  const state = useTransactionForm({ entry, wallets, categories, today });
+  const state = useTransactionForm({
+    entry,
+    wallets,
+    categories,
+    today,
+    onSaved: host?.onSaved,
+  });
   const { form, clearFieldError } = state;
+  const dirty = useStore(form.store, (current) => current.isDirty);
+  const onDirtyChange = host?.onDirtyChange;
+  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
 
   function swapWallets() {
     const from = form.getFieldValue("walletId");
@@ -79,6 +99,7 @@ export function useTransactionEntryForm(
   return {
     ...state,
     formRef,
+    hosted: Boolean(host),
     wallets,
     mode,
     entry,

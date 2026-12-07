@@ -18,14 +18,11 @@ interface CorrectionEntry {
   kind: "correct";
   transactionId: string;
   transactionType: components["schemas"]["Transaction"]["type"];
-  /** The screen whose desktop row opened it. */
-  rowOrigin?: CaptureOrigin;
 }
 
 interface RefundEntry {
   kind: "refund";
   transactionId: string;
-  rowOrigin?: CaptureOrigin;
 }
 
 export type TransactionEntry = NewEntry | CorrectionEntry | RefundEntry;
@@ -63,7 +60,6 @@ export function TransactionEntryContent({
       return (
         <EditTransaction
           transactionId={entry.transactionId}
-          rowOrigin={entry.rowOrigin}
           formComponent={formComponent}
         />
       );
@@ -71,7 +67,6 @@ export function TransactionEntryContent({
       return (
         <RecordRefund
           expenseId={entry.transactionId}
-          rowOrigin={entry.rowOrigin}
           formComponent={formComponent}
         />
       );

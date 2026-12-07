@@ -14,6 +14,7 @@ import {
   RECENT_TRANSACTION_COLUMNS,
   transactionRowProps,
 } from "@/features/transactions/components/transaction-columns";
+import { useDrawerSavedTransactionId } from "@/features/transactions/components/transaction-drawer";
 import { EmptyWallets } from "@/features/wallets/components/wallet-list";
 import { WalletTable } from "@/features/wallets/components/wallet-table";
 import { WalletsTotal } from "@/features/wallets/components/wallet-total";
@@ -53,6 +54,8 @@ export function HomeDesktop({
 }: Readonly<HomeDesktopProps>) {
   const { today, walletCollection, monthly, recent, arrive } =
     useHomeReads(initialToday);
+  const drawerSavedId = useDrawerSavedTransactionId();
+  const effectiveSavedId = drawerSavedId ?? savedId;
   // The trend's six months end with this one, so the one before is last month.
   const previous = useSuspenseQueries({
     queries: createHomeQueryPlan(today).trend(),
@@ -142,7 +145,7 @@ export function HomeDesktop({
                 columns={RECENT_TRANSACTION_COLUMNS}
                 rows={recent}
                 rowId={(transaction) => transaction.id}
-                rowProps={transactionRowProps(savedId)}
+                rowProps={transactionRowProps(effectiveSavedId)}
               />
             )}
           </DashboardCard>

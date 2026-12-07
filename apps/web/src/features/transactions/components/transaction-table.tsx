@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
-import { useRowOrigin } from "@/features/transactions/hooks/use-entry-origin";
+import { useOpenCorrectionDrawer } from "@/features/transactions/components/transaction-drawer";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
 import {
@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/helpers/cn";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type ApiTransaction = components["schemas"]["Transaction"];
 type ApiTransactionWallet = components["schemas"]["TransactionWallet"];
@@ -108,13 +109,22 @@ export function TransactionCategoryCell({
     ? `${TRANSACTION_TYPE_LABELS[transaction.type]} · ${inlineTransfer}`
     : undefined;
   const hasRefundBadge = transaction.type === "refund" && Boolean(category);
-  const origin = useRowOrigin();
+  const openCorrection = useOpenCorrectionDrawer();
   const link = (
-    // Desktop opens a transaction on its Correction page (ADR 0020).
+    // Desktop opens Correction in the right-hand drawer (ADR 0021);
+    // modified clicks keep opening the direct-URL Correction page in a new tab.
     <Link
       to="/transactions/$transactionId/edit"
       params={{ transactionId: transaction.id }}
-      search={{ origin }}
+      onClick={openInPlace(
+        openCorrection
+          ? () =>
+              openCorrection({
+                transactionId: transaction.id,
+                transactionType: transaction.type,
+              })
+          : null,
+      )}
       // The full path or transfer label names the link. No title: it showed over the whole row.
       aria-label={path || transferLabel}
       // One line in the width its column gives it; the link is unpositioned,

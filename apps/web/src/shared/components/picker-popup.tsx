@@ -161,7 +161,7 @@ export function PickerPopup({
         }}
         className={cn(
           fieldControlClass,
-          "group/picker flex h-auto min-h-10 items-start gap-3 py-1.5 pr-3.5 pl-1.5 text-left disabled:cursor-not-allowed sm:h-auto sm:min-h-10",
+          "group/picker flex h-auto min-h-10 items-start gap-3 py-[5px] pr-3.5 pl-1.5 text-left disabled:cursor-not-allowed sm:h-auto sm:min-h-10",
           open && "border-ring",
         )}
       >
