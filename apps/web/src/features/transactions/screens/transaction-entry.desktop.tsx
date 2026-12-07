@@ -62,7 +62,7 @@ export function TransactionEntryDesktop({
     );
 
   return (
-    <Page layout="form">
+    <Page layout="wide">
       <TitleBar title={transactionEntryTitle(entry)} back={back} />
       <TransactionEntryContent
         entry={entry}
@@ -82,7 +82,7 @@ export function TransactionEntryDesktopLoading({
   fixedType,
 }: Readonly<TransactionEntryDesktopLoadingProps>) {
   return (
-    <Page layout="form" loading>
+    <Page layout="wide" loading>
       <TitleBar
         title={title}
         back={
@@ -97,7 +97,7 @@ export function TransactionEntryDesktopLoading({
       <output className="sr-only">Loading entry form…</output>
       <div
         aria-hidden="true"
-        className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
+        className="grid max-w-272 grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
       >
         <div className="flex min-w-0 flex-col gap-6">
           <div className="bg-card shadow-card flex flex-col rounded-2xl px-6">
