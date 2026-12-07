@@ -49,9 +49,11 @@ export function TransactionEntryDesktop({
       <OriginBackLink
         href={captureOriginHref(entry.rowOrigin)}
         aria-label={
-          entry.rowOrigin.pathname.startsWith("/wallets/")
-            ? "Back to wallet"
-            : "Back to transactions"
+          entry.rowOrigin.pathname === "/"
+            ? "Back to home"
+            : entry.rowOrigin.pathname.startsWith("/wallets/")
+              ? "Back to wallet"
+              : "Back to transactions"
         }
       />
     ) : (

@@ -10,7 +10,7 @@ interface TransactionSavedElsewhereNoticeProps {
 
 /**
  * Read back when a save returns to a history page that no longer shows the
- * row, because its date or a filter moved it, with a link to its detail.
+ * row, because its date or a filter moved it, with a link to the transaction.
  */
 export function TransactionSavedElsewhereNotice({
   savedId,

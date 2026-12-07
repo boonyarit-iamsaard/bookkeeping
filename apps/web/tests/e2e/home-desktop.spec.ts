@@ -244,6 +244,7 @@ test("the desktop grid compares category spending by month, then sets the wallet
   await expect(page).toHaveURL(
     new RegExp(`/transactions/${savedId}/edit\\?origin=%2F`),
   );
+  await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
 
   await page.goto("/");
   await page.getByRole("link", { name: "View all transactions" }).click();

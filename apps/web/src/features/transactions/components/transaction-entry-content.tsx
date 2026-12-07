@@ -18,7 +18,7 @@ interface CorrectionEntry {
   kind: "correct";
   transactionId: string;
   transactionType: components["schemas"]["Transaction"]["type"];
-  /** The desktop history page a row menu opened it from. */
+  /** The screen whose desktop row opened it. */
   rowOrigin?: CaptureOrigin;
 }
 

@@ -10,7 +10,7 @@ Correction page; phone keeps its detail screen.
 
 - `/transactions/:id` redirects to `/transactions/:id/edit` on desktop,
   replacing the history entry, so Back skips it.
-- History and wallet-page rows link straight to the Correction and carry
+- History, wallet-page and home rows link straight to the Correction and carry
   `origin`. The row menu drops Edit and keeps Refund and Delete.
 - A Correction or Refund with no origin returns to history page 1, Save
   highlighting the row. Its back link reads "Back to transactions". This

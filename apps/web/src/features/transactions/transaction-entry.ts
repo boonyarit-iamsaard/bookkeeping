@@ -42,7 +42,7 @@ export type EntryMode =
   | {
       kind: "correct";
       transaction: EditableTransaction;
-      /** The screen a desktop row menu opened it from. */
+      /** The screen whose desktop row opened it. */
       rowOrigin?: CaptureOrigin;
     };
 

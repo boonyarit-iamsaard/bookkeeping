@@ -171,7 +171,7 @@ describe("openEntry", () => {
     });
   });
 
-  test("returns a row menu's Correction or Refund to the history page it opened from", () => {
+  test("returns a desktop row's Correction or Refund to the history page it opened from", () => {
     const rowOrigin = {
       pathname: "/transactions",
       search: "?page=2&created=older-id",
