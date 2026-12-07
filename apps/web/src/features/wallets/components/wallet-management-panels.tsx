@@ -36,6 +36,10 @@ interface WalletSavingsPanelProps
   savings: boolean;
 }
 
+interface WalletArchivePanelProps
+  extends WalletManagementPanelProps,
+    BareProps {}
+
 interface WalletDeletionPanelProps
   extends WalletManagementPanelProps,
     BareProps {
@@ -48,6 +52,9 @@ const manageCardClass =
 
 // A section of the desktop single-column body, behind a hairline.
 const bareSectionClass = "flex flex-col gap-4 border-t py-5";
+
+// The balance line opens the body, so no hairline above it.
+const bareBalanceClass = "flex py-5";
 
 function sectionClass(bare: boolean | undefined) {
   return bare ? bareSectionClass : manageCardClass;
@@ -73,7 +80,7 @@ export function WalletManagementBalance({
     <section
       aria-label="Wallet balance"
       className={cn(
-        bare ? "flex py-5" : manageCardClass,
+        bare ? bareBalanceClass : manageCardClass,
         "flex-row items-center gap-3.5",
       )}
     >
@@ -277,7 +284,7 @@ export function WalletSavingsPanel({
 export function WalletArchivePanel({
   management,
   bare,
-}: Readonly<WalletManagementPanelProps & BareProps>) {
+}: Readonly<WalletArchivePanelProps>) {
   const { archived, pending, submitArchiveState } = management;
   return (
     <section aria-labelledby="archive-heading" className={sectionClass(bare)}>

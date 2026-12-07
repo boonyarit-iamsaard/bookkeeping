@@ -1,7 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { apiClient } from "@/core/api/client";
-import { formatApiMoneyInput, presentApiMoney } from "@/core/api/money";
+import {
+  formatApiMoneyInput,
+  parseApiMoney,
+  presentApiMoney,
+} from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
 import { walletQueries } from "@/core/api/queries";
 import { useFormWrites } from "@/core/api/use-form-writes";
@@ -158,9 +162,16 @@ export function useWalletManagement(
   }
 
   const archived = Boolean(wallet.archivedAt);
+  // Compared as amounts, so 500 and 500.00 are the same; an invalid entry
+  // counts as a change, so Save can explain it.
+  const openingDraft = openingSchema.safeParse({
+    openingAmount: amount,
+    openingDate: date,
+  });
   const openingChanged =
-    amount !== formatApiMoneyInput(wallet.openingAmount) ||
-    date !== wallet.openingDate;
+    !openingDraft.success ||
+    openingDraft.data.openingAmount !== parseApiMoney(wallet.openingAmount) ||
+    openingDraft.data.openingDate !== wallet.openingDate;
 
   return {
     amount,

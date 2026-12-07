@@ -4,9 +4,9 @@ import { seedWallets } from "./helpers/seed-wallets";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
-// From 1024px `/wallets/:id/manage` is one 30rem card laid out like a
-// Correction: the Opening correction leads with a pinned Save, and Savings
-// wallet, Archive and Delete sit below and act at once.
+// From 1024px `/wallets/:id/manage` is one 30rem card laid out like the
+// transaction correction form: the Opening correction leads with a pinned
+// Save, and Savings wallet, Archive and Delete sit below and act at once.
 
 test.setTimeout(120_000);
 const ROUND_TRIP = { timeout: 20_000 };
@@ -80,6 +80,9 @@ test("the desktop manage card leads with the Opening correction and acts below i
   await expect(save).toBeDisabled();
   await amount.fill("500.25");
   await expect(save).toBeEnabled();
+  // The same amount written differently is no change.
+  await amount.fill("500");
+  await expect(save).toBeDisabled();
   await amount.fill("500.00");
   await expect(save).toBeDisabled();
 

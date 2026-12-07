@@ -30,9 +30,9 @@ interface WalletManagementBodyProps {
 }
 
 /**
- * Wallet management from 1024px, laid out like a Correction: the Opening
- * correction leads with a pinned Save, and Savings wallet, Archive and Delete
- * sit below behind hairlines and act at once. It assumes no host: the
+ * Wallet management from 1024px, laid out like the transaction correction
+ * form: the Opening correction leads with a pinned Save, and Savings wallet,
+ * Archive and Delete sit below behind hairlines and act at once. It assumes no host: the
  * direct-URL card and the entry drawer each bring their own surface.
  */
 export function WalletManagementBody({
