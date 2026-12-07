@@ -33,7 +33,7 @@ import { isPlainClick } from "@/shared/helpers/plain-click";
 /**
  * The form workspace: the form Card beside the Entry Summary rail, at most
  * 68rem (DESIGN.md `column-form`) and starting at the page frame's leading
- * edge. The loading skeleton and the Load Error card share it.
+ * edge. The loading skeleton shares it.
  */
 export const ENTRY_WORKSPACE_GRID =
   "grid max-w-272 grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]";

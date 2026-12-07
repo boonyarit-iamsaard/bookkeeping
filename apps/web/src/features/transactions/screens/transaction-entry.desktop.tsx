@@ -143,13 +143,12 @@ interface TransactionEntryDesktopErrorProps {
   reset: ErrorComponentProps["reset"];
 }
 
-/** A failed load in the form card's place, so Try again keeps the screen's shape. */
+/** A failed load, centred like every screen's Load Error. */
 export function TransactionEntryDesktopError({
   reset,
 }: Readonly<TransactionEntryDesktopErrorProps>) {
   return (
     <LoadError
-      workspace={ENTRY_WORKSPACE_GRID}
       reset={reset}
       title="This entry could not load"
       message="Try again to load the form. Nothing has been saved, and this address keeps your place."
