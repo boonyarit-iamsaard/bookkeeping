@@ -64,6 +64,7 @@
       },
       "style": {
         "noEnum": "error",
+        "noNestedTernary": "error",
         "noNonNullAssertion": "error",
         "noParameterAssign": "error",
         "useAsConstAssertion": "error",
@@ -205,7 +206,10 @@
     },
     {
       "includes": ["apps/web/src/**"],
-      "plugins": ["./biome-plugins/no-parent-imports.grit"]
+      "plugins": [
+        "./biome-plugins/no-parent-imports.grit",
+        "./biome-plugins/no-inline-component-props.grit"
+      ]
     },
     {
       "includes": [

@@ -443,24 +443,24 @@ describe("updateTransaction", () => {
               ...refundInput(context, 40_000n),
               walletId: receiver,
             });
+        const changeExpense = () =>
+          conflict === "delete"
+            ? deleteTransaction(db, { ownerId, id: expense.id })
+            : updateTransaction(db, {
+                ownerId,
+                id: expense.id,
+                walletId: cashId,
+                categoryId: expense.category?.id ?? null,
+                amount: conflict === "amount" ? 30_000n : expense.amount,
+                transactionDate:
+                  conflict === "date" ? "2026-09-04" : expense.transactionDate,
+                note: expense.note,
+                tagIds: [],
+              });
         const competingWrite =
           conflict === "archive"
             ? archiveForTest(db, { ownerId, id: receiver })
-            : conflict === "delete"
-              ? deleteTransaction(db, { ownerId, id: expense.id })
-              : updateTransaction(db, {
-                  ownerId,
-                  id: expense.id,
-                  walletId: cashId,
-                  categoryId: expense.category?.id ?? null,
-                  amount: conflict === "amount" ? 30_000n : expense.amount,
-                  transactionDate:
-                    conflict === "date"
-                      ? "2026-09-04"
-                      : expense.transactionDate,
-                  note: expense.note,
-                  tagIds: [],
-                });
+            : changeExpense();
         const [refundResult, competingResult] = await Promise.all([
           refundWrite,
           competingWrite,
@@ -497,11 +497,8 @@ describe("updateTransaction", () => {
           ownerId,
           id: expense.id,
         });
-        const expectedTotal = refundResult.ok
-          ? 40_000n
-          : operation === "edit"
-            ? 10_000n
-            : 0n;
+        const keptTotal = operation === "edit" ? 10_000n : 0n;
+        const expectedTotal = refundResult.ok ? 40_000n : keptTotal;
         if (current && summary) {
           expect(summary.refundedTotal).toBe(expectedTotal);
           expect(current.amount).toBeGreaterThanOrEqual(summary.refundedTotal);

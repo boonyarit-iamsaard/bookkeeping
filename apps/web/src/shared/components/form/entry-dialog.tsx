@@ -144,6 +144,13 @@ export function EntryDialog({
   className,
   children,
 }: Readonly<EntryDialogProps>) {
+  // Stable per message: CatchBoundary renders this as a component, so a new function remounts it.
+  const errorComponent = useCallback(
+    (props: ErrorComponentProps) => (
+      <EntryLoadError {...props} message={loadError} />
+    ),
+    [loadError],
+  );
   return (
     <Dialog.Root
       open={open}
@@ -155,9 +162,7 @@ export function EntryDialog({
           <SheetHeader>{title}</SheetHeader>
           <CatchBoundary
             getResetKey={() => String(open)}
-            errorComponent={(props) => (
-              <EntryLoadError {...props} message={loadError} />
-            )}
+            errorComponent={errorComponent}
           >
             <Suspense fallback={<EntryLoading />}>{children}</Suspense>
           </CatchBoundary>

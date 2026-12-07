@@ -103,6 +103,35 @@ export function ServerErrorNotice({
   );
 }
 
+function AmountDescription({
+  linked,
+  editing,
+}: Readonly<Pick<TransactionEntryForm, "linked" | "editing">>) {
+  if (linked) {
+    return (
+      <>
+        Up to{" "}
+        <span className="money" translate="no">
+          {refundAllowanceLabel(linked)}
+        </span>{" "}
+        left to refund on this expense.
+      </>
+    );
+  }
+  if (editing?.refundedLabel) {
+    return (
+      <>
+        At least{" "}
+        <span className="money" translate="no">
+          {editing.refundedLabel}
+        </span>{" "}
+        (already refunded).
+      </>
+    );
+  }
+  return "In Thai baht, to the satang.";
+}
+
 export function AmountSection({
   entryForm: { form, mode, editing, linked, fieldErrors, clearFieldError },
   desktop,
@@ -143,25 +172,7 @@ export function AmountSection({
             />
             {hasDescription && (
               <FieldDescription id="amount-description">
-                {linked ? (
-                  <>
-                    Up to{" "}
-                    <span className="money" translate="no">
-                      {refundAllowanceLabel(linked)}
-                    </span>{" "}
-                    left to refund on this expense.
-                  </>
-                ) : editing?.refundedLabel ? (
-                  <>
-                    At least{" "}
-                    <span className="money" translate="no">
-                      {editing.refundedLabel}
-                    </span>{" "}
-                    (already refunded).
-                  </>
-                ) : (
-                  "In Thai baht, to the satang."
-                )}
+                <AmountDescription linked={linked} editing={editing} />
               </FieldDescription>
             )}
             <FieldErrors

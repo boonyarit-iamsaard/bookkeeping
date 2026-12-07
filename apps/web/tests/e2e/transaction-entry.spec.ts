@@ -476,6 +476,10 @@ test("live category names and removal preserve the entry and never substitute a 
       }),
     ),
   });
+  const renamed = new Map([
+    ["Groceries", "Market"],
+    ["Food & Drink", "Meals"],
+  ]);
   let removeSelected = false;
   await page.route("**/v1/categories", async (route) => {
     const response = await route.fetch();
@@ -488,12 +492,7 @@ test("live category names and removal preserve the entry and never substitute a 
           .filter((entry) => !removeSelected || entry.name !== "Groceries")
           .map((entry) => ({
             ...entry,
-            name:
-              entry.name === "Groceries"
-                ? "Market"
-                : entry.name === "Food & Drink"
-                  ? "Meals"
-                  : entry.name,
+            name: renamed.get(entry.name) ?? entry.name,
           })),
       },
     });

@@ -116,7 +116,7 @@ function BalancePreviewList({ preview }: Readonly<BalancePreviewListProps>) {
 interface BalancePreviewStripProps {
   entryForm: TransactionEntryForm;
   /** Cancel and Save, pinned directly below the balance strip. */
-  actions: (state: { unchanged: boolean }) => React.ReactNode;
+  renderActions: (state: { unchanged: boolean }) => React.ReactNode;
   className?: string;
 }
 
@@ -125,7 +125,7 @@ interface BalancePreviewStripProps {
  */
 export function BalancePreviewStrip({
   entryForm,
-  actions,
+  renderActions,
   className,
 }: Readonly<BalancePreviewStripProps>) {
   const { form, entry } = entryForm;
@@ -158,7 +158,7 @@ export function BalancePreviewStrip({
         <BalancePreviewList preview={preview} />
       </div>
       <div className="flex items-center justify-end gap-2">
-        {actions({ unchanged: preview.unchanged })}
+        {renderActions({ unchanged: preview.unchanged })}
       </div>
     </section>
   );

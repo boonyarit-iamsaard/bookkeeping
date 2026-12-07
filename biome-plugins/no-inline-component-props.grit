@@ -1,0 +1,18 @@
+language js
+
+// Sonar S6478 (react/no-unstable-nested-components): a function that returns JSX
+// passed as a prop is a new component type on every render, so React remounts it.
+JsxAttribute(name=$name, initializer=$value) where {
+  $value <: JsxAttributeInitializerClause(value=JsxExpressionAttributeValue(expression=$fn)),
+  $fn <: or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  },
+  $fn <: contains or {
+    JsxElement(),
+    JsxSelfClosingElement(),
+    JsxFragment()
+  },
+  not $name <: r"render.*",
+  register_diagnostic(span=$fn, severity="error", message="Move this component out of its parent and pass data as props. Props named render* stay allowed.")
+}

@@ -205,7 +205,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
       <BalancePreviewStrip
         entryForm={entryForm}
         className={hosted ? "shrink-0" : "sticky bottom-0"}
-        actions={({ unchanged }) => (
+        renderActions={({ unchanged }) => (
           <>
             {hosted ? (
               <Dialog.Close
