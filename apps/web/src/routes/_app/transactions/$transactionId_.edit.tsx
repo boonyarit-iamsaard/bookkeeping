@@ -31,7 +31,7 @@ function EditTransactionPage() {
     transactionQueries.detail(transactionId),
   );
   const parsedOrigin = useEntryOrigin(origin);
-  // Only desktop row menus carry an origin; phone keeps its own returns.
+  // Only desktop rows carry an origin; phone keeps its own returns.
   const rowOrigin = desktop ? parsedOrigin : undefined;
   const entry = {
     kind: "correct",

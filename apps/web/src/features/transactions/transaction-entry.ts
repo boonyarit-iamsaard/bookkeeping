@@ -42,7 +42,7 @@ export type EntryMode =
   | {
       kind: "correct";
       transaction: EditableTransaction;
-      /** The screen a desktop row menu opened it from. */
+      /** The screen whose desktop row opened it. */
       rowOrigin?: CaptureOrigin;
     };
 
@@ -125,9 +125,9 @@ interface ReturnsOfOptions {
 }
 
 /**
- * A Correction or Refund returns to the screen whose row menu opened it, on
- * the same page. Without one it cancels to its detail, and saves there on
- * desktop but to history on phone.
+ * A Correction or Refund returns to the desktop screen whose row opened it, on
+ * the same page. Without one it saves to history; it cancels to its detail on
+ * phone, and to history on desktop, which has no detail screen (ADR 0020).
  */
 function returnsOf({
   rowOrigin,
@@ -143,16 +143,14 @@ function returnsOf({
       saveTo: { origin: rowOrigin, firstPage: false },
     };
   }
-  const cancelHref = `/transactions/${detailId}`;
-  return shell === "desktop"
-    ? { cancelHref }
-    : {
-        cancelHref,
-        saveTo: {
-          origin: { pathname: "/transactions", search: "" },
-          firstPage: true,
-        },
-      };
+  return {
+    cancelHref:
+      shell === "desktop" ? "/transactions" : `/transactions/${detailId}`,
+    saveTo: {
+      origin: { pathname: "/transactions", search: "" },
+      firstPage: true,
+    },
+  };
 }
 
 interface OpenRefundOptions extends Omit<OpenEntryOptions, "mode"> {

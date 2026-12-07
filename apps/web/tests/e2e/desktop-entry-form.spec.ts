@@ -155,12 +155,15 @@ test("the desktop panel shows a Correction's changes and a Refund's allowance", 
   await chooseOption(main.getByLabel("Wallet", { exact: true }), "Cash");
   await main.getByRole("button", { name: "Save" }).click();
   await expectSavedRecord(page);
-  await page.locator("[data-transaction-row]").getByRole("link").click();
+  await page
+    .locator("[data-transaction-row]")
+    .getByRole("link")
+    .first()
+    .click();
   await expect(page.getByText("None recorded")).toBeVisible();
-  const detailUrl = page.url();
+  const detailUrl = page.url().replace(/\/edit\?.*$/, "");
 
   // A Correction disables Save until a field changes and reverses its saved movement first.
-  await page.goto(`${detailUrl}/edit`);
   const correction = main.getByRole("region", {
     name: "Edit expense summary",
   });
@@ -183,7 +186,7 @@ test("the desktop panel shows a Correction's changes and a Refund's allowance", 
   await expect(correction).toContainText("Cash฿500.00 → ฿1,000.00");
   await expect(correction).toContainText("Bank฿200.00 → −฿250.00");
   await main.getByRole("link", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expect(page).toHaveURL(/\/transactions$/);
 
   // A Refund shows its original expense, its own inputs, and the Refund allowance now → after.
   await page.goto(`${detailUrl}/refund`);
@@ -200,7 +203,7 @@ test("the desktop panel shows a Correction's changes and a Refund's allowance", 
   await expect(refund).toContainText("Refund allowance฿500.00 → ฿450.00");
   await expect(refund).toContainText("Cash฿500.00 → ฿550.00");
   await refund.getByRole("button", { name: "Save" }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
 
   // A failed load shows Try again where the form card goes.
   await page.route(/\/v1\/wallets$/, (route) => route.fulfill({ status: 500 }));

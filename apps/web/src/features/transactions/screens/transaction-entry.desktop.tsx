@@ -49,17 +49,16 @@ export function TransactionEntryDesktop({
       <OriginBackLink
         href={captureOriginHref(entry.rowOrigin)}
         aria-label={
-          entry.rowOrigin.pathname.startsWith("/wallets/")
-            ? "Back to wallet"
-            : "Back to transactions"
+          entry.rowOrigin.pathname === "/"
+            ? "Back to home"
+            : entry.rowOrigin.pathname.startsWith("/wallets/")
+              ? "Back to wallet"
+              : "Back to transactions"
         }
       />
     ) : (
-      <BackLink
-        to="/transactions/$transactionId"
-        params={{ transactionId: entry.transactionId }}
-        aria-label="Back to transaction"
-      />
+      // Desktop has no detail screen to return to (ADR 0020).
+      <BackLink to="/transactions" aria-label="Back to transactions" />
     );
 
   return (

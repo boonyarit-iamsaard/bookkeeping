@@ -1,11 +1,12 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation } from "@tanstack/react-router";
-import { EllipsisVertical, Pencil, Trash2, Undo2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { EllipsisVertical, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "@/core/api/openapi.gen";
 import { transactionQueries } from "@/core/api/queries";
 import { categoryLabel } from "@/features/categories/category-search";
+import { useRowOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { canRecordRefund } from "@/features/transactions/linked-expense";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { Button } from "@/shared/components/ui/button";
@@ -25,8 +26,8 @@ interface TransactionRowMenuProps {
 }
 
 /**
- * A row's actions: Edit and Refund link to their pages, Delete confirms in
- * place. Refund is offered for an expense once its refunds are read, and only
+ * A row's actions beside its link to the Correction page: Refund links to its
+ * page, Delete confirms in place. Refund is offered for an expense once its refunds are read, and only
  * while an allowance is left; the read waits until the menu opens, so a page
  * of rows costs no extra requests.
  */
@@ -39,10 +40,7 @@ export function TransactionRowMenu({
     ...transactionQueries.refunds(transaction.id),
     enabled: open && transaction.type === "expense",
   });
-  // Edit and Refund carry this page, filters and sort, so they return to it.
-  const origin = useLocation({
-    select: (location) => `${location.pathname}${location.searchStr}`,
-  });
+  const origin = useRowOrigin();
   const name = transaction.category
     ? categoryLabel(transaction.category)
     : TRANSACTION_TYPE_LABELS[transaction.type];
@@ -58,18 +56,6 @@ export function TransactionRowMenu({
         <EllipsisVertical aria-hidden="true" strokeWidth={1.75} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuLinkItem
-          render={
-            <Link
-              to="/transactions/$transactionId/edit"
-              params={{ transactionId: transaction.id }}
-              search={{ origin }}
-            />
-          }
-        >
-          <Pencil aria-hidden="true" strokeWidth={1.75} />
-          Edit
-        </DropdownMenuLinkItem>
         {refunds && canRecordRefund(refunds) && (
           <DropdownMenuLinkItem
             render={

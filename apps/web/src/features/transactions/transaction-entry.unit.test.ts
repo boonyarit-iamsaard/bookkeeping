@@ -120,7 +120,11 @@ describe("openEntry", () => {
       limits: { transactionDate: "2026-09-02", refundAllowance: 35_050n },
       fixedType: "refund",
       linkedExpense: expense,
-      cancelHref: "/transactions/expense-1",
+      cancelHref: "/transactions",
+      saveTo: {
+        origin: { pathname: "/transactions", search: "" },
+        firstPage: true,
+      },
     });
   });
 
@@ -158,12 +162,16 @@ describe("openEntry", () => {
         tagIds: ["tag-1"],
       },
       fixedType: "expense",
-      cancelHref: "/transactions/expense-1",
+      cancelHref: "/transactions",
+      saveTo: {
+        origin: { pathname: "/transactions", search: "" },
+        firstPage: true,
+      },
       correcting: transaction,
     });
   });
 
-  test("returns a row menu's Correction or Refund to the history page it opened from", () => {
+  test("returns a desktop row's Correction or Refund to the history page it opened from", () => {
     const rowOrigin = {
       pathname: "/transactions",
       search: "?page=2&created=older-id",
@@ -246,7 +254,7 @@ describe("openEntry", () => {
     });
     expect(entry.fixedType).toBe("refund");
     expect(entry.linkedExpense).toBe(expense);
-    expect(entry.cancelHref).toBe("/transactions/refund-1");
+    expect(entry.cancelHref).toBe("/transactions");
   });
 });
 

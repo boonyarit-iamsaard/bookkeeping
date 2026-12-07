@@ -17,8 +17,8 @@ interface TransactionRowActionsProps {
 }
 
 /**
- * Gives a table its row menus and the Delete confirmation they open; Edit and
- * Refund are links to their pages.
+ * Gives a table its row menus and the Delete confirmation they open; Refund
+ * is a link to its page.
  */
 export function TransactionRowActions({
   children,

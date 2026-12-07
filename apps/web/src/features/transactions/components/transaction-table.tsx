@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
+import { useRowOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
 import {
@@ -107,10 +108,13 @@ export function TransactionCategoryCell({
     ? `${TRANSACTION_TYPE_LABELS[transaction.type]} · ${inlineTransfer}`
     : undefined;
   const hasRefundBadge = transaction.type === "refund" && Boolean(category);
+  const origin = useRowOrigin();
   const link = (
+    // Desktop opens a transaction on its Correction page (ADR 0020).
     <Link
-      to="/transactions/$transactionId"
+      to="/transactions/$transactionId/edit"
       params={{ transactionId: transaction.id }}
+      search={{ origin }}
       // The full path or transfer label names the link. No title: it showed over the whole row.
       aria-label={path || transferLabel}
       // One line in the width its column gives it; the link is unpositioned,
