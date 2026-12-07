@@ -131,7 +131,7 @@ export function TransactionEditFooter({
   onDeleted,
 }: Readonly<TransactionEditFooterProps>) {
   return (
-    <footer className="flex flex-col gap-6 border-t pt-6 sm:order-last">
+    <footer className="flex flex-col gap-5 border-t pt-5 sm:order-last">
       <p className="text-muted-foreground text-sm leading-normal">
         Recorded {transaction.recordedLabel} Bangkok time. Editing keeps this
         original recording time.

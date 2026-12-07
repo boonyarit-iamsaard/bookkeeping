@@ -61,7 +61,7 @@ test("the desktop entry page centers a single-column 30rem form with a compact b
     },
     { times: 1 },
   );
-  await page.goto("/transactions/new?origin=%2Ftransactions");
+  await page.goto("/transactions/new");
   await expect(page.getByRole("main", { name: "Loading" })).toContainText(
     "Loading entry form…",
   );

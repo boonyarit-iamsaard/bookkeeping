@@ -64,6 +64,11 @@ function EmptyTransactions() {
   const { pathname, searchStr } = useLocation();
   const openNewTransaction = useOpenNewTransactionDrawer();
   const captureSearch = captureSearchForLocation({ pathname, searchStr });
+  const linkSearch = openNewTransaction
+    ? captureSearch.wallet
+      ? { wallet: captureSearch.wallet }
+      : undefined
+    : captureSearch;
   return (
     <EmptyState
       icon={ReceiptText}
@@ -73,7 +78,7 @@ function EmptyTransactions() {
       action={
         <Link
           to="/transactions/new"
-          search={captureSearch}
+          search={linkSearch}
           onClick={openInPlace(
             openNewTransaction
               ? () =>

@@ -27,9 +27,10 @@ import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 function NewTransactionPage() {
   const desktop = useIsDesktop();
   const search = Route.useSearch();
-  const captureOrigin =
-    useEntryOrigin(search.origin) ??
-    fallbackCaptureOrigin(desktop ? "desktop" : "phone");
+  const parsedOrigin = useEntryOrigin(search.origin);
+  const captureOrigin = desktop
+    ? fallbackCaptureOrigin("desktop")
+    : (parsedOrigin ?? fallbackCaptureOrigin("phone"));
   const entry = {
     kind: "record",
     captureOrigin,

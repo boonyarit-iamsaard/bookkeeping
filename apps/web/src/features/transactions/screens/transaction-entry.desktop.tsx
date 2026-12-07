@@ -1,44 +1,17 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { useNavigate } from "@tanstack/react-router";
 import { LoadError } from "@/core/shell/load-error";
 import { Page } from "@/core/shell/page";
-import { BackAnchor, BackLink, TitleBar } from "@/core/shell/title-bar";
-import { captureOriginHref } from "@/features/transactions/capture-origin";
+import { BackLink, TitleBar } from "@/core/shell/title-bar";
 import type { TransactionEntry } from "@/features/transactions/components/transaction-entry-content";
 import {
   TransactionEntryContent,
   transactionEntryTitle,
 } from "@/features/transactions/components/transaction-entry-content";
 import { Skeleton } from "@/shared/components/skeleton";
-import { isPlainClick } from "@/shared/helpers/plain-click";
 import {
   DESKTOP_ENTRY_COLUMN,
   TransactionFormDesktop,
 } from "./transaction-form.desktop";
-
-interface OriginBackLinkProps {
-  href: string;
-  "aria-label": string;
-}
-
-function OriginBackLink({
-  href,
-  "aria-label": ariaLabel,
-}: Readonly<OriginBackLinkProps>) {
-  const navigate = useNavigate();
-  return (
-    <BackAnchor
-      href={href}
-      aria-label={ariaLabel}
-      onClick={(event) => {
-        if (isPlainClick(event)) {
-          event.preventDefault();
-          void navigate({ href });
-        }
-      }}
-    />
-  );
-}
 
 interface TransactionEntryDesktopProps {
   entry: TransactionEntry;
@@ -48,18 +21,7 @@ export function TransactionEntryDesktop({
   entry,
 }: Readonly<TransactionEntryDesktopProps>) {
   const back =
-    entry.kind === "record" ? undefined : entry.rowOrigin ? (
-      <OriginBackLink
-        href={captureOriginHref(entry.rowOrigin)}
-        aria-label={
-          entry.rowOrigin.pathname === "/"
-            ? "Back to home"
-            : entry.rowOrigin.pathname.startsWith("/wallets/")
-              ? "Back to wallet"
-              : "Back to transactions"
-        }
-      />
-    ) : (
+    entry.kind === "record" ? undefined : (
       // Desktop has no detail screen to return to (ADR 0020).
       <BackLink to="/transactions" aria-label="Back to transactions" />
     );

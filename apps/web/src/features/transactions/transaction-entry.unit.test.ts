@@ -171,11 +171,7 @@ describe("openEntry", () => {
     });
   });
 
-  test("returns a desktop row's Correction or Refund to the history page it opened from", () => {
-    const rowOrigin = {
-      pathname: "/transactions",
-      search: "?page=2&created=older-id",
-    };
+  test("on desktop returns Correction or Refund to history on both Cancel and Save", () => {
     const transaction: EditableTransaction = {
       id: "expense-1",
       type: "expense",
@@ -189,21 +185,24 @@ describe("openEntry", () => {
       recordedLabel: "2 Sep 2026, 12:04",
     };
     const correction = openEntry({
-      mode: { kind: "correct", transaction, rowOrigin },
+      mode: { kind: "correct", transaction },
       categories,
       today,
       shell: "desktop",
     });
     const refund = openEntry({
-      mode: { kind: "refund", expense, defaultWalletId: "cash", rowOrigin },
+      mode: { kind: "refund", expense, defaultWalletId: "cash" },
       categories,
       today,
       shell: "desktop",
     });
 
     for (const entry of [correction, refund]) {
-      expect(entry.cancelHref).toBe("/transactions?page=2");
-      expect(entry.saveTo).toEqual({ origin: rowOrigin, firstPage: false });
+      expect(entry.cancelHref).toBe("/transactions");
+      expect(entry.saveTo).toEqual({
+        origin: { pathname: "/transactions", search: "" },
+        firstPage: true,
+      });
     }
   });
 

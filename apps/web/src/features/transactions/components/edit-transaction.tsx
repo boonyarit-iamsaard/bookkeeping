@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { components } from "@/core/api/openapi.gen";
 import { transactionQueries, walletQueries } from "@/core/api/queries";
-import type { CaptureOrigin } from "@/features/transactions/capture-origin";
 import { editableTransaction } from "@/features/transactions/editable-transaction";
 import type {
   SavedDrawerTransaction,
@@ -26,7 +25,6 @@ export function editTransactionTitle(type: Transaction["type"]): string {
 interface EditTransactionFormProps {
   transaction: Transaction;
   wallets: readonly WalletOption[];
-  rowOrigin: CaptureOrigin | undefined;
   formComponent: React.ComponentType<TransactionFormProps>;
   host?: EntryDrawerHost<SavedDrawerTransaction>;
 }
@@ -45,7 +43,6 @@ function EditForm({
   wallets,
   refundOf,
   refunds,
-  rowOrigin,
   formComponent: Form,
   host,
 }: Readonly<EditFormProps>) {
@@ -55,7 +52,6 @@ function EditForm({
       mode={{
         kind: "correct",
         transaction: editableTransaction({ transaction, refundOf, refunds }),
-        rowOrigin,
       }}
       host={host}
     />
@@ -86,7 +82,6 @@ function EditExpenseForm(props: Readonly<EditTransactionFormProps>) {
 
 interface EditTransactionProps {
   transactionId: string;
-  rowOrigin?: CaptureOrigin;
   /** The composition to correct with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
   host?: EntryDrawerHost<SavedDrawerTransaction>;
@@ -95,7 +90,6 @@ interface EditTransactionProps {
 /** The edit form: a refund shows its expense; an expense shows what it has refunded. */
 export function EditTransaction({
   transactionId,
-  rowOrigin,
   formComponent,
   host,
 }: Readonly<EditTransactionProps>) {
@@ -111,7 +105,7 @@ export function EditTransaction({
         : []),
     ],
   });
-  const props = { transaction, wallets, rowOrigin, formComponent, host };
+  const props = { transaction, wallets, formComponent, host };
 
   if (transaction.refundOf) {
     return <EditRefundForm {...props} expenseId={transaction.refundOf.id} />;

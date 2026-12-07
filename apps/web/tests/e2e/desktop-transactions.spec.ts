@@ -126,7 +126,7 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "Phone keeps its lists and filter sheet");
-  const { cash, savings, lunch } = await seedLedger(page);
+  const { cash, savings } = await seedLedger(page);
 
   await page.goto("/transactions");
   const table = page.getByRole("table", { name: "Transactions" });
@@ -339,12 +339,14 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(page).toHaveURL(/\/transactions\?type=expense$/);
   await expect(table).toBeVisible();
 
-  // The whole row opens the record’s Correction, wherever it is clicked.
+  // The whole row opens the record’s Correction in the drawer, wherever it is clicked.
   await page.goto("/transactions");
   await rows.nth(2).click({ position: { x: 300, y: 10 } });
-  await expect(page).toHaveURL(
-    new RegExp(`/transactions/${lunch}/edit\\?origin=`),
-  );
+  const editDrawer = page.getByRole("dialog", { name: /^Edit / });
+  await expect(editDrawer).toBeVisible();
+  await expect(page).toHaveURL(/\/transactions$/);
+  await editDrawer.getByRole("button", { name: "Close" }).click();
+  await expect(editDrawer).toHaveCount(0);
 
   // Wallet page: TitleBar (name left, Manage right), SummaryStrip below, and Filters button.
   await page.goto(`/wallets/${cash}`);

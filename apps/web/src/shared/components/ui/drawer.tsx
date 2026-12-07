@@ -62,7 +62,7 @@ export function DrawerHeader({
   backLabel = "Back",
 }: Readonly<DrawerHeaderProps>) {
   return (
-    <header className="flex min-h-16 shrink-0 items-center gap-2 border-b pt-3 pr-3 pb-2 pl-6">
+    <header className="flex min-h-16 shrink-0 items-center gap-2 border-b py-2.5 pr-3 pl-6">
       {onBack && (
         <Button
           type="button"

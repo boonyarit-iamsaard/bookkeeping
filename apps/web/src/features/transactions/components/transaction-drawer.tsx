@@ -11,7 +11,10 @@ import {
 } from "react";
 import { refreshAfterWrite } from "@/core/query/refresh-after-write";
 import type { CaptureOrigin } from "@/features/transactions/capture-origin";
-import { captureSearchForLocation } from "@/features/transactions/capture-origin";
+import {
+  captureSearchForLocation,
+  fallbackCaptureOrigin,
+} from "@/features/transactions/capture-origin";
 import {
   EditTransaction,
   editTransactionTitle,
@@ -198,10 +201,7 @@ export function TransactionDrawer({
       });
       open({
         kind: "new",
-        captureOrigin: {
-          pathname: location.pathname,
-          search: location.searchStr,
-        },
+        captureOrigin: fallbackCaptureOrigin("desktop"),
         requestedWalletId: options?.requestedWalletId ?? captureSearch.wallet,
       });
     },

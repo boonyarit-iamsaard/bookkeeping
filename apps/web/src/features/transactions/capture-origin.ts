@@ -31,9 +31,6 @@ export const captureSearchSchema = z.object({
   wallet: searchValue,
 });
 
-/** Search parameters accepted by the Correction and Refund routes. */
-export const entrySearchSchema = captureSearchSchema.pick({ origin: true });
-
 function pathWithSearch({ pathname, search }: Readonly<CaptureOrigin>): string {
   return `${pathname}${search}`;
 }

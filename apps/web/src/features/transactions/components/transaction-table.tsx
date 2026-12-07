@@ -10,7 +10,6 @@ import {
 import type { components } from "@/core/api/openapi.gen";
 import { categoryLabel } from "@/features/categories/category-search";
 import { useOpenCorrectionDrawer } from "@/features/transactions/components/transaction-drawer";
-import { useRowOrigin } from "@/features/transactions/hooks/use-entry-origin";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
 import {
@@ -110,7 +109,6 @@ export function TransactionCategoryCell({
     ? `${TRANSACTION_TYPE_LABELS[transaction.type]} · ${inlineTransfer}`
     : undefined;
   const hasRefundBadge = transaction.type === "refund" && Boolean(category);
-  const origin = useRowOrigin();
   const openCorrection = useOpenCorrectionDrawer();
   const link = (
     // Desktop opens Correction in the right-hand drawer (ADR 0021);
@@ -118,7 +116,6 @@ export function TransactionCategoryCell({
     <Link
       to="/transactions/$transactionId/edit"
       params={{ transactionId: transaction.id }}
-      search={{ origin }}
       onClick={(event) => {
         if (openCorrection && isPlainClick(event)) {
           event.preventDefault();

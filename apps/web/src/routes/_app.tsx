@@ -79,7 +79,7 @@ function AppLayout() {
             {(openNewWallet) => (
               <DesktopShell
                 accountMenu={<AccountMenu email={session.user.email} />}
-                captureSearch={captureSearch}
+                captureWallet={captureSearch.wallet}
                 // On a form page it navigates, so two forms never share field ids.
                 onOpenNewTransaction={
                   isFormScreen ? undefined : openNewTransaction

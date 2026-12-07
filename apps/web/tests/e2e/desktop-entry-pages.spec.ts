@@ -72,7 +72,7 @@ test("from 1024px New transaction opens in the drawer from in-app triggers while
   const plus = page
     .getByRole("banner")
     .getByRole("link", { name: "New transaction" });
-  await expectOpensInNewTab(plus, /\/transactions\/new\?origin=/);
+  await expectOpensInNewTab(plus, /\/transactions\/new$/);
   await plus.click();
   await expect(page).toHaveURL(/\/transactions\?type=expense$/);
   await expect(drawer).toBeVisible();

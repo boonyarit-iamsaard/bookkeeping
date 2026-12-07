@@ -129,7 +129,7 @@ test("desktop history's rows open the Correction page, and the row menu offers R
       .first()
       .click({ modifiers: ["ControlOrMeta"] }),
   ]);
-  await expect(tab).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit\?origin=/);
+  await expect(tab).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit$/);
   await tab.close();
   await expect(page).toHaveURL(/\/transactions$/);
 
