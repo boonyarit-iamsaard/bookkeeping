@@ -1,7 +1,7 @@
 "use client";
 
 import { useNavigate } from "@tanstack/react-router";
-import { EntrySummaryPanel } from "@/features/transactions/components/entry-summary-panel";
+import { BalancePreviewStrip } from "@/features/transactions/components/balance-preview-strip";
 import { ExpenseRefundsSection } from "@/features/transactions/components/transaction-detail-actions";
 import {
   TransactionEditFooter,
@@ -27,16 +27,14 @@ import type {
 import { useTransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/helpers/cn";
 import { isPlainClick } from "@/shared/helpers/plain-click";
 
 /**
- * The form workspace: the form Card beside the Entry Summary rail, at most
- * 68rem (DESIGN.md `column-form`) and starting at the page frame's leading
- * edge. The loading skeleton shares it.
+ * The single-column 30rem (480px) desktop entry column, shared by direct-URL
+ * pages and the loading skeleton.
  */
-export const ENTRY_WORKSPACE_GRID =
-  "grid max-w-272 grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]";
+export const DESKTOP_ENTRY_COLUMN =
+  "mx-auto flex w-full max-w-120 flex-col gap-6 sm:gap-8";
 
 interface CancelProps {
   href: string;
@@ -54,7 +52,7 @@ function Cancel({ href }: Readonly<CancelProps>) {
           void navigate({ href });
         }
       }}
-      className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "w-full")}
+      className={buttonVariants({ variant: "ghost", size: "lg" })}
     >
       Cancel
     </a>
@@ -84,29 +82,10 @@ function SaveButton({ entryForm, unchanged }: Readonly<SaveButtonProps>) {
           pending={pending}
           plain
           unchanged={unchanged}
-          className="w-full"
           {...state}
         />
       )}
     </form.Subscribe>
-  );
-}
-
-interface FormSectionProps {
-  title: string;
-  children: React.ReactNode;
-}
-
-/** One compact titled group of fields, keeping visual order aligned with entry order. */
-function FormSection({ title, children }: Readonly<FormSectionProps>) {
-  return (
-    // Unnamed on purpose: a section named "Amount and wallet" would answer to the Amount label too.
-    <section className="flex flex-col gap-4 border-t py-5 first:border-t-0">
-      <h2 className="text-foreground text-base font-semibold">{title}</h2>
-      <div className="grid grid-cols-1 items-start gap-5 *:min-w-0">
-        {children}
-      </div>
-    </section>
   );
 }
 
@@ -133,85 +112,76 @@ function FixedTypeStrip({ entryForm }: Readonly<FixedTypeStripProps>) {
 }
 
 /**
- * The entry form from 1024px: mode-aware titled sections in a bounded
- * workspace beside a fixed-width sticky summary rail ending with Save.
+ * The entry form from 1024px: a single-column 30rem (480px) stack of
+ * hairline-divided field groups ending with a compact Balance after saving
+ * strip pinned above Cancel and plain Save.
  */
 export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
   const entryForm = useTransactionEntryForm(props, "desktop");
-  const { form, wallets, editing, linked, entry, pending, submit } = entryForm;
+  const { form, wallets, editing, entry, pending, submit } = entryForm;
 
   return (
-    <form noValidate className={ENTRY_WORKSPACE_GRID} onSubmit={submit}>
-      <div className="flex min-w-0 flex-col gap-6">
-        <ServerErrorNotice entryForm={entryForm} />
-        <div className="bg-card shadow-card rounded-2xl px-6">
-          <FixedTypeStrip entryForm={entryForm} />
-          <TransactionFieldset entryForm={entryForm}>
-            {(busy) => (
-              <form.Subscribe selector={(state) => state.values.type}>
-                {(type) => (
-                  <>
-                    <FormSection
-                      title={
-                        type === "transfer"
-                          ? "Amount and wallets"
-                          : "Amount and wallet"
-                      }
-                    >
-                      <AmountSection entryForm={entryForm} desktop />
-                      {!entry.fixedType && (
-                        <TypeSection entryForm={entryForm} desktop />
-                      )}
-                      <SourceWalletSection entryForm={entryForm} desktop />
-                      {type === "transfer" && (
-                        <DestinationWalletSection
-                          entryForm={entryForm}
-                          desktop
-                        />
-                      )}
-                    </FormSection>
-                    {type !== "transfer" && (
-                      <FormSection
-                        title={
-                          type === "refund" &&
-                          (!linked || linked.tags.length === 0)
-                            ? "Category"
-                            : "Category and tags"
-                        }
-                      >
-                        <CategorySection
+    <form
+      noValidate
+      className="bg-card shadow-card flex w-full max-w-120 flex-col overflow-hidden rounded-2xl"
+      onSubmit={submit}
+    >
+      <div className="flex min-h-0 flex-1 flex-col px-6">
+        <div className="pt-5 empty:hidden">
+          <ServerErrorNotice entryForm={entryForm} />
+        </div>
+        <FixedTypeStrip entryForm={entryForm} />
+        <TransactionFieldset entryForm={entryForm}>
+          {(busy) => (
+            <form.Subscribe selector={(state) => state.values.type}>
+              {(type) => (
+                <>
+                  <div className="flex flex-col gap-5 py-5">
+                    <AmountSection entryForm={entryForm} desktop />
+                    {!entry.fixedType && (
+                      <TypeSection entryForm={entryForm} desktop />
+                    )}
+                    <SourceWalletSection entryForm={entryForm} desktop />
+                    {type === "transfer" && (
+                      <DestinationWalletSection entryForm={entryForm} desktop />
+                    )}
+                  </div>
+                  {type !== "transfer" && (
+                    <div className="flex flex-col gap-5 border-t py-5">
+                      <CategorySection
+                        entryForm={entryForm}
+                        busy={busy}
+                        desktop
+                      />
+                      <div className="empty:hidden">
+                        <TagsSection
                           entryForm={entryForm}
                           busy={busy}
                           desktop
                         />
-                        <div className="empty:hidden">
-                          <TagsSection
-                            entryForm={entryForm}
-                            busy={busy}
-                            desktop
-                          />
-                        </div>
-                      </FormSection>
-                    )}
-                    <FormSection title="Date and note">
-                      <DateSection entryForm={entryForm} busy={busy} desktop />
-                      <NoteSection entryForm={entryForm} />
-                    </FormSection>
-                  </>
-                )}
-              </form.Subscribe>
-            )}
-          </TransactionFieldset>
-        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-5 border-t py-5">
+                    <DateSection entryForm={entryForm} busy={busy} desktop />
+                    <NoteSection entryForm={entryForm} desktop />
+                  </div>
+                </>
+              )}
+            </form.Subscribe>
+          )}
+        </TransactionFieldset>
         {editing?.type === "expense" && (
           // Desktop shows an expense's refunds here, having no detail screen (ADR 0020).
-          <ExpenseRefundsSection
-            transactionId={editing.id}
-            categoryId={editing.categoryId}
-          />
+          <div className="border-t py-5">
+            <ExpenseRefundsSection
+              transactionId={editing.id}
+              categoryId={editing.categoryId}
+            />
+          </div>
         )}
         {editing && (
-          <div className="bg-card shadow-card rounded-2xl px-6 pb-6 [&>footer]:border-t-0">
+          <div className="pb-5">
             <TransactionEditFooter
               transaction={editing}
               wallets={wallets}
@@ -220,13 +190,13 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
           </div>
         )}
       </div>
-      <EntrySummaryPanel
+      <BalancePreviewStrip
         entryForm={entryForm}
-        className="sticky top-24 max-h-[calc(100dvh-7rem)] min-w-0"
+        className="sticky bottom-0"
         actions={({ unchanged }) => (
           <>
-            <SaveButton entryForm={entryForm} unchanged={unchanged} />
             <Cancel href={entry.cancelHref} />
+            <SaveButton entryForm={entryForm} unchanged={unchanged} />
           </>
         )}
       />
