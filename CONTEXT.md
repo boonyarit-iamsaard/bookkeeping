@@ -35,6 +35,10 @@ _Avoid_: Overall balance, net worth
 **Opening balance**:
 The amount held in a wallet on the date its tracked history begins.
 
+**Opening correction**:
+Changing a Wallet's Opening balance or opening date in place, keeping its transactions. Distinct from a Correction, which changes a transaction.
+_Avoid_: Wallet edit
+
 **Closing balance**:
 A wallet's balance at the end of a calendar date: its opening balance plus every current transaction dated on or before that date. A wallet has no Closing balance before its opening date: it was not yet tracked, which is not the same as holding zero.
 _Avoid_: End-of-day balance, daily balance
