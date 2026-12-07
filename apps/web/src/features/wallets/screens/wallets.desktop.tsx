@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useMemo } from "react";
 import type { components } from "@/core/api/openapi.gen";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
@@ -91,7 +92,11 @@ export function WalletsDesktop({
   const navigate = useNavigate();
   const openNewWallet = useOpenNewWalletDrawer();
   const view = buildWalletsView(search);
-  const filteredWallets = filterWallets(collection.items, view);
+  // Stable rows keep the table's page across re-renders.
+  const filteredWallets = useMemo(
+    () => filterWallets(collection.items, buildWalletsView(search)),
+    [collection.items, search],
+  );
   const savedId = useDrawerSavedWalletHighlight(filteredWallets);
 
   function showFilters(next: WalletFilterValues) {

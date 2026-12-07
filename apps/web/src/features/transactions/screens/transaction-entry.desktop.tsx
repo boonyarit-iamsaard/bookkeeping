@@ -7,11 +7,9 @@ import {
   TransactionEntryContent,
   transactionEntryTitle,
 } from "@/features/transactions/components/transaction-entry-content";
+import { DESKTOP_ENTRY_COLUMN } from "@/shared/components/form/entry-drawer";
 import { Skeleton } from "@/shared/components/skeleton";
-import {
-  DESKTOP_ENTRY_COLUMN,
-  TransactionFormDesktop,
-} from "./transaction-form.desktop";
+import { TransactionFormDesktop } from "./transaction-form.desktop";
 
 interface TransactionEntryDesktopProps {
   entry: TransactionEntry;

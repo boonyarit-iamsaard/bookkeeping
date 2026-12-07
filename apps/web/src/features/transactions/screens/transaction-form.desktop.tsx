@@ -30,13 +30,6 @@ import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-lab
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { isPlainClick } from "@/shared/helpers/plain-click";
 
-/**
- * The single-column 30rem (480px) desktop entry column, shared by direct-URL
- * pages and the loading skeleton.
- */
-export const DESKTOP_ENTRY_COLUMN =
-  "mx-auto flex w-full max-w-120 flex-col gap-6 sm:gap-8";
-
 interface CancelProps {
   href: string;
 }

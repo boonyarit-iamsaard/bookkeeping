@@ -4,7 +4,6 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Link } from "@tanstack/react-router";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
-import { DESKTOP_ENTRY_COLUMN } from "@/features/transactions/screens/transaction-form.desktop";
 import {
   CreateWalletButton,
   OpeningAmountField,
@@ -16,6 +15,7 @@ import {
 import type { WalletFormProps } from "@/features/wallets/hooks/use-wallet-entry-form";
 import { useWalletEntryForm } from "@/features/wallets/hooks/use-wallet-entry-form";
 import { ErrorNotice } from "@/shared/components/error-notice";
+import { DESKTOP_ENTRY_COLUMN } from "@/shared/components/form/entry-drawer";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 
 /**

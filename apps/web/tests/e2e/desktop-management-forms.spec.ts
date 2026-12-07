@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { APP_TIME_ZONE, addDays, todayIn } from "@bookkeeping/domain/dates";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { seedWallets } from "./helpers/seed-wallets";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
 
@@ -161,6 +162,37 @@ test("a refused New wallet stays in the drawer with its message", {
     drawer.getByText("Opening date cannot be in the future"),
   ).toBeVisible(ROUND_TRIP);
   await expect(drawer.getByLabel("Name")).toHaveValue("Cash");
+});
+
+test("a new wallet saved past the first page turns the table to its page", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "The desktop wallet drawer is desktop-only");
+  await signUpFreshUser(page);
+  await seedWallets(
+    page,
+    Array.from({ length: 10 }, (_, index) => ({
+      name: `Wallet ${String(index + 1).padStart(2, "0")}`,
+      type: "cash" as const,
+      openingAmount: "1",
+      openingDate: today,
+    })),
+  );
+  await page.goto("/wallets");
+  await expect(page.locator("[data-wallet-row]")).toHaveCount(10);
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "New wallet" })
+    .click();
+  const drawer = page.getByRole("dialog", { name: "New wallet" });
+  await drawer.getByLabel("Name").fill("Wallet 11");
+  await drawer.getByLabel("Opening balance").fill("1");
+  await drawer.getByRole("button", { name: "Create wallet" }).click();
+  await expect(drawer).toHaveCount(0, ROUND_TRIP);
+  await expect(
+    page.locator("[data-wallet-row]").filter({ hasText: "Wallet 11" }),
+  ).toHaveAttribute("data-saved", "true", ROUND_TRIP);
+  await expect(page.getByRole("link", { name: "View wallet" })).toHaveCount(0);
 });
 
 test("a direct New wallet URL shows the same single column in a centered 30rem card", {

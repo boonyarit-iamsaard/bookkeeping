@@ -188,6 +188,7 @@ export function WalletDataTable({
       stickyHeader
       pageSizes={WALLET_PAGE_SIZES}
       defaultPageSize={DEFAULT_WALLET_PAGE_SIZE}
+      revealRowId={savedId}
       rowCountLabel={rowCountLabel}
       footerSummary={
         matchingBalance ? (

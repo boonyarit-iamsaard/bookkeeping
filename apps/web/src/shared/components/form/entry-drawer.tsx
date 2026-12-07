@@ -26,6 +26,13 @@ import { Skeleton } from "@/shared/components/skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { DrawerHeader, DrawerPortal } from "@/shared/components/ui/drawer";
 
+/**
+ * The single-column 30rem (480px) desktop entry column, shared by direct-URL
+ * pages and their loading skeletons.
+ */
+export const DESKTOP_ENTRY_COLUMN =
+  "mx-auto flex w-full max-w-120 flex-col gap-6 sm:gap-8";
+
 /** How an entry form hands its outcome to the drawer hosting it. */
 export interface EntryDrawerHost<S = void> {
   /** The active entry was saved and its reads are refreshed; S is the saved value. */
