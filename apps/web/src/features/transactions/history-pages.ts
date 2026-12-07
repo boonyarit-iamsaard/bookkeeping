@@ -22,17 +22,19 @@ export function historyTableSettings({
 
 /**
  * The address after one table control. Moving page keeps the rest; any other
- * change returns to page 1. Page 1, the saved highlight and the deletion
- * notice leave the address.
+ * change returns to page 1. Page 1, the saved highlight and the deletion and
+ * Opening correction notices leave the address.
  */
 export function changeHistoryTable<T extends HistorySearch>(
   search: Readonly<T>,
   change: Readonly<HistoryTableSettings>,
-): Omit<T, "page" | "created" | "deleted"> & HistoryTableSettings {
+): Omit<T, "page" | "created" | "deleted" | "corrected"> &
+  HistoryTableSettings {
   const {
     page: _currentPage,
     created: _created,
     deleted: _deleted,
+    corrected: _corrected,
     ...rest
   } = search;
   const { page: nextPage, ...settings } = change;

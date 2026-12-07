@@ -57,10 +57,11 @@ function choiceOf<const T extends readonly [string, ...string[]]>(choices: T) {
 }
 
 /**
- * `?deleted=1` after a deletion. The router writes validated search back to
- * the address, so the output stays the number `1`: a string would be quoted.
+ * `?deleted=1` after a deletion, `?corrected=1` after an Opening correction.
+ * The router writes validated search back to the address, so the output stays
+ * the number `1`: a string would be quoted.
  */
-const deletedFlag = z.preprocess(
+const noticeFlag = z.preprocess(
   (value) => (value === 1 || value === "1" ? 1 : undefined),
   z.literal(1).optional(),
 );
@@ -82,7 +83,8 @@ export const historySearchSchema = z.object({
   sort: choiceOf(TRANSACTION_LIST_SORTS),
   order: choiceOf(TRANSACTION_LIST_ORDERS),
   created: savedIdValue,
-  deleted: deletedFlag,
+  deleted: noticeFlag,
+  corrected: noticeFlag,
 });
 
 export type HistorySearch = z.infer<typeof historySearchSchema>;

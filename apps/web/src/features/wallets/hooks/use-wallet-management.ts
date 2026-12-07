@@ -16,7 +16,15 @@ type ChangeSource = "savings" | "other";
 
 const NO_OUTCOME = { error: "", notice: "" };
 
-export function useWalletManagement(wallet: Readonly<Wallet>) {
+interface WalletManagementOptions {
+  /** Replaces the in-place notice after an Opening correction, such as by leaving the page. */
+  onOpeningCorrected?: () => void;
+}
+
+export function useWalletManagement(
+  wallet: Readonly<Wallet>,
+  { onOpeningCorrected }: Readonly<WalletManagementOptions> = {},
+) {
   const navigate = useNavigate();
   const [amount, setAmount] = useState(() =>
     formatApiMoneyInput(wallet.openingAmount),
@@ -54,7 +62,10 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
             body: input,
           }),
         ...WALLET_REFUSAL_WORDING,
-        onDone: () => setNotice("Opening balance corrected."),
+        onDone: () =>
+          onOpeningCorrected
+            ? onOpeningCorrected()
+            : setNotice("Opening balance corrected."),
       },
       archive: {
         kind: "change",
@@ -147,6 +158,9 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
   }
 
   const archived = Boolean(wallet.archivedAt);
+  const openingChanged =
+    amount !== formatApiMoneyInput(wallet.openingAmount) ||
+    date !== wallet.openingDate;
 
   return {
     amount,
@@ -154,6 +168,7 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
     date,
     setDate,
     today,
+    openingChanged,
     pending,
     archived,
     pageOutcome,
@@ -162,6 +177,7 @@ export function useWalletManagement(wallet: Readonly<Wallet>) {
     confirmDelete,
     setConfirmDelete,
     savingSavings: isRunning("savings"),
+    savingOpening: isRunning("opening"),
     submitOpening,
     submitArchiveState,
     submitSavingsState,
