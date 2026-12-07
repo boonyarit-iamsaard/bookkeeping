@@ -236,7 +236,8 @@ function rowsOf(options: Readonly<EntryPreviewOptions>): PreviewRow[] {
       {
         key: "expense",
         label: "Original expense",
-        value: `${linkedExpense.categoryLabel} · ${linkedExpense.amountLabel}`,
+        // A word joiner after the minus: a figure never breaks from its sign.
+        value: `${linkedExpense.categoryLabel} · ${linkedExpense.amountLabel.replace("−", "−⁠")}`,
         kind: "text",
       },
       {
