@@ -49,7 +49,9 @@ export function WalletPhone({ wallet, search }: Readonly<WalletPhoneProps>) {
       <TitleBar
         title={wallet.name}
         back={<BackLink to="/wallets" aria-label="Back to Wallets" />}
-        actions={<WalletManageLink walletId={wallet.id} />}
+        actions={
+          <WalletManageLink walletId={wallet.id} walletName={wallet.name} />
+        }
       />
       <WalletBalance wallet={wallet} />
       {lastPage === undefined ? (

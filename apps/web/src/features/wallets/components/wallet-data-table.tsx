@@ -4,6 +4,7 @@ import { sortFn_basic, sortFn_text } from "@tanstack/react-table";
 import type * as React from "react";
 import { parseApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
+import { useOpenWalletManagementDrawer } from "@/features/wallets/components/wallet-drawer";
 import { matchingWalletsBalance } from "@/features/wallets/wallet-filters";
 import {
   WALLET_TYPE_LABELS,
@@ -15,10 +16,14 @@ import type { DataTableColumn } from "@/shared/components/data-table";
 import { dataTableColumns } from "@/shared/components/data-table";
 import { Money } from "@/shared/components/money";
 import { RowActionsMenu } from "@/shared/components/row-actions-menu";
-import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
+import {
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+} from "@/shared/components/ui/dropdown-menu";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
 import { ARRIVAL_CLASS } from "@/shared/helpers/arrival";
 import { cn } from "@/shared/helpers/cn";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type WalletSummary = components["schemas"]["Wallet"];
 
@@ -169,6 +174,7 @@ export function WalletDataTable({
   empty,
   savedId,
 }: Readonly<WalletDataTableProps>) {
+  const openManage = useOpenWalletManagementDrawer();
   const matchingBalance = filtered ? matchingWalletsBalance(wallets) : null;
   const rowCountLabel = (pageSize: number) =>
     walletRowCountLabel({
@@ -207,16 +213,26 @@ export function WalletDataTable({
           >
             Open
           </DropdownMenuItem>
-          <DropdownMenuItem
+          <DropdownMenuLinkItem
             render={
               <Link
                 to="/wallets/$walletId/manage"
                 params={{ walletId: wallet.id }}
+                onClick={openInPlace(
+                  openManage
+                    ? () =>
+                        openManage({
+                          walletId: wallet.id,
+                          walletName: wallet.name,
+                          fromWalletPage: false,
+                        })
+                    : null,
+                )}
               />
             }
           >
             Manage
-          </DropdownMenuItem>
+          </DropdownMenuLinkItem>
         </RowActionsMenu>
       )}
       rowProps={(wallet) => ({

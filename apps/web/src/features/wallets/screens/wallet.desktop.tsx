@@ -140,7 +140,9 @@ export function WalletDesktop({
       <TitleBar
         title={wallet.name}
         back={<BackLink to="/wallets" aria-label="Back to Wallets" />}
-        actions={<WalletManageLink walletId={wallet.id} />}
+        actions={
+          <WalletManageLink walletId={wallet.id} walletName={wallet.name} />
+        }
       />
       {search.deleted === 1 && <TransactionDeletedNotice />}
       {search.corrected === 1 && (

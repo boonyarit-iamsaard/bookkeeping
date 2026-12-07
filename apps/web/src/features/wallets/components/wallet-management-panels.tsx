@@ -285,7 +285,13 @@ export function WalletArchivePanel({
   management,
   bare,
 }: Readonly<WalletArchivePanelProps>) {
-  const { archived, pending, submitArchiveState } = management;
+  const {
+    archived,
+    pending,
+    archiveOutcome,
+    changeSource,
+    submitArchiveState,
+  } = management;
   return (
     <section aria-labelledby="archive-heading" className={sectionClass(bare)}>
       <div className="flex flex-col gap-1.5">
@@ -312,6 +318,14 @@ export function WalletArchivePanel({
         )}
         {archived ? "Unarchive wallet" : "Archive wallet"}
       </Button>
+      {archiveOutcome.error && (
+        <ErrorNotice>{archiveOutcome.error}</ErrorNotice>
+      )}
+      {changeSource === "archive" && (
+        <SavedNotice className={cn(!archiveOutcome.notice && "sr-only")}>
+          {archiveOutcome.notice}
+        </SavedNotice>
+      )}
     </section>
   );
 }
@@ -321,7 +335,13 @@ export function WalletDeletionPanel({
   className,
   bare,
 }: Readonly<WalletDeletionPanelProps>) {
-  const { confirmDelete, setConfirmDelete, pending, submitDelete } = management;
+  const {
+    confirmDelete,
+    setConfirmDelete,
+    pending,
+    deleteOutcome,
+    submitDelete,
+  } = management;
   return (
     <section
       aria-labelledby="delete-heading"
@@ -375,6 +395,7 @@ export function WalletDeletionPanel({
           Delete wallet…
         </Button>
       )}
+      {deleteOutcome.error && <ErrorNotice>{deleteOutcome.error}</ErrorNotice>}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import type { components } from "@/core/api/openapi.gen";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
@@ -26,6 +27,9 @@ interface WalletManagementBodyProps {
   /** The host's way out, pinned beside Save. */
   cancel: React.ReactNode;
   onOpeningCorrected: () => void;
+  onDeleted?: () => Promise<void> | void;
+  onDirtyChange?: (dirty: boolean) => void;
+  hosted?: boolean;
   className?: string;
 }
 
@@ -39,23 +43,38 @@ export function WalletManagementBody({
   wallet,
   cancel,
   onOpeningCorrected,
+  onDeleted,
+  onDirtyChange,
+  hosted,
   className,
 }: Readonly<WalletManagementBodyProps>) {
-  const management = useWalletManagement(wallet, { onOpeningCorrected });
+  const management = useWalletManagement(wallet, {
+    onOpeningCorrected,
+    onDeleted,
+  });
   const { pageOutcome, pending, openingChanged, savingOpening, submitOpening } =
     management;
+  useEffect(() => {
+    onDirtyChange?.(openingChanged);
+  }, [onDirtyChange, openingChanged]);
   return (
     <form
       aria-label={wallet.name}
       aria-describedby={pageOutcome.error ? "wallet-error" : undefined}
       noValidate
-      className={className}
+      className={hosted ? "flex min-h-0 flex-1 flex-col" : className}
       onSubmit={(event) => {
         event.preventDefault();
         void submitOpening();
       }}
     >
-      <div className="flex flex-col px-6">
+      <div
+        className={
+          hosted
+            ? "min-h-0 flex-1 scrollbar-thin overflow-y-auto px-6"
+            : "flex flex-col px-6"
+        }
+      >
         <WalletManagementBalance wallet={wallet} bare />
         <WalletManagementNotice management={management} />
         <WalletOpeningFields management={management} />

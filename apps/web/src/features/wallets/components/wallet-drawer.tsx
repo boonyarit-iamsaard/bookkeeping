@@ -1,4 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Dialog } from "@base-ui/react/dialog";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   createContext,
   useCallback,
@@ -8,25 +10,54 @@ import {
   useState,
 } from "react";
 import type { components } from "@/core/api/openapi.gen";
+import { walletQueries } from "@/core/api/queries";
 import { WalletFormDesktop } from "@/features/wallets/screens/wallet-form.desktop";
+import { WalletManagementBody } from "@/features/wallets/screens/wallet-management.desktop";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 import {
   EntryDrawer,
   EntrySavedNotice,
   useEntryDrawer,
 } from "@/shared/components/form/entry-drawer";
+import { Button } from "@/shared/components/ui/button";
 
 type Wallet = components["schemas"]["Wallet"];
 
-interface WalletDrawerView {
-  kind: "new";
+type WalletDrawerView =
+  | { kind: "new" }
+  | {
+      kind: "manage";
+      walletId: string;
+      walletName: string;
+      fromWalletPage: boolean;
+    };
+
+type WalletDrawerSaved =
+  | { kind: "created"; wallet: Wallet }
+  | { kind: "corrected" };
+
+export interface OpenWalletManagementOptions {
+  walletId: string;
+  walletName: string;
+  fromWalletPage?: boolean;
 }
+
+type OpenWalletManagementFn = (options: OpenWalletManagementOptions) => void;
 
 interface DrawerSavedWallet {
   id: string | undefined;
   reportVisible: (visible: boolean) => void;
 }
 
+interface DeletedRedirectNotice {
+  href: string;
+  seen: boolean;
+}
+
 const OpenNewWalletDrawer = createContext<(() => void) | null>(null);
+const OpenWalletManagementDrawer = createContext<OpenWalletManagementFn | null>(
+  null,
+);
 const DrawerSavedWalletContext = createContext<DrawerSavedWallet | null>(null);
 
 /**
@@ -35,6 +66,14 @@ const DrawerSavedWalletContext = createContext<DrawerSavedWallet | null>(null);
  */
 export function useOpenNewWalletDrawer(): (() => void) | null {
   return useContext(OpenNewWalletDrawer);
+}
+
+/**
+ * Opens Wallet management in the desktop right-hand drawer, or returns null
+ * below 1024px so triggers fall back to route navigation.
+ */
+export function useOpenWalletManagementDrawer(): OpenWalletManagementFn | null {
+  return useContext(OpenWalletManagementDrawer);
 }
 
 /**
@@ -56,55 +95,175 @@ export function useDrawerSavedWalletHighlight(
   return id;
 }
 
+interface ManageWalletDrawerContentProps {
+  walletId: string;
+  onDirtyChange: (dirty: boolean) => void;
+  onOpeningCorrected: () => void;
+  onDeleted: () => Promise<void> | void;
+}
+
+function ManageWalletDrawerContent({
+  walletId,
+  onDirtyChange,
+  onOpeningCorrected,
+  onDeleted,
+}: Readonly<ManageWalletDrawerContentProps>) {
+  const { data: wallet } = useSuspenseQuery(walletQueries.detail(walletId));
+  return (
+    <WalletManagementBody
+      wallet={wallet}
+      hosted
+      onDirtyChange={onDirtyChange}
+      onOpeningCorrected={onOpeningCorrected}
+      onDeleted={onDeleted}
+      cancel={
+        <Dialog.Close
+          render={<Button type="button" variant="ghost" size="lg" />}
+        >
+          Cancel
+        </Dialog.Close>
+      }
+    />
+  );
+}
+
+function drawerTitle(view: WalletDrawerView | null): string {
+  return view?.kind === "manage" ? view.walletName : "New wallet";
+}
+
+function drawerViewKey(
+  view: WalletDrawerView | null,
+  generation: number,
+): string | undefined {
+  if (!view) {
+    return undefined;
+  }
+  return view.kind === "manage"
+    ? `manage:${view.walletId}:${generation}`
+    : `new:${generation}`;
+}
+
+function drawerLoadError(view: WalletDrawerView | null): string {
+  return view?.kind === "manage"
+    ? "This wallet could not load. Try again; nothing has been saved."
+    : "This form could not load. Try again; nothing has been saved.";
+}
+
 interface WalletDrawerProps {
   children: (openNewWallet: () => void) => React.ReactNode;
 }
 
 /**
- * Desktop shell-level wallet drawer host. Keeps New wallet over the current
- * screen without changing the URL; Save closes it, refreshes reads in place,
- * and leaves a View wallet notice when the screen does not show the wallet.
+ * Desktop shell-level wallet drawer host. Keeps New wallet and Wallet
+ * management over the current screen without changing the URL; Save closes it,
+ * refreshes reads in place, and leaves a floating notice when needed.
  */
 export function WalletDrawer({ children }: Readonly<WalletDrawerProps>) {
-  const { activeView, generation, saved, open, drawer, host } = useEntryDrawer<
-    WalletDrawerView,
-    Wallet
-  >();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { activeView, generation, saved, deleted, open, close, drawer, host } =
+    useEntryDrawer<WalletDrawerView, WalletDrawerSaved>();
   const [visibleOnScreen, setVisibleOnScreen] = useState(false);
-  const openNewWallet = useCallback(() => open({ kind: "new" }), [open]);
-  const savedId = saved?.id;
+  const [redirectDeleted, setRedirectDeleted] =
+    useState<DeletedRedirectNotice | null>(null);
+
+  if (redirectDeleted) {
+    if (!redirectDeleted.seen && location.href === redirectDeleted.href) {
+      setRedirectDeleted({ href: redirectDeleted.href, seen: true });
+    } else if (redirectDeleted.seen && location.href !== redirectDeleted.href) {
+      setRedirectDeleted(null);
+    }
+  }
+
+  const openNewWallet = useCallback(() => {
+    setRedirectDeleted(null);
+    open({ kind: "new" });
+  }, [open]);
+
+  const openManageWallet = useCallback<OpenWalletManagementFn>(
+    ({ walletId, walletName, fromWalletPage = false }) => {
+      setRedirectDeleted(null);
+      open({ kind: "manage", walletId, walletName, fromWalletPage });
+    },
+    [open],
+  );
+
+  const newWalletHost = useMemo<EntryDrawerHost<Wallet>>(
+    () => ({
+      onSaved: (wallet) => host.onSaved({ kind: "created", wallet }),
+      onDirtyChange: host.onDirtyChange,
+    }),
+    [host],
+  );
+
+  const handleOpeningCorrected = useCallback(() => {
+    host.onSaved({ kind: "corrected" });
+  }, [host]);
+
+  const handleManageDeleted = useCallback(async () => {
+    if (activeView?.kind === "manage" && activeView.fromWalletPage) {
+      close();
+      setRedirectDeleted({ href: "/wallets", seen: false });
+      await navigate({ to: "/wallets" });
+      return;
+    }
+    host.onDeleted?.();
+  }, [activeView, close, host, navigate]);
+
+  const savedId = saved?.kind === "created" ? saved.wallet.id : undefined;
   const savedWallet = useMemo<DrawerSavedWallet>(
     () => ({ id: savedId, reportVisible: setVisibleOnScreen }),
     [savedId],
   );
 
+  const showDeletedNotice =
+    (deleted !== null && !deleted.inDrawer) ||
+    redirectDeleted?.href === location.href;
+
   return (
     <OpenNewWalletDrawer.Provider value={openNewWallet}>
-      <DrawerSavedWalletContext.Provider value={savedWallet}>
-        {children(openNewWallet)}
-        {saved !== null && !visibleOnScreen && (
-          <EntrySavedNotice>
-            <span className="font-semibold">Saved.</span>{" "}
-            <Link
-              to="/wallets/$walletId"
-              params={{ walletId: saved.id }}
-              className="text-link font-semibold underline underline-offset-4"
-            >
-              View wallet
-            </Link>
-          </EntrySavedNotice>
-        )}
-        <EntryDrawer
-          {...drawer}
-          title="New wallet"
-          viewKey={activeView ? `new:${generation}` : undefined}
-          loadError="This form could not load. Try again; nothing has been saved."
-        >
-          {activeView?.kind === "new" && (
-            <WalletFormDesktop key={generation} host={host} />
+      <OpenWalletManagementDrawer.Provider value={openManageWallet}>
+        <DrawerSavedWalletContext.Provider value={savedWallet}>
+          {children(openNewWallet)}
+          {saved?.kind === "created" && !visibleOnScreen && (
+            <EntrySavedNotice>
+              <span className="font-semibold">Saved.</span>{" "}
+              <Link
+                to="/wallets/$walletId"
+                params={{ walletId: saved.wallet.id }}
+                className="text-link font-semibold underline underline-offset-4"
+              >
+                View wallet
+              </Link>
+            </EntrySavedNotice>
           )}
-        </EntryDrawer>
-      </DrawerSavedWalletContext.Provider>
+          {saved?.kind === "corrected" && (
+            <EntrySavedNotice>Opening balance corrected.</EntrySavedNotice>
+          )}
+          {showDeletedNotice && (
+            <EntrySavedNotice>Wallet deleted.</EntrySavedNotice>
+          )}
+          <EntryDrawer
+            {...drawer}
+            title={drawerTitle(activeView)}
+            viewKey={drawerViewKey(activeView, generation)}
+            loadError={drawerLoadError(activeView)}
+          >
+            {activeView?.kind === "new" && (
+              <WalletFormDesktop key={generation} host={newWalletHost} />
+            )}
+            {activeView?.kind === "manage" && (
+              <ManageWalletDrawerContent
+                key={`${activeView.walletId}:${generation}`}
+                walletId={activeView.walletId}
+                onDirtyChange={host.onDirtyChange}
+                onOpeningCorrected={handleOpeningCorrected}
+                onDeleted={handleManageDeleted}
+              />
+            )}
+          </EntryDrawer>
+        </DrawerSavedWalletContext.Provider>
+      </OpenWalletManagementDrawer.Provider>
     </OpenNewWalletDrawer.Provider>
   );
 }

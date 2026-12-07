@@ -15,6 +15,7 @@ import { captureSearchForLocation } from "@/features/transactions/capture-origin
 import { TransactionDrawer } from "@/features/transactions/components/transaction-drawer";
 import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
 import { WalletDrawer } from "@/features/wallets/components/wallet-drawer";
+import { EntryDrawerGroup } from "@/shared/components/form/entry-drawer";
 import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
@@ -73,30 +74,32 @@ function AppLayout() {
 
   if (isDesktop) {
     return (
-      <TransactionDrawer>
-        {(openNewTransaction) => (
-          <WalletDrawer>
-            {(openNewWallet) => (
-              <DesktopShell
-                accountMenu={<AccountMenu email={session.user.email} />}
-                captureWallet={captureSearch.wallet}
-                // On a form page it navigates, so two forms never share field ids.
-                onOpenNewTransaction={
-                  isFormScreen ? undefined : openNewTransaction
-                }
-                primaryAction={desktopPrimaryAction({
-                  showNewWallet: wallets !== undefined,
-                  isFormScreen,
-                  isEntryScreen,
-                  onOpenNewWallet: openNewWallet,
-                })}
-              >
-                <Outlet />
-              </DesktopShell>
-            )}
-          </WalletDrawer>
-        )}
-      </TransactionDrawer>
+      <EntryDrawerGroup>
+        <TransactionDrawer>
+          {(openNewTransaction) => (
+            <WalletDrawer>
+              {(openNewWallet) => (
+                <DesktopShell
+                  accountMenu={<AccountMenu email={session.user.email} />}
+                  captureWallet={captureSearch.wallet}
+                  // On a form page it navigates, so two forms never share field ids.
+                  onOpenNewTransaction={
+                    isFormScreen ? undefined : openNewTransaction
+                  }
+                  primaryAction={desktopPrimaryAction({
+                    showNewWallet: wallets !== undefined,
+                    isFormScreen,
+                    isEntryScreen,
+                    onOpenNewWallet: openNewWallet,
+                  })}
+                >
+                  <Outlet />
+                </DesktopShell>
+              )}
+            </WalletDrawer>
+          )}
+        </TransactionDrawer>
+      </EntryDrawerGroup>
     );
   }
 

@@ -16,18 +16,20 @@ import { useToday } from "@/shared/hooks/use-today";
 type Wallet = components["schemas"]["Wallet"];
 type WalletOpeningRequest = components["schemas"]["WalletOpeningRequest"];
 type WalletStateRequest = components["schemas"]["WalletStateRequest"];
-type ChangeSource = "savings" | "other";
+type ChangeSource = "savings" | "archive" | "delete" | "other";
 
 const NO_OUTCOME = { error: "", notice: "" };
 
 interface WalletManagementOptions {
   /** Replaces the in-place notice after an Opening correction, such as by leaving the page. */
   onOpeningCorrected?: () => void;
+  /** Replaces the default navigation to Wallets after deletion. */
+  onDeleted?: () => Promise<void> | void;
 }
 
 export function useWalletManagement(
   wallet: Readonly<Wallet>,
-  { onOpeningCorrected }: Readonly<WalletManagementOptions> = {},
+  { onOpeningCorrected, onDeleted }: Readonly<WalletManagementOptions> = {},
 ) {
   const navigate = useNavigate();
   const [amount, setAmount] = useState(() =>
@@ -101,16 +103,20 @@ export function useWalletManagement(
           }),
         ...WALLET_REFUSAL_WORDING,
         retired: [walletQueries.detail(wallet.id).queryKey],
-        onDone: () => navigate({ to: "/wallets" }),
+        onDone: () => (onDeleted ? onDeleted() : navigate({ to: "/wallets" })),
       },
     },
   });
 
   const error = invalidOpening || serverError || "";
-  // A change reads back in the card that made it, not in both.
+  // A change reads back in the card or section that made it, not in others.
   const pageOutcome = changeSource === "other" ? { error, notice } : NO_OUTCOME;
   const savingsOutcome =
     changeSource === "savings" ? { error, notice } : NO_OUTCOME;
+  const archiveOutcome =
+    changeSource === "archive" ? { error, notice } : NO_OUTCOME;
+  const deleteOutcome =
+    changeSource === "delete" ? { error, notice } : NO_OUTCOME;
 
   function beginChange(source: ChangeSource = "other") {
     setChangeSource(source);
@@ -144,7 +150,7 @@ export function useWalletManagement(
     if (pending) {
       return;
     }
-    beginChange();
+    beginChange("archive");
     await submit("archive", { archived: !archived });
   }
 
@@ -157,7 +163,7 @@ export function useWalletManagement(
   }
 
   async function submitDelete() {
-    beginChange();
+    beginChange("delete");
     await submit("remove");
   }
 
@@ -184,6 +190,8 @@ export function useWalletManagement(
     archived,
     pageOutcome,
     savingsOutcome,
+    archiveOutcome,
+    deleteOutcome,
     changeSource,
     confirmDelete,
     setConfirmDelete,

@@ -385,7 +385,7 @@ test("Wallets toggles and persists columns, sorts all 6 columns, and opens Manag
   await table.getByRole("button", { name: "Balance", exact: true }).click();
   await expect(wallets).toHaveText([/^Bank stash/, /^App pay/, /^Cash/]);
 
-  // Row actions menu: Open navigates to the wallet detail screen, Manage to its management screen.
+  // Row actions menu: Open navigates to the wallet detail screen, Manage opens the wallet drawer in place.
   await table.getByRole("button", { name: "Actions for Cash" }).click();
   await page.getByRole("menuitem", { name: "Open" }).click();
   await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+$/);
@@ -396,12 +396,14 @@ test("Wallets toggles and persists columns, sorts all 6 columns, and opens Manag
 
   await table.getByRole("button", { name: "Actions for Bank stash" }).click();
   await page.getByRole("menuitem", { name: "Manage" }).click();
-  await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+\/manage$/);
+  await expect(page).toHaveURL(/\/wallets$/);
 
   await page.setViewportSize({ width: 1024, height: 800 });
-  // One column: the opening fields lead and Savings wallet sits below them.
-  const opening = page.getByLabel("Opening balance");
-  const savings = page.getByRole("heading", { name: "Savings wallet" });
+  // One column in the drawer: the opening fields lead and Savings wallet sits below them.
+  const manageDrawer = page.getByRole("dialog", { name: "Bank stash" });
+  await expect(manageDrawer).toBeVisible();
+  const opening = manageDrawer.getByLabel("Opening balance");
+  const savings = manageDrawer.getByRole("heading", { name: "Savings wallet" });
   await expect(opening).toBeVisible();
   const [above, below] = await Promise.all([
     opening.boundingBox(),
