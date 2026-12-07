@@ -130,7 +130,7 @@ test("from 1024px New transaction is a page that returns to where it opened", {
   await expect(plus).toBeVisible();
 });
 
-test("from 1024px Edit and Record refund are pages that return to the detail, and New wallet stays a dialog", {
+test("from 1024px a transaction opens on its Correction page, which returns to history without an origin, and New wallet stays a dialog", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "The desktop entry page is desktop-only");
@@ -144,59 +144,77 @@ test("from 1024px Edit and Record refund are pages that return to the detail, an
   await page.getByLabel("Amount").fill("500");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expectSavedRecord(page);
-  await page.locator("[data-transaction-row]").getByRole("link").click();
-  await expect(page.getByText("None recorded")).toBeVisible();
-  const detailUrl = page.url();
+  const rows = page.locator("[data-transaction-row]");
+  const href = await rows.getByRole("link").first().getAttribute("href");
+  const id = /\/transactions\/([0-9a-f-]+)\/edit/.exec(href ?? "")?.[1];
+  expect(id).toBeDefined();
+  const detailUrl = `/transactions/${id}`;
+  const correctionUrl = new RegExp(`${detailUrl}/edit$`);
   const main = page.locator("main");
 
-  await page.setViewportSize({ width: 1024, height: 800 });
-  const amount = await main
-    .getByRole("region", { name: "Amount" })
-    .boundingBox();
-  const recorded = await main
-    .getByText("Recorded", { exact: true })
-    .boundingBox();
-  expect(recorded?.x).toBeGreaterThan((amount?.x ?? 0) + (amount?.width ?? 0));
-  await page.setViewportSize({ width: 1280, height: 800 });
-
-  // Edit is a link to the Correction page, which Save returns from to the detail.
-  const edit = main.getByRole("link", { name: "Edit" });
-  await expectOpensInNewTab(edit, /\/edit$/);
-  await edit.click();
-  await expect(page).toHaveURL(`${detailUrl}/edit`);
+  // A transaction's own address opens its Correction, and Back skips it.
+  await page.goto(detailUrl);
+  await expect(page).toHaveURL(correctionUrl);
   await expect(
     page.getByRole("heading", { name: "Edit expense", level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  // Escape does nothing; Cancel and the back link return to the detail.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/transactions\?created=/);
+
+  // An expense's Correction shows its refunds, with Record refund once.
+  await page.goto(`${detailUrl}/edit`);
+  await expect(main.getByText("None recorded")).toBeVisible();
+  const recordRefund = main.getByRole("link", { name: "Record refund" });
+  await expect(recordRefund).toHaveCount(1);
+
+  // Escape does nothing; Cancel and the back link return to history.
   await main.getByLabel("Amount").fill("450");
   await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(`${detailUrl}/edit`);
+  await expect(page).toHaveURL(correctionUrl);
   await main.getByRole("link", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(detailUrl);
-  await edit.click();
-  await page.getByRole("link", { name: "Back to transaction" }).click();
-  await expect(page).toHaveURL(detailUrl);
-  await edit.click();
+  await expect(page).toHaveURL(/\/transactions$/);
+  await page.goto(`${detailUrl}/edit`);
+  await page.getByRole("link", { name: "Back to transactions" }).click();
+  await expect(page).toHaveURL(/\/transactions$/);
+
+  // Save returns to history page 1 with the row lit.
+  await page.goto(`${detailUrl}/edit`);
   await main.getByLabel("Amount").fill("450");
   await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(detailUrl);
-  await expect(main.getByText("450.00").first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/transactions\\?created=${id}$`));
+  await expect(rows.filter({ hasText: "450.00" })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
 
-  // Record refund is a link to the Refund page, which Save returns from to the detail.
-  const recordRefund = main.getByRole("link", { name: "Record refund" });
+  // Record refund is a link to the Refund page, which Save returns from to history.
+  await page.goto(`${detailUrl}/edit`);
   await expectOpensInNewTab(recordRefund, /\/refund$/);
   await recordRefund.click();
-  await expect(page).toHaveURL(`${detailUrl}/refund`);
+  await expect(page).toHaveURL(new RegExp(`${detailUrl}/refund$`));
   await expect(
     page.getByRole("heading", { name: "Record refund", level: 1 }),
   ).toBeVisible();
   await main.getByLabel("Amount").fill("50");
   await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expect(page).toHaveURL(/\/transactions\?created=[0-9a-f-]+$/);
+  await expect(page.locator("[data-saved]")).toContainText("50.00");
+
+  // A refunds-card row opens the refund's Correction, whose chip opens the expense's.
+  await page.goto(`${detailUrl}/edit`);
+  await main
+    .getByRole("list", { name: "Linked refunds" })
+    .getByRole("link")
+    .click();
   await expect(
-    main.getByRole("list", { name: "Linked refunds" }),
-  ).toContainText("50.00");
+    page.getByRole("heading", { name: "Edit refund", level: 1 }),
+  ).toBeVisible();
+  await main.getByRole("link", { name: /^Refund of / }).click();
+  await expect(page).toHaveURL(correctionUrl);
+  await expect(
+    page.getByRole("heading", { name: "Edit expense", level: 1 }),
+  ).toBeVisible();
 
   // Direct links load with the form skeleton and then show the form as a page.
   const detailRead = /\/v1\/transactions\/[0-9a-f-]+$/;
@@ -205,10 +223,11 @@ test("from 1024px Edit and Record refund are pages that return to the detail, an
     await route.continue();
   });
   for (const [path, title] of [
-    ["edit", "Edit expense"],
-    ["refund", "Record refund"],
+    ["", "Edit expense"],
+    ["/edit", "Edit expense"],
+    ["/refund", "Record refund"],
   ]) {
-    await page.goto(`${detailUrl}/${path}`);
+    await page.goto(`${detailUrl}${path}`);
     await expect(page.getByRole("main", { name: "Loading" })).toContainText(
       "Loading entry form…",
     );

@@ -2,6 +2,7 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import { EntrySummaryPanel } from "@/features/transactions/components/entry-summary-panel";
+import { ExpenseRefundsSection } from "@/features/transactions/components/transaction-detail-actions";
 import {
   TransactionEditFooter,
   TransactionSaveButton,
@@ -198,6 +199,13 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
             )}
           </TransactionFieldset>
         </div>
+        {editing?.type === "expense" && (
+          // Desktop shows an expense's refunds here, having no detail screen (ADR 0020).
+          <ExpenseRefundsSection
+            transactionId={editing.id}
+            categoryId={editing.categoryId}
+          />
+        )}
         {editing && (
           <div className="bg-card shadow-card rounded-2xl px-6 pb-6 [&>footer]:border-t-0">
             <TransactionEditFooter

@@ -339,10 +339,12 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
   await expect(page).toHaveURL(/\/transactions\?type=expense$/);
   await expect(table).toBeVisible();
 
-  // The whole row opens the record, wherever it is clicked.
+  // The whole row opens the record’s Correction, wherever it is clicked.
   await page.goto("/transactions");
   await rows.nth(2).click({ position: { x: 300, y: 10 } });
-  await expect(page).toHaveURL(new RegExp(`/transactions/${lunch}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/transactions/${lunch}/edit\\?origin=`),
+  );
 
   // Wallet page: TitleBar (name left, Manage right), SummaryStrip below, and Filters button.
   await page.goto(`/wallets/${cash}`);

@@ -144,9 +144,9 @@ test("the desktop grid compares category spending by month, then sets the wallet
   await page.getByLabel("Amount").fill("80");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const saved = await expectSavedRecord(page);
-  const savedId = (await saved.locator("a").first().getAttribute("href"))
-    ?.split("/")
-    .pop();
+  const savedId = /\/transactions\/([0-9a-f-]+)/.exec(
+    (await saved.locator("a").first().getAttribute("href")) ?? "",
+  )?.[1];
   if (!savedId) {
     throw new Error("Missing saved expense link");
   }
@@ -241,7 +241,9 @@ test("the desktop grid compares category spending by month, then sets the wallet
   await page.setViewportSize({ width: 1024, height: 900 });
   await expectNoClippedMoney(page);
   await row.getByRole("link").click();
-  await expect(page).toHaveURL(new RegExp(`/transactions/${savedId}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/transactions/${savedId}/edit\\?origin=%2F`),
+  );
 
   await page.goto("/");
   await page.getByRole("link", { name: "View all transactions" }).click();

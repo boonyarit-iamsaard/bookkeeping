@@ -55,11 +55,8 @@ export function TransactionEntryDesktop({
         }
       />
     ) : (
-      <BackLink
-        to="/transactions/$transactionId"
-        params={{ transactionId: entry.transactionId }}
-        aria-label="Back to transaction"
-      />
+      // Desktop has no detail screen to return to (ADR 0020).
+      <BackLink to="/transactions" aria-label="Back to transactions" />
     );
 
   return (

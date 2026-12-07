@@ -1,26 +1,29 @@
 // biome-ignore lint/style/useFilenamingConvention: TanStack Router dynamic params must be valid JavaScript identifiers.
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { categoryQueries, transactionQueries } from "@/core/api/queries";
 import { HistoryErrorBoundary } from "@/features/transactions/components/history-error-boundary";
 import { loadOwnedTransaction } from "@/features/transactions/owned-transaction";
 import {
-  TransactionDetailDesktop,
-  TransactionDetailDesktopLoading,
-} from "@/features/transactions/screens/transaction-detail.desktop";
-import {
   TransactionDetailPhone,
   TransactionDetailPhoneLoading,
 } from "@/features/transactions/screens/transaction-detail.phone";
+import { TransactionEntryDesktopLoading } from "@/features/transactions/screens/transaction-entry.desktop";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
 function TransactionDetailPage() {
   const { transactionId } = Route.useParams();
+  const desktop = useIsDesktop();
   const { data: transaction } = useSuspenseQuery(
     transactionQueries.detail(transactionId),
   );
-  return useIsDesktop() ? (
-    <TransactionDetailDesktop transaction={transaction} />
+  // Desktop has no detail screen: a transaction opens on its Correction (ADR 0020).
+  return desktop ? (
+    <Navigate
+      to="/transactions/$transactionId/edit"
+      params={{ transactionId }}
+      replace
+    />
   ) : (
     <TransactionDetailPhone transaction={transaction} />
   );
@@ -28,7 +31,7 @@ function TransactionDetailPage() {
 
 function TransactionDetailLoading() {
   return useIsDesktop() ? (
-    <TransactionDetailDesktopLoading />
+    <TransactionEntryDesktopLoading title="Edit transaction" fixedType />
   ) : (
     <TransactionDetailPhoneLoading />
   );

@@ -120,7 +120,11 @@ describe("openEntry", () => {
       limits: { transactionDate: "2026-09-02", refundAllowance: 35_050n },
       fixedType: "refund",
       linkedExpense: expense,
-      cancelHref: "/transactions/expense-1",
+      cancelHref: "/transactions",
+      saveTo: {
+        origin: { pathname: "/transactions", search: "" },
+        firstPage: true,
+      },
     });
   });
 
@@ -158,7 +162,11 @@ describe("openEntry", () => {
         tagIds: ["tag-1"],
       },
       fixedType: "expense",
-      cancelHref: "/transactions/expense-1",
+      cancelHref: "/transactions",
+      saveTo: {
+        origin: { pathname: "/transactions", search: "" },
+        firstPage: true,
+      },
       correcting: transaction,
     });
   });
@@ -246,7 +254,7 @@ describe("openEntry", () => {
     });
     expect(entry.fixedType).toBe("refund");
     expect(entry.linkedExpense).toBe(expense);
-    expect(entry.cancelHref).toBe("/transactions/refund-1");
+    expect(entry.cancelHref).toBe("/transactions");
   });
 });
 
