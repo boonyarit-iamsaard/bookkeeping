@@ -31,6 +31,8 @@ interface HistoryDataTableProps {
   empty?: React.ReactNode;
   /** A last cell per row, such as its action menu. */
   renderRowActions?: (transaction: Readonly<ApiTransaction>) => React.ReactNode;
+  /** Overrides `search.created` when a drawer save highlights a row in place. */
+  savedId?: string;
 }
 
 function countLabel(total: number) {
@@ -49,6 +51,7 @@ export function HistoryDataTable({
   toolbarEnd,
   empty,
   renderRowActions,
+  savedId,
 }: Readonly<HistoryDataTableProps>) {
   const page = search.page ?? 1;
   const pageSize = historyPageSize(search);
@@ -58,7 +61,7 @@ export function HistoryDataTable({
       columns={columns}
       rows={transactions}
       rowId={(transaction) => transaction.id}
-      rowProps={transactionRowProps(search.created)}
+      rowProps={transactionRowProps(savedId ?? search.created)}
       sorting={[
         {
           id: search.sort ?? "date",

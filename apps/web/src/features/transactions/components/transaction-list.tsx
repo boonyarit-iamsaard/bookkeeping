@@ -10,6 +10,7 @@ import {
 import { useCategoryColors } from "@/features/categories/hooks/use-category-colors";
 import { TagChipList } from "@/features/tags/components/tag-chip";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
+import { useOpenNewTransactionDrawer } from "@/features/transactions/components/transaction-drawer";
 import {
   isOutflow,
   TRANSACTION_TYPE_LABELS,
@@ -20,6 +21,7 @@ import { Money } from "@/shared/components/money";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { ARRIVAL_CLASS } from "@/shared/helpers/arrival";
 import { cn } from "@/shared/helpers/cn";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 type ApiTransaction = components["schemas"]["Transaction"];
 type ApiTransactionWallet = components["schemas"]["TransactionWallet"];
@@ -60,6 +62,8 @@ export function transferWallets({
 /** Its capture link returns to the screen it sits on, as the top bar's does. */
 function EmptyTransactions() {
   const { pathname, searchStr } = useLocation();
+  const openNewTransaction = useOpenNewTransactionDrawer();
+  const captureSearch = captureSearchForLocation({ pathname, searchStr });
   return (
     <EmptyState
       icon={ReceiptText}
@@ -69,7 +73,15 @@ function EmptyTransactions() {
       action={
         <Link
           to="/transactions/new"
-          search={captureSearchForLocation({ pathname, searchStr })}
+          search={captureSearch}
+          onClick={openInPlace(
+            openNewTransaction
+              ? () =>
+                  openNewTransaction({
+                    requestedWalletId: captureSearch.wallet,
+                  })
+              : null,
+          )}
           className={buttonVariants({ size: "lg" })}
         >
           <Plus data-icon="inline-start" />

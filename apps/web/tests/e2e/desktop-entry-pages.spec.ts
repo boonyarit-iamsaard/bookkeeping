@@ -31,7 +31,7 @@ async function expectOpensInNewTab(link: Locator, path: RegExp): Promise<void> {
   expect(page.url()).toBe(before);
 }
 
-test("from 1024px New transaction is a page that returns to where it opened", {
+test("from 1024px New transaction opens in the drawer from in-app triggers while /transactions/new remains a direct page", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "The desktop entry page is desktop-only");
@@ -42,30 +42,28 @@ test("from 1024px New transaction is a page that returns to where it opened", {
     openingDate: addDays(todayIn({ timeZone: APP_TIME_ZONE }), -3),
   });
 
-  // The empty history's call to action is a link to the page, and Save
-  // returns to history.
+  // The empty history's call to action opens New transaction in the drawer without changing the URL.
   const main = page.locator("main");
   await page.goto("/transactions");
   await main.getByRole("link", { name: "Record a transaction" }).click();
-  await expect(page).toHaveURL(/\/transactions\/new\?/);
-  expect(new URL(page.url()).searchParams.get("origin")).toBe("/transactions");
-  await expect(
-    page.getByRole("heading", { name: "New transaction", level: 1 }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await main.getByLabel("Amount").fill("7");
-  await main.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(await expectSavedRecord(page)).toContainText("−฿7.00");
+  await expect(page).toHaveURL(/\/transactions$/);
+  const drawer = page.getByRole("dialog", { name: "New transaction" });
+  await expect(drawer).toBeVisible();
+  await drawer.getByLabel("Amount").fill("7");
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator("[data-saved]")).toContainText("−฿7.00");
   expect(new URL(page.url()).pathname).toBe("/transactions");
 
-  // Opened by its address, New transaction also saves to history.
+  // Opened by its address, New transaction renders as a page and saves to history.
   await page.goto("/transactions/new");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await main.getByLabel("Amount").fill("8");
   await main.getByRole("button", { name: "Save", exact: true }).click();
   await expect(await expectSavedRecord(page)).toContainText("−฿8.00");
   expect(new URL(page.url()).pathname).toBe("/transactions");
 
-  // The top bar's New transaction carries the screen it opened from.
+  // The top bar's New transaction opens in a new tab on Ctrl/⌘-click, and opens the drawer on plain click.
   await page.goto("/transactions?type=expense");
   // On Transactions New transaction sits in the top bar, not on the title row.
   await expect(
@@ -76,46 +74,30 @@ test("from 1024px New transaction is a page that returns to where it opened", {
     .getByRole("link", { name: "New transaction" });
   await expectOpensInNewTab(plus, /\/transactions\/new\?origin=/);
   await plus.click();
-  await expect(page).toHaveURL(/\/transactions\/new\?/);
-  expect(new URL(page.url()).searchParams.get("origin")).toBe(
-    "/transactions?type=expense",
-  );
-  await expect(
-    page.getByRole("heading", { name: "New transaction", level: 1 }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  // Reloading keeps the form; Escape does nothing.
-  await page.reload();
-  await main.getByLabel("Amount").fill("14");
-  const entryUrl = page.url();
-  await page.keyboard.press("Escape");
-  expect(page.url()).toBe(entryUrl);
-  await expect(main.getByLabel("Amount")).toHaveValue(/14/);
+  await expect(page).toHaveURL(/\/transactions\?type=expense$/);
+  await expect(drawer).toBeVisible();
 
   // Escape in a nested picker closes only the picker.
-  await main.getByRole("button", { name: /^Category/ }).click();
+  await drawer.getByRole("button", { name: /^Category/ }).click();
   const picker = page.getByRole("listbox", { name: "Category" });
   await expect(picker).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
-  await expect(main.getByRole("button", { name: /^Category/ })).toBeFocused();
-  expect(page.url()).toBe(entryUrl);
+  await expect(drawer.getByRole("button", { name: /^Category/ })).toBeFocused();
+  await expect(drawer).toBeVisible();
 
-  // The page is New transaction already, so the top bar drops its link.
-  await expect(plus).toHaveCount(0);
-
-  // Save returns to the origin with the new row highlighted.
-  await main.getByLabel("Amount").fill("14");
-  await main.getByRole("button", { name: "Save", exact: true }).click();
-  const saved = await expectSavedRecord(page);
-  await expect(saved).toContainText("−฿14.00");
+  // Save closes the drawer and highlights the new row in place, preserving query params.
+  await drawer.getByLabel("Amount").fill("14");
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator("[data-saved]")).toContainText("−฿14.00");
   expect(new URL(page.url()).searchParams.get("type")).toBe("expense");
 
-  // Cancel returns to the origin without saving.
+  // Cancel closes the drawer without saving.
   await plus.click();
-  await main.getByLabel("Amount").fill("99");
-  await main.getByRole("link", { name: "Cancel" }).click();
+  await drawer.getByLabel("Amount").fill("99");
+  await drawer.getByRole("button", { name: "Cancel" }).click();
+  await expect(drawer).toHaveCount(0);
   await expect(page).toHaveURL(/\/transactions\?type=expense$/);
   await expect(page.getByText("−฿99.00")).toHaveCount(0);
 

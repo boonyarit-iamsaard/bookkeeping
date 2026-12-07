@@ -9,6 +9,7 @@ import {
   toWalletOptions,
 } from "@/features/transactions/wallet-options";
 import { EmptyState } from "@/shared/components/empty-state";
+import type { EntryDrawerHost } from "@/shared/components/form/entry-drawer";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 function NoWallet() {
@@ -40,6 +41,7 @@ interface RecordTransactionProps {
   requestedWalletId?: string;
   /** The composition to record with; the route picks it. */
   formComponent: React.ComponentType<TransactionFormProps>;
+  host?: EntryDrawerHost<string>;
 }
 
 /** The new-transaction form, or what to do first when no wallet is active. */
@@ -47,6 +49,7 @@ export function RecordTransaction({
   captureOrigin,
   requestedWalletId,
   formComponent: Form,
+  host,
 }: Readonly<RecordTransactionProps>) {
   const { data: walletCollection } = useSuspenseQuery(walletQueries.list());
   const { data: entryDefaults } = useSuspenseQuery(
@@ -63,6 +66,7 @@ export function RecordTransaction({
     <Form
       wallets={wallets}
       mode={{ kind: "record", defaultWalletId, captureOrigin }}
+      host={host}
     />
   ) : (
     <NoWallet />

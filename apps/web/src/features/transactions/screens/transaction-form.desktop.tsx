@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "@base-ui/react/dialog";
 import { useNavigate } from "@tanstack/react-router";
 import { BalancePreviewStrip } from "@/features/transactions/components/balance-preview-strip";
 import { ExpenseRefundsSection } from "@/features/transactions/components/transaction-detail-actions";
@@ -26,7 +27,7 @@ import type {
 } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { useTransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { isPlainClick } from "@/shared/helpers/plain-click";
 
 /**
@@ -118,15 +119,25 @@ function FixedTypeStrip({ entryForm }: Readonly<FixedTypeStripProps>) {
  */
 export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
   const entryForm = useTransactionEntryForm(props, "desktop");
-  const { form, wallets, editing, entry, pending, submit } = entryForm;
+  const { form, wallets, editing, entry, hosted, pending, submit } = entryForm;
 
   return (
     <form
       noValidate
-      className="bg-card shadow-card flex w-full max-w-120 flex-col overflow-hidden rounded-2xl"
+      className={
+        hosted
+          ? "flex min-h-0 flex-1 flex-col"
+          : "bg-card shadow-card flex w-full max-w-120 flex-col overflow-hidden rounded-2xl"
+      }
       onSubmit={submit}
     >
-      <div className="flex min-h-0 flex-1 flex-col px-6">
+      <div
+        className={
+          hosted
+            ? "min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-6"
+            : "flex min-h-0 flex-1 flex-col px-6"
+        }
+      >
         <div className="pt-5 empty:hidden">
           <ServerErrorNotice entryForm={entryForm} />
         </div>
@@ -192,10 +203,18 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
       </div>
       <BalancePreviewStrip
         entryForm={entryForm}
-        className="sticky bottom-0"
+        className={hosted ? "shrink-0" : "sticky bottom-0"}
         actions={({ unchanged }) => (
           <>
-            <Cancel href={entry.cancelHref} />
+            {hosted ? (
+              <Dialog.Close
+                render={<Button type="button" variant="ghost" size="lg" />}
+              >
+                Cancel
+              </Dialog.Close>
+            ) : (
+              <Cancel href={entry.cancelHref} />
+            )}
             <SaveButton entryForm={entryForm} unchanged={unchanged} />
           </>
         )}

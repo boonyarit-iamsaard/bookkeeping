@@ -8,6 +8,10 @@ import { PastLastPage } from "@/features/transactions/components/past-last-page"
 import { TRANSACTION_COLUMNS } from "@/features/transactions/components/transaction-columns";
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
 import {
+  useDrawerSavedTransactionId,
+  useReportDrawerSavedVisible,
+} from "@/features/transactions/components/transaction-drawer";
+import {
   FilterErrorNotice,
   NoMatchingTransactions,
 } from "@/features/transactions/components/transaction-history";
@@ -69,6 +73,15 @@ export function TransactionsDesktop({
   } = useHistoryReads(readSearch);
   const lastPage =
     view.state === "valid" ? lastHistoryPage(readSearch, total) : undefined;
+  const drawerSavedId = useDrawerSavedTransactionId();
+  useReportDrawerSavedVisible(
+    Boolean(
+      drawerSavedId &&
+        !pending &&
+        lastPage === undefined &&
+        transactions.some((tx) => tx.id === drawerSavedId),
+    ),
+  );
   const showSummaryStrip =
     view.state === "invalid" || view.hasFilters || total > 0;
 
@@ -119,6 +132,7 @@ export function TransactionsDesktop({
             }
             empty={empty}
             renderRowActions={renderRowActions}
+            savedId={drawerSavedId ?? readSearch.created}
           />
         )}
       </TransactionRowActions>
