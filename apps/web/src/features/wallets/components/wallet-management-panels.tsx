@@ -56,8 +56,38 @@ const bareSectionClass = "flex flex-col gap-4 border-t py-5";
 // The balance line opens the body, so no hairline above it.
 const bareBalanceClass = "flex py-5";
 
-function sectionClass(bare: boolean | undefined) {
+function sectionClass({ bare }: Readonly<BareProps>) {
   return bare ? bareSectionClass : manageCardClass;
+}
+
+interface PanelOutcomeProps {
+  outcome: Management["pageOutcome"];
+  active: boolean;
+  errorId?: string;
+}
+
+function PanelOutcome({
+  outcome,
+  active,
+  errorId,
+}: Readonly<PanelOutcomeProps>) {
+  return (
+    <>
+      {outcome.error &&
+        (errorId ? (
+          <div id={errorId}>
+            <ErrorNotice>{outcome.error}</ErrorNotice>
+          </div>
+        ) : (
+          <ErrorNotice>{outcome.error}</ErrorNotice>
+        ))}
+      {active && (
+        <SavedNotice className={cn(!outcome.notice && "sr-only")}>
+          {outcome.notice}
+        </SavedNotice>
+      )}
+    </>
+  );
 }
 
 function savingsButtonLabel({
@@ -105,18 +135,11 @@ export function WalletManagementNotice({
 }: Readonly<WalletManagementPanelProps>) {
   const { pageOutcome, changeSource } = management;
   return (
-    <>
-      {pageOutcome.error && (
-        <div id="wallet-error">
-          <ErrorNotice>{pageOutcome.error}</ErrorNotice>
-        </div>
-      )}
-      {changeSource === "other" && (
-        <SavedNotice className={cn(!pageOutcome.notice && "sr-only")}>
-          {pageOutcome.notice}
-        </SavedNotice>
-      )}
-    </>
+    <PanelOutcome
+      outcome={pageOutcome}
+      active={changeSource === "other"}
+      errorId="wallet-error"
+    />
   );
 }
 
@@ -240,7 +263,10 @@ export function WalletSavingsPanel({
     submitSavingsState,
   } = management;
   return (
-    <section aria-labelledby="savings-heading" className={sectionClass(bare)}>
+    <section
+      aria-labelledby="savings-heading"
+      className={sectionClass({ bare })}
+    >
       <div className="flex flex-col gap-1.5">
         <h2 id="savings-heading" className="text-lg font-bold tracking-tight">
           Savings wallet
@@ -269,14 +295,10 @@ export function WalletSavingsPanel({
           savings: savings,
         })}
       </Button>
-      {savingsOutcome.error && (
-        <ErrorNotice>{savingsOutcome.error}</ErrorNotice>
-      )}
-      {changeSource === "savings" && (
-        <SavedNotice className={cn(!savingsOutcome.notice && "sr-only")}>
-          {savingsOutcome.notice}
-        </SavedNotice>
-      )}
+      <PanelOutcome
+        outcome={savingsOutcome}
+        active={changeSource === "savings"}
+      />
     </section>
   );
 }
@@ -293,7 +315,10 @@ export function WalletArchivePanel({
     submitArchiveState,
   } = management;
   return (
-    <section aria-labelledby="archive-heading" className={sectionClass(bare)}>
+    <section
+      aria-labelledby="archive-heading"
+      className={sectionClass({ bare })}
+    >
       <div className="flex flex-col gap-1.5">
         <h2 id="archive-heading" className="text-lg font-bold tracking-tight">
           {archived ? "Unarchive wallet" : "Archive wallet"}
@@ -318,14 +343,10 @@ export function WalletArchivePanel({
         )}
         {archived ? "Unarchive wallet" : "Archive wallet"}
       </Button>
-      {archiveOutcome.error && (
-        <ErrorNotice>{archiveOutcome.error}</ErrorNotice>
-      )}
-      {changeSource === "archive" && (
-        <SavedNotice className={cn(!archiveOutcome.notice && "sr-only")}>
-          {archiveOutcome.notice}
-        </SavedNotice>
-      )}
+      <PanelOutcome
+        outcome={archiveOutcome}
+        active={changeSource === "archive"}
+      />
     </section>
   );
 }
@@ -345,7 +366,7 @@ export function WalletDeletionPanel({
   return (
     <section
       aria-labelledby="delete-heading"
-      className={cn(sectionClass(bare), className)}
+      className={cn(sectionClass({ bare }), className)}
     >
       <div className="flex flex-col gap-1.5">
         <h2 id="delete-heading" className="text-lg font-bold tracking-tight">

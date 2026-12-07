@@ -9,7 +9,10 @@ import {
 import type { components } from "@/core/api/openapi.gen";
 import { walletQueries } from "@/core/api/queries";
 import { useFormWrites } from "@/core/api/use-form-writes";
-import { createWalletFormSchema } from "@/features/wallets/wallet-form-schema";
+import {
+  createWalletFormSchema,
+  hasOpeningChanged,
+} from "@/features/wallets/wallet-form-schema";
 import { WALLET_REFUSAL_WORDING } from "@/features/wallets/wallet-rejection";
 import { useToday } from "@/shared/hooks/use-today";
 
@@ -25,11 +28,17 @@ interface WalletManagementOptions {
   onOpeningCorrected?: () => void;
   /** Replaces the default navigation to Wallets after deletion. */
   onDeleted?: () => Promise<void> | void;
+  /** Where Archive and Delete feedback renders: `"page"` (default, phone) or `"section"` (desktop). */
+  outcomeScope?: "page" | "section";
 }
 
 export function useWalletManagement(
   wallet: Readonly<Wallet>,
-  { onOpeningCorrected, onDeleted }: Readonly<WalletManagementOptions> = {},
+  {
+    onOpeningCorrected,
+    onDeleted,
+    outcomeScope = "page",
+  }: Readonly<WalletManagementOptions> = {},
 ) {
   const navigate = useNavigate();
   const [amount, setAmount] = useState(() =>
@@ -150,7 +159,7 @@ export function useWalletManagement(
     if (pending) {
       return;
     }
-    beginChange("archive");
+    beginChange(outcomeScope === "section" ? "archive" : "other");
     await submit("archive", { archived: !archived });
   }
 
@@ -163,21 +172,20 @@ export function useWalletManagement(
   }
 
   async function submitDelete() {
-    beginChange("delete");
+    beginChange(outcomeScope === "section" ? "delete" : "other");
     await submit("remove");
   }
 
   const archived = Boolean(wallet.archivedAt);
   // Compared as amounts, so 500 and 500.00 are the same; an invalid entry
   // counts as a change, so Save can explain it.
-  const openingDraft = openingSchema.safeParse({
-    openingAmount: amount,
-    openingDate: date,
+  const openingChanged = hasOpeningChanged({
+    today,
+    draftAmount: amount,
+    draftDate: date,
+    currentAmountInMinorUnits: parseApiMoney(wallet.openingAmount),
+    currentDate: wallet.openingDate,
   });
-  const openingChanged =
-    !openingDraft.success ||
-    openingDraft.data.openingAmount !== parseApiMoney(wallet.openingAmount) ||
-    openingDraft.data.openingDate !== wallet.openingDate;
 
   return {
     amount,

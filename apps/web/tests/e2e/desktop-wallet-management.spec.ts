@@ -1,5 +1,6 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { expectInOrder } from "./helpers/expect-in-order";
 import { seedWallets } from "./helpers/seed-wallets";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
@@ -16,18 +17,6 @@ test.afterEach(async ({ page }) => {
     (await page.pageErrors({ filter: "all" })).map((error) => error.stack),
   ).toEqual([]);
 });
-
-/** Each element starts below the one before it. */
-async function expectInOrder(items: readonly Locator[]): Promise<void> {
-  const boxes = await Promise.all(items.map((item) => item.boundingBox()));
-  for (const [index, box] of boxes.entries()) {
-    expect(box).not.toBeNull();
-    const previous = boxes[index - 1];
-    if (box && previous) {
-      expect(box.y).toBeGreaterThan(previous.y);
-    }
-  }
-}
 
 async function openManage(page: Page, name: string) {
   await page.goto("/wallets");

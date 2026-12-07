@@ -49,3 +49,32 @@ export function createWalletFormSchema({
 export type WalletFormInput = z.input<
   ReturnType<typeof createWalletFormSchema>
 >;
+
+export interface OpeningDraftComparison {
+  today: CalendarDate;
+  draftAmount: string;
+  draftDate: string;
+  currentAmountInMinorUnits: bigint;
+  currentDate: string;
+}
+
+/** True when the draft differs from the saved opening values or is invalid (so Save can explain it). */
+export function hasOpeningChanged({
+  today,
+  draftAmount,
+  draftDate,
+  currentAmountInMinorUnits,
+  currentDate,
+}: Readonly<OpeningDraftComparison>): boolean {
+  const parsed = createWalletFormSchema({ today })
+    .pick({ openingAmount: true, openingDate: true })
+    .safeParse({
+      openingAmount: draftAmount,
+      openingDate: draftDate,
+    });
+  return (
+    !parsed.success ||
+    parsed.data.openingAmount !== currentAmountInMinorUnits ||
+    parsed.data.openingDate !== currentDate
+  );
+}

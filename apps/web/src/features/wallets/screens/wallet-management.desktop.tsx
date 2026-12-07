@@ -51,6 +51,7 @@ export function WalletManagementBody({
   const management = useWalletManagement(wallet, {
     onOpeningCorrected,
     onDeleted,
+    outcomeScope: "section",
   });
   const { pageOutcome, pending, openingChanged, savingOpening, submitOpening } =
     management;
