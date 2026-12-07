@@ -56,13 +56,17 @@ const ActiveDrawerClose = createContext<React.RefObject<
   (() => void) | null
 > | null>(null);
 
+interface EntryDrawerGroupProps {
+  children: ReactNode;
+}
+
 /**
  * Coordinates sibling entry drawers (such as transaction and wallet drawers)
  * so opening one closes any other that is open and they never stack.
  */
 export function EntryDrawerGroup({
   children,
-}: Readonly<{ children: ReactNode }>) {
+}: Readonly<EntryDrawerGroupProps>) {
   const activeClose = useRef<(() => void) | null>(null);
   return (
     <ActiveDrawerClose.Provider value={activeClose}>

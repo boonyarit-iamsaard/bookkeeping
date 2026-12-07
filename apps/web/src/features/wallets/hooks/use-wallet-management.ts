@@ -109,14 +109,14 @@ export function useWalletManagement(
   });
 
   const error = invalidOpening || serverError || "";
+  function outcomeFor(source: ChangeSource) {
+    return changeSource === source ? { error, notice } : NO_OUTCOME;
+  }
   // A change reads back in the card or section that made it, not in others.
-  const pageOutcome = changeSource === "other" ? { error, notice } : NO_OUTCOME;
-  const savingsOutcome =
-    changeSource === "savings" ? { error, notice } : NO_OUTCOME;
-  const archiveOutcome =
-    changeSource === "archive" ? { error, notice } : NO_OUTCOME;
-  const deleteOutcome =
-    changeSource === "delete" ? { error, notice } : NO_OUTCOME;
+  const pageOutcome = outcomeFor("other");
+  const savingsOutcome = outcomeFor("savings");
+  const archiveOutcome = outcomeFor("archive");
+  const deleteOutcome = outcomeFor("delete");
 
   function beginChange(source: ChangeSource = "other") {
     setChangeSource(source);
