@@ -12,9 +12,15 @@ import { useIsFormScreen } from "@/core/shell/form-screen";
 import { TabBar } from "@/core/shell/tab-bar";
 import { AccountMenu } from "@/features/auth/components/account-menu";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
-import { TransactionDrawer } from "@/features/transactions/components/transaction-drawer";
+import {
+  TransactionDrawer,
+  useOpenNewTransactionDrawer,
+} from "@/features/transactions/components/transaction-drawer";
 import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
-import { WalletDrawer } from "@/features/wallets/components/wallet-drawer";
+import {
+  useOpenNewWalletDrawer,
+  WalletDrawer,
+} from "@/features/wallets/components/wallet-drawer";
 import { EntryDrawerGroup } from "@/shared/components/form/entry-drawer";
 import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
@@ -30,7 +36,7 @@ interface DesktopPrimaryActionOptions {
   showNewWallet: boolean;
   isFormScreen: boolean;
   isEntryScreen: boolean;
-  onOpenNewWallet: () => void;
+  onOpenNewWallet?: () => void;
 }
 
 function desktopPrimaryAction({
@@ -54,11 +60,33 @@ function desktopPrimaryAction({
   return undefined;
 }
 
-function AppLayout() {
-  const { session } = Route.useRouteContext();
-  const isDesktop = useIsDesktop();
-  const isFormScreen = useIsFormScreen();
-  const location = useLocation();
+interface DesktopDrawersProps {
+  children: React.ReactNode;
+}
+
+function DesktopDrawers({ children }: Readonly<DesktopDrawersProps>) {
+  return (
+    <EntryDrawerGroup>
+      <TransactionDrawer>
+        <WalletDrawer>{children}</WalletDrawer>
+      </TransactionDrawer>
+    </EntryDrawerGroup>
+  );
+}
+
+interface DesktopAppChromeProps {
+  email: string;
+  isFormScreen: boolean;
+  captureWallet?: string;
+}
+
+function DesktopAppChrome({
+  email,
+  isFormScreen,
+  captureWallet,
+}: Readonly<DesktopAppChromeProps>) {
+  const openNewTransaction = useOpenNewTransactionDrawer();
+  const openNewWallet = useOpenNewWalletDrawer();
   const isEntryScreen = useMatches({
     select: (matches) =>
       matches.some((match) => ENTRY_ROUTE_IDS.has(match.routeId)),
@@ -67,6 +95,32 @@ function AppLayout() {
     from: "/_app/wallets/",
     shouldThrow: false,
   });
+
+  return (
+    <DesktopShell
+      accountMenu={<AccountMenu email={email} />}
+      captureWallet={captureWallet}
+      // On a form page it navigates, so two forms never share field ids.
+      onOpenNewTransaction={
+        isFormScreen ? undefined : (openNewTransaction ?? undefined)
+      }
+      primaryAction={desktopPrimaryAction({
+        showNewWallet: wallets !== undefined,
+        isFormScreen,
+        isEntryScreen,
+        onOpenNewWallet: openNewWallet ?? undefined,
+      })}
+    >
+      <Outlet />
+    </DesktopShell>
+  );
+}
+
+function AppLayout() {
+  const { session } = Route.useRouteContext();
+  const isDesktop = useIsDesktop();
+  const isFormScreen = useIsFormScreen();
+  const location = useLocation();
   const captureSearch = captureSearchForLocation({
     pathname: location.pathname,
     searchStr: location.searchStr,
@@ -74,32 +128,13 @@ function AppLayout() {
 
   if (isDesktop) {
     return (
-      <EntryDrawerGroup>
-        <TransactionDrawer>
-          {(openNewTransaction) => (
-            <WalletDrawer>
-              {(openNewWallet) => (
-                <DesktopShell
-                  accountMenu={<AccountMenu email={session.user.email} />}
-                  captureWallet={captureSearch.wallet}
-                  // On a form page it navigates, so two forms never share field ids.
-                  onOpenNewTransaction={
-                    isFormScreen ? undefined : openNewTransaction
-                  }
-                  primaryAction={desktopPrimaryAction({
-                    showNewWallet: wallets !== undefined,
-                    isFormScreen,
-                    isEntryScreen,
-                    onOpenNewWallet: openNewWallet,
-                  })}
-                >
-                  <Outlet />
-                </DesktopShell>
-              )}
-            </WalletDrawer>
-          )}
-        </TransactionDrawer>
-      </EntryDrawerGroup>
+      <DesktopDrawers>
+        <DesktopAppChrome
+          email={session.user.email}
+          isFormScreen={isFormScreen}
+          captureWallet={captureSearch.wallet}
+        />
+      </DesktopDrawers>
     );
   }
 

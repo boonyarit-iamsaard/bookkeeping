@@ -150,7 +150,7 @@ function drawerLoadError(view: WalletDrawerView | null): string {
 }
 
 interface WalletDrawerProps {
-  children: (openNewWallet: () => void) => React.ReactNode;
+  children: React.ReactNode;
 }
 
 /**
@@ -224,7 +224,7 @@ export function WalletDrawer({ children }: Readonly<WalletDrawerProps>) {
     <OpenNewWalletDrawer.Provider value={openNewWallet}>
       <OpenWalletManagementDrawer.Provider value={openManageWallet}>
         <DrawerSavedWalletContext.Provider value={savedWallet}>
-          {children(openNewWallet)}
+          {children}
           {saved?.kind === "created" && !visibleOnScreen && (
             <EntrySavedNotice>
               <span className="font-semibold">Saved.</span>{" "}
