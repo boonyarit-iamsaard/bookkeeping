@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { categoryQueries } from "@/core/api/queries";
+import { categoriesSearchSchema } from "@/features/categories/category-filters";
 import {
   CategoriesDesktop,
   CategoriesDesktopLoading,
@@ -14,6 +15,7 @@ import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 function CategoriesPage() {
   const { data: categoryCollection } = useSuspenseQuery(categoryQueries.list());
   const { data: usageCollection } = useSuspenseQuery(categoryQueries.usage());
+  const search = Route.useSearch();
   const usage = Object.fromEntries(
     usageCollection.items.map((entry) => [
       entry.categoryId,
@@ -22,7 +24,11 @@ function CategoriesPage() {
   );
 
   return useIsDesktop() ? (
-    <CategoriesDesktop categories={categoryCollection.items} usage={usage} />
+    <CategoriesDesktop
+      categories={categoryCollection.items}
+      usage={usage}
+      search={search}
+    />
   ) : (
     <CategoriesPhone categories={categoryCollection.items} usage={usage} />
   );
@@ -38,6 +44,7 @@ function CategoriesLoading() {
 
 export const Route = createFileRoute("/_app/categories/")({
   head: () => ({ meta: [{ title: "Categories" }] }),
+  validateSearch: categoriesSearchSchema,
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(categoryQueries.list()),

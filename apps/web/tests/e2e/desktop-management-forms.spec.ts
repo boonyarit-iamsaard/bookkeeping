@@ -234,10 +234,12 @@ test("the Edit category dialog pins Cancel and Save and saves on Enter", {
   test.skip(!isDesktop(page), "The desktop edit form is desktop-only");
   await signUpFreshUser(page);
   await page.goto("/categories");
-  const expense = page.getByRole("table", { name: "Expense categories" });
+  const categories = page.getByRole("table", { name: "Categories" });
   const dialog = page.getByRole("dialog", { name: "Edit category" });
 
-  await expense.getByRole("button", { name: "Groceries", exact: true }).click();
+  await categories
+    .getByRole("button", { name: "Groceries", exact: true })
+    .click();
   await expect(dialog.getByLabel("Name")).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 480 });
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport();
@@ -250,15 +252,15 @@ test("the Edit category dialog pins Cancel and Save and saves on Enter", {
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden(ROUND_TRIP);
   await expect(
-    expense.getByRole("button", { name: "Supermarket", exact: true }),
+    categories.getByRole("button", { name: "Supermarket", exact: true }),
   ).toBeVisible();
 
-  await expense
+  await categories
     .getByRole("button", { name: "Supermarket", exact: true })
     .click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expense
+  await categories
     .getByRole("button", { name: "Supermarket", exact: true })
     .click();
   await dialog.getByRole("button", { name: "Cancel" }).click();

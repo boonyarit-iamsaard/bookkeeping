@@ -247,6 +247,7 @@ export function ClientDataTable<TData extends RowData>({
                 rowCount: rows.length,
               })}
               pageSizes={pageSizes}
+              showTotalCountOnly={Boolean(subRows)}
               summary={footerSummary}
             />
           )}
