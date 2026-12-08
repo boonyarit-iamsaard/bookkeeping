@@ -228,7 +228,7 @@ test("a direct New wallet URL shows the same single column in a centered 30rem c
   await expect(page).toHaveURL(/\/wallets$/);
 });
 
-test("the Edit category dialog pins Cancel and Save and saves on Enter", {
+test("the Edit category drawer pins Cancel and Save and saves on Enter", {
   tag: "@matrix",
 }, async ({ page }) => {
   test.skip(!isDesktop(page), "The desktop edit form is desktop-only");
@@ -241,14 +241,20 @@ test("the Edit category dialog pins Cancel and Save and saves on Enter", {
     .getByRole("button", { name: "Groceries", exact: true })
     .click();
   await expect(dialog.getByLabel("Name")).toBeFocused();
+  await expect(
+    dialog.getByRole("button", { name: "Save", exact: true }),
+  ).toBeDisabled();
   await page.setViewportSize({ width: 1280, height: 480 });
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport();
   await expect(
-    dialog.getByRole("button", { name: "Save changes" }),
+    dialog.getByRole("button", { name: "Save", exact: true }),
   ).toBeInViewport();
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await dialog.getByLabel("Name").fill("Supermarket");
+  await expect(
+    dialog.getByRole("button", { name: "Save", exact: true }),
+  ).toBeEnabled();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden(ROUND_TRIP);
   await expect(

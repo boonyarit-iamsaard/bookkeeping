@@ -114,33 +114,33 @@ test("desktop Categories shows one unified table and Tags one table", {
     .click();
   await expect(sheet.getByLabel("Name")).toHaveValue("Groceries");
   await sheet.getByLabel("Name").fill("Supermarket");
-  await sheet.getByRole("button", { name: "Save changes" }).click();
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await expect(sheet).toBeHidden(ROUND_TRIP);
-  await expect(page.getByRole("status")).toHaveText(
-    "Groceries is now Supermarket.",
-  );
+  await expect(
+    categories.getByRole("row", { name: /Supermarket/ }),
+  ).toHaveAttribute("data-saved", "true");
   await expect(
     categories.getByRole("button", { name: "Supermarket", exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "New category" }).click();
-  const create = page.getByRole("dialog", { name: "New expense category" });
+  const newCategory = page
+    .getByRole("banner")
+    .getByRole("button", { name: "New category" });
+  await newCategory.click();
+  const create = page.getByRole("dialog", { name: "New category" });
   await create.getByLabel("Name", { exact: true }).fill("Pets");
-  await create.getByRole("button", { name: "Save category" }).click();
+  await create.getByRole("button", { name: "Create category" }).click();
   await expect(create).toBeHidden(ROUND_TRIP);
   await expect(
     categories.getByRole("button", { name: "Pets", exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "New category" }).click();
-  // The one New button asks which tree in its sheet.
-  await page.getByRole("radio", { name: "Income" }).click();
-  const createIncome = page.getByRole("dialog", {
-    name: "New income category",
-  });
-  await createIncome.getByLabel("Name", { exact: true }).fill("Royalties");
-  await createIncome.getByRole("button", { name: "Save category" }).click();
-  await expect(createIncome).toBeHidden(ROUND_TRIP);
+  await newCategory.click();
+  // The one New button asks which tree in its drawer.
+  await create.getByRole("radio", { name: "Income" }).click();
+  await create.getByLabel("Name", { exact: true }).fill("Royalties");
+  await create.getByRole("button", { name: "Create category" }).click();
+  await expect(create).toBeHidden(ROUND_TRIP);
   await expect(
     categories.getByRole("button", { name: "Royalties", exact: true }),
   ).toBeVisible();

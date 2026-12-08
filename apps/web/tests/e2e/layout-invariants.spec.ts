@@ -28,19 +28,6 @@ async function boxOf(locator: Readonly<Locator>) {
   return box;
 }
 
-function centerY(box: Readonly<{ y: number; height: number }>) {
-  return box.y + box.height / 2;
-}
-
-async function expectVerticallyCentered(
-  first: Readonly<Locator>,
-  second: Readonly<Locator>,
-) {
-  expect(
-    Math.abs(centerY(await boxOf(first)) - centerY(await boxOf(second))),
-  ).toBeLessThanOrEqual(1.5);
-}
-
 async function gotoReadyRoute(page: Readonly<Page>, route: string) {
   await page.goto(route);
   await expect(page.locator("main:not([aria-busy])")).toBeVisible();
@@ -138,13 +125,18 @@ test("desktop history fits 10 rows above the footer beneath the summary strip an
     main.getByRole("heading", { level: 1, name: "Wallets" }),
   ).toBeVisible();
 
-  // Other desktop screens keep New transaction in the top bar and center their title-row actions.
+  // Categories places New category in the top bar and keeps the title row title-only.
   await page.goto("/categories");
   await expect(
-    header.getByRole("link", { name: "New transaction" }),
+    header.getByRole("button", { name: "New category" }),
   ).toBeVisible();
-  await expectVerticallyCentered(
-    main.getByRole("heading", { level: 1, name: "Categories" }),
-    main.getByRole("button", { name: "New category" }),
+  await expect(
+    header.getByRole("link", { name: "New transaction" }),
+  ).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "New category" })).toHaveCount(
+    0,
   );
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Categories" }),
+  ).toBeVisible();
 });

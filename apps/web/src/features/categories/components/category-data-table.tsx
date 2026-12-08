@@ -1,9 +1,8 @@
-import { Dialog } from "@base-ui/react/dialog";
 import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { Link } from "@tanstack/react-router";
 import { sortFn_basic, sortFn_text } from "@tanstack/react-table";
 import type * as React from "react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
 import type { FilteredCategoryGroup } from "@/features/categories/category-filters";
 import { countDisplayedCategories } from "@/features/categories/category-filters";
@@ -12,12 +11,13 @@ import {
   categoryRowCountLabel,
 } from "@/features/categories/category-labels";
 import {
+  useOpenEditCategoryDrawer,
+  useOpenNewCategoryDrawer,
+} from "@/features/categories/components/category-drawer";
+import {
   CategoryIcon,
   CategoryTile,
 } from "@/features/categories/components/category-icon";
-import type { EditResult } from "@/features/categories/components/edit-category-sheet";
-import { EditCategorySheet } from "@/features/categories/components/edit-category-sheet";
-import { EditCategoryFormDesktop } from "@/features/categories/screens/edit-category-form.desktop";
 import { ClientDataTable } from "@/shared/components/client-data-table";
 import type { DataTableColumn } from "@/shared/components/data-table";
 import { dataTableColumns } from "@/shared/components/data-table";
@@ -27,8 +27,8 @@ import {
   DropdownMenuLinkItem,
 } from "@/shared/components/ui/dropdown-menu";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
+import { ARRIVAL_CLASS } from "@/shared/helpers/arrival";
 import { cn } from "@/shared/helpers/cn";
-import { useEditingRow } from "@/shared/hooks/use-editing-row";
 
 const CATEGORY_PAGE_SIZES = [10, 25, 50] as const;
 const DEFAULT_CATEGORY_PAGE_SIZE = 10;
@@ -40,7 +40,8 @@ interface CategoryDataTableProps {
   colorOf: (categoryId: string) => CategoryColor;
   /** Current entry counts by category id; absent means none. */
   usage: Readonly<Record<string, number>>;
-  onDone: (result: Readonly<EditResult>) => void;
+  /** The category just saved from the drawer, revealed and highlighted on arrival. */
+  savedId?: string;
   toolbarStart?: React.ReactNode;
   toolbarEnd?: React.ReactNode;
   empty?: React.ReactNode;
@@ -54,6 +55,13 @@ interface CategoryRow {
   childCount: number;
   entries: number;
   children: readonly CategoryRow[];
+}
+
+function rowSubtitle(row: Readonly<CategoryRow>): string {
+  const kind = CATEGORY_KIND_LABELS[row.category.kind];
+  return row.parentName
+    ? `${kind} · ${row.parentName} › ${row.category.name}`
+    : `${kind} · ${row.category.name}`;
 }
 
 const column = dataTableColumns<CategoryRow>();
@@ -140,15 +148,25 @@ export function CategoryDataTable({
   filtered,
   colorOf,
   usage,
-  onDone,
+  savedId,
   toolbarStart,
   toolbarEnd,
   empty,
 }: Readonly<CategoryDataTableProps>) {
-  const editing = useEditingRow<CategoryRow>();
-  const edited = editing.row;
+  const openEditCategory = useOpenEditCategoryDrawer();
+  const openNewCategory = useOpenNewCategoryDrawer();
 
-  // Stable rows keep the current page across opening/closing the Edit dialog.
+  const editRow = useCallback(
+    (row: Readonly<CategoryRow>) => {
+      openEditCategory?.({
+        categoryId: row.category.id,
+        subtitle: rowSubtitle(row),
+      });
+    },
+    [openEditCategory],
+  );
+
+  // Stable rows keep the current page across opening/closing the Edit drawer.
   const rows = useMemo(
     () =>
       groups.map(({ parent, children, totalChildCount }): CategoryRow => {
@@ -172,67 +190,63 @@ export function CategoryDataTable({
     [groups, colorOf, usage],
   );
 
-  const columns = useMemo(() => categoryColumns(editing.edit), [editing.edit]);
+  const columns = useMemo(() => categoryColumns(editRow), [editRow]);
 
   const displayedCount = countDisplayedCategories(groups);
 
   return (
-    <>
-      <ClientDataTable
-        label="Categories"
-        columns={columns}
-        rows={rows}
-        rowId={(row) => row.category.id}
-        subRows={(row) => row.children}
-        columnsStorageKey="bookkeeping.categories-columns"
-        stickyHeader
-        pageSizes={CATEGORY_PAGE_SIZES}
-        defaultPageSize={DEFAULT_CATEGORY_PAGE_SIZE}
-        rowCountLabel={categoryRowCountLabel({
-          filtered,
-          displayedCount,
-          totalCount: totalCategoryCount,
-        })}
-        toolbarStart={toolbarStart}
-        toolbarEnd={toolbarEnd}
-        empty={empty}
-        renderRowActions={(row) => (
-          <RowActionsMenu record={row.category.name}>
-            <DropdownMenuItem onClick={() => editing.edit(row)}>
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuLinkItem
-              render={
-                <Link
-                  to="/transactions"
-                  search={{ categoryId: row.category.id }}
-                />
+    <ClientDataTable
+      label="Categories"
+      columns={columns}
+      rows={rows}
+      rowId={(row) => row.category.id}
+      subRows={(row) => row.children}
+      columnsStorageKey="bookkeeping.categories-columns"
+      stickyHeader
+      pageSizes={CATEGORY_PAGE_SIZES}
+      defaultPageSize={DEFAULT_CATEGORY_PAGE_SIZE}
+      revealRowId={savedId}
+      rowCountLabel={categoryRowCountLabel({
+        filtered,
+        displayedCount,
+        totalCount: totalCategoryCount,
+      })}
+      toolbarStart={toolbarStart}
+      toolbarEnd={toolbarEnd}
+      empty={empty}
+      rowProps={(row) => ({
+        "data-saved": row.category.id === savedId || undefined,
+        className: cn(
+          row.category.id === savedId && [ARRIVAL_CLASS, "bg-primary/7"],
+        ),
+      })}
+      renderRowActions={(row) => (
+        <RowActionsMenu record={row.category.name}>
+          <DropdownMenuItem onClick={() => editRow(row)}>Edit</DropdownMenuItem>
+          {row.category.parentId === null && !row.category.isProtected && (
+            <DropdownMenuItem
+              onClick={() =>
+                openNewCategory?.({
+                  kind: row.category.kind,
+                  parentId: row.category.id,
+                })
               }
             >
-              View transactions
-            </DropdownMenuLinkItem>
-          </RowActionsMenu>
-        )}
-      />
-      <Dialog.Root {...editing.rootProps}>
-        {edited && (
-          <EditCategorySheet
-            formComponent={EditCategoryFormDesktop}
-            category={edited.category}
-            color={edited.color}
-            removal={{
-              parentName: edited.parentName,
-              childCount: edited.childCount,
-              entries: edited.entries,
-            }}
-            onDone={(result) => {
-              editing.close();
-              onDone(result);
-            }}
-            onCancel={editing.close}
-          />
-        )}
-      </Dialog.Root>
-    </>
+              Add child category
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuLinkItem
+            render={
+              <Link
+                to="/transactions"
+                search={{ categoryId: row.category.id }}
+              />
+            }
+          >
+            View transactions
+          </DropdownMenuLinkItem>
+        </RowActionsMenu>
+      )}
+    />
   );
 }

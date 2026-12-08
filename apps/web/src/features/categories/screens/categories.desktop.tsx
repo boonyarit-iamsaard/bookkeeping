@@ -1,9 +1,6 @@
-import type {
-  CategoryKind,
-  CategorySummary,
-} from "@bookkeeping/domain/categories";
+import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
 import { createCategoryColors } from "@/features/categories/category-color";
@@ -16,17 +13,13 @@ import {
   filterCategories,
 } from "@/features/categories/category-filters";
 import { CategoryDataTable } from "@/features/categories/components/category-data-table";
+import { useDrawerSavedCategoryHighlight } from "@/features/categories/components/category-drawer";
 import { CategoryFilterPopover } from "@/features/categories/components/category-filter-popover";
 import { CategoryToolbarChips } from "@/features/categories/components/category-toolbar-chips";
-import { KindSwitch } from "@/features/categories/components/kind-switch";
-import { NewCategoryButton } from "@/features/categories/components/new-category-button";
-import { useCategoryManagement } from "@/features/categories/hooks/use-category-management";
 import { TableCard } from "@/shared/components/dashboard-card";
 import { ErrorNotice } from "@/shared/components/error-notice";
-import { SavedNotice } from "@/shared/components/saved-notice";
 import { TableCardSkeleton } from "@/shared/components/skeleton";
 import { buttonVariants } from "@/shared/components/ui/button";
-import { cn } from "@/shared/helpers/cn";
 
 interface CategoriesDesktopProps {
   categories: readonly CategorySummary[];
@@ -92,7 +85,6 @@ export function CategoriesDesktop({
   search,
 }: Readonly<CategoriesDesktopProps>) {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<CategoryKind>("expense");
   const colorOf = useMemo(() => createCategoryColors(categories), [categories]);
   const view = useMemo(() => buildCategoriesView(search), [search]);
   // Stable groups keep the table's page across re-renders.
@@ -105,8 +97,15 @@ export function CategoriesDesktop({
       }),
     [categories, usage, view],
   );
-
-  const { notice, announce, finishEdit } = useCategoryManagement();
+  const shownIds = useMemo(
+    () =>
+      filteredGroups.flatMap((group) => [
+        group.parent.id,
+        ...group.children.map((child) => child.id),
+      ]),
+    [filteredGroups],
+  );
+  const savedId = useDrawerSavedCategoryHighlight(shownIds);
 
   function showFilters(next: CategoryFilterValues) {
     void navigate({
@@ -124,27 +123,7 @@ export function CategoriesDesktop({
 
   return (
     <Page layout="wide">
-      <TitleBar
-        title="Categories"
-        actions={
-          <NewCategoryButton
-            categories={categories}
-            kind={kind}
-            onCreated={announce}
-            createLead={
-              <div className="px-4 pb-2 sm:px-6">
-                <KindSwitch kind={kind} onChange={setKind} />
-              </div>
-            }
-          />
-        }
-      />
-      <SavedNotice
-        takeFocusOn={notice.takesFocus ? notice : undefined}
-        className={cn(!notice.message && "sr-only")}
-      >
-        {notice.message}
-      </SavedNotice>
+      <TitleBar title="Categories" />
       <TableCard className="overflow-clip">
         <CategoryDataTable
           groups={filteredGroups}
@@ -152,7 +131,7 @@ export function CategoriesDesktop({
           filtered={view.hasFilters}
           colorOf={colorOf}
           usage={usage}
-          onDone={finishEdit}
+          savedId={savedId}
           toolbarStart={
             <CategoryToolbarChips view={view} onChange={showFilters} />
           }

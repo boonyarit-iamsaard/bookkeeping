@@ -200,6 +200,7 @@ export function useCreateCategoryForm({
 
   return {
     form,
+    initialIconId: defaultValues.iconId,
     serverError: recoveryError ?? writeError,
     fieldErrors,
     clearFieldError,

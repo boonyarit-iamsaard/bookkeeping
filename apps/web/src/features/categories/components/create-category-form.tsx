@@ -4,9 +4,13 @@ import type {
   CategoryKind,
   CategorySummary,
 } from "@bookkeeping/domain/categories";
-import { MAX_CATEGORY_NAME_LENGTH } from "@bookkeeping/domain/categories";
+import {
+  GENERIC_ICON_ID,
+  MAX_CATEGORY_NAME_LENGTH,
+} from "@bookkeeping/domain/categories";
+import { useStore } from "@tanstack/react-form";
 import { Plus } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { createCategoryColors } from "@/features/categories/category-color";
 import {
   NEW_PARENT,
@@ -39,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import { cn } from "@/shared/helpers/cn";
 
 interface CreateCategoryFormProps {
   kind: CategoryKind;
@@ -48,6 +53,13 @@ interface CreateCategoryFormProps {
   initialName: string;
   /** Preselects an existing parent, e.g. from the group the query fell in. */
   initialParentId?: string;
+  /** Optional control rendered at the top of the scrolling body (e.g. Kind switch in the drawer). */
+  lead?: React.ReactNode;
+  /** Uses the right-hand entry drawer's padding and footer spacing. */
+  hosted?: boolean;
+  cancelLabel?: string;
+  submitLabel?: string;
+  onDirtyChange?: (dirty: boolean) => void;
   onCreated: (outcome: CreateCategoryOutcome) => void;
   onCancel: () => void;
 }
@@ -61,12 +73,18 @@ export function CreateCategoryForm({
   categories,
   initialName,
   initialParentId,
+  lead,
+  hosted = false,
+  cancelLabel = "Back",
+  submitLabel: submitButtonLabel = "Save category",
+  onDirtyChange,
   onCreated,
   onCancel,
 }: Readonly<CreateCategoryFormProps>) {
   const prefix = useId();
   const {
     form,
+    initialIconId,
     serverError,
     fieldErrors,
     clearFieldError,
@@ -81,6 +99,16 @@ export function CreateCategoryForm({
     initialParentId,
     onCreated,
   });
+  const dirty = useStore(
+    form.store,
+    ({ values }) =>
+      values.name !== initialName ||
+      values.parent !== (initialParentId ?? NO_PARENT) ||
+      values.iconId !== initialIconId ||
+      values.parentName !== "" ||
+      values.parentIconId !== GENERIC_ICON_ID,
+  );
+  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
   const parents = topLevelParents(categories, kind);
   const colorOf = createCategoryColors(categories);
   const nameId = `${prefix}-name`;
@@ -99,13 +127,21 @@ export function CreateCategoryForm({
         void form.handleSubmit();
       }}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pt-1 pb-6 sm:px-6">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto",
+          hosted
+            ? "[scrollbar-width:thin] px-6 py-6"
+            : "px-5 pt-1 pb-6 sm:px-6",
+        )}
+      >
         {serverError && <ErrorNotice>{serverError}</ErrorNotice>}
         {isSaved && isRefreshing && (
           <output className="text-muted-foreground text-sm">
             Category saved. Refreshing categories…
           </output>
         )}
+        {lead}
         <FieldGroup className="gap-6">
           <form.Field
             name="name"
@@ -411,19 +447,26 @@ export function CreateCategoryForm({
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => {
-          let submitLabel = isSubmitting ? "Saving…" : "Save category";
+          let submitLabel = isSubmitting ? "Saving…" : submitButtonLabel;
           if (isSaved) {
             submitLabel = "Saved";
           }
           return (
-            <div className="border-border/70 flex shrink-0 flex-col-reverse gap-2 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:pb-4">
+            <div
+              className={cn(
+                "flex shrink-0 border-t",
+                hosted
+                  ? "items-center justify-end gap-3 px-6 pt-4 pb-6"
+                  : "border-border/70 flex-col-reverse gap-2 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:pb-4",
+              )}
+            >
               <Button
                 type="button"
                 variant="ghost"
                 size="lg"
                 onClick={onCancel}
               >
-                Back
+                {cancelLabel}
               </Button>
               {isSaved && serverError && (
                 <Button
