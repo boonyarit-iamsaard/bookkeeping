@@ -9,6 +9,7 @@ import { countDisplayedCategories } from "@/features/categories/category-filters
 import {
   CATEGORY_KIND_LABELS,
   categoryRowCountLabel,
+  categorySubtitle,
 } from "@/features/categories/category-labels";
 import {
   useOpenEditCategoryDrawer,
@@ -58,10 +59,11 @@ interface CategoryRow {
 }
 
 function rowSubtitle(row: Readonly<CategoryRow>): string {
-  const kind = CATEGORY_KIND_LABELS[row.category.kind];
-  return row.parentName
-    ? `${kind} · ${row.parentName} › ${row.category.name}`
-    : `${kind} · ${row.category.name}`;
+  return categorySubtitle({
+    kind: row.category.kind,
+    name: row.category.name,
+    parentName: row.parentName,
+  });
 }
 
 const column = dataTableColumns<CategoryRow>();

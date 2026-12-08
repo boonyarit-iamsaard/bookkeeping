@@ -27,3 +27,21 @@ export function categoryRowCountLabel({
     ? `${displayedCount} of ${categoryCountLabel(totalCount)}`
     : categoryCountLabel(displayedCount);
 }
+
+interface CategorySubtitleInput {
+  kind: CategoryKind;
+  name: string;
+  parentName: string | null;
+}
+
+/** Subtitle for editing a category: "<Kind> · <Parent> › <Name>" or "<Kind> · <Name>". */
+export function categorySubtitle({
+  kind,
+  name,
+  parentName,
+}: Readonly<CategorySubtitleInput>): string {
+  const kindLabel = CATEGORY_KIND_LABELS[kind];
+  return parentName
+    ? `${kindLabel} · ${parentName} › ${name}`
+    : `${kindLabel} · ${name}`;
+}

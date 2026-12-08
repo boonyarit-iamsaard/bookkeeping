@@ -16,7 +16,7 @@ const walletListSchema = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 
-async function seedGroceriesExpense(page: Page, baseURL: string) {
+async function seedGroceriesExpense(page: Readonly<Page>, baseURL: string) {
   const apiOrigin = process.env.VITE_API_ORIGIN;
   if (!apiOrigin) {
     throw new Error("The browser test has no API origin");

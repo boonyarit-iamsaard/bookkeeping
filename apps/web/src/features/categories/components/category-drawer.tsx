@@ -15,7 +15,7 @@ import {
 } from "react";
 import { categoryQueries } from "@/core/api/queries";
 import { createCategoryColors } from "@/features/categories/category-color";
-import { CATEGORY_KIND_LABELS } from "@/features/categories/category-labels";
+import { categorySubtitle } from "@/features/categories/category-labels";
 import type { CreateCategoryOutcome } from "@/features/categories/category-mutations";
 import { CreateCategoryForm } from "@/features/categories/components/create-category-form";
 import { entriesLabel } from "@/features/categories/components/edit-category-form-sections";
@@ -39,8 +39,8 @@ export interface OpenEditCategoryOptions {
   subtitle?: string;
 }
 
-type OpenNewCategoryFn = (options?: OpenNewCategoryOptions) => void;
-type OpenEditCategoryFn = (options: OpenEditCategoryOptions) => void;
+type OpenNewCategoryFn = (options?: Readonly<OpenNewCategoryOptions>) => void;
+type OpenEditCategoryFn = (options: Readonly<OpenEditCategoryOptions>) => void;
 
 type CategoryDrawerView =
   | {
@@ -108,19 +108,6 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function categorySubtitle({
-  category,
-  parentName,
-}: Readonly<{
-  category: CategorySummary;
-  parentName: string | null;
-}>): string {
-  const kind = CATEGORY_KIND_LABELS[category.kind];
-  return parentName
-    ? `${kind} · ${parentName} › ${category.name}`
-    : `${kind} · ${category.name}`;
-}
-
 function removalNoticeMessage({
   categoryName,
   parentName,
@@ -182,7 +169,7 @@ function NewCategoryDrawerContent({
     onDirtyChange(formDirty || kind !== initialKind);
   }, [onDirtyChange, formDirty, kind, initialKind]);
 
-  function handleCreated(outcome: CreateCategoryOutcome) {
+  function handleCreated(outcome: Readonly<CreateCategoryOutcome>) {
     const parentName =
       outcome.createdParent?.name ??
       (outcome.category.parentId
@@ -193,7 +180,11 @@ function NewCategoryDrawerContent({
     onSaved({
       kind: "created",
       category: outcome.category,
-      subtitle: categorySubtitle({ category: outcome.category, parentName }),
+      subtitle: categorySubtitle({
+        kind: outcome.category.kind,
+        name: outcome.category.name,
+        parentName,
+      }),
     });
   }
 
@@ -273,7 +264,8 @@ function EditCategoryDrawerContent({
             kind: "updated",
             category: outcome.category,
             subtitle: categorySubtitle({
-              category: outcome.category,
+              kind: outcome.category.kind,
+              name: outcome.category.name,
               parentName,
             }),
           });
