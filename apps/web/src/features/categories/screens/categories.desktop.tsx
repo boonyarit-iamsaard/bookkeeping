@@ -35,6 +35,18 @@ interface CategoriesDesktopProps {
   search: CategoriesSearch;
 }
 
+function ClearFiltersLink() {
+  return (
+    <Link
+      to="/categories"
+      search={{}}
+      className={buttonVariants({ variant: "secondary", size: "lg" })}
+    >
+      Clear filters
+    </Link>
+  );
+}
+
 function InvalidCategoriesFilter({
   errors,
 }: Readonly<{ errors: readonly string[] }>) {
@@ -45,13 +57,7 @@ function InvalidCategoriesFilter({
           <p key={error}>{error}</p>
         ))}
       </ErrorNotice>
-      <Link
-        to="/categories"
-        search={{}}
-        className={buttonVariants({ variant: "secondary", size: "lg" })}
-      >
-        Clear filters
-      </Link>
+      <ClearFiltersLink />
     </div>
   );
 }
@@ -74,13 +80,7 @@ function NoMatchingCategories() {
           categories.
         </p>
       </div>
-      <Link
-        to="/categories"
-        search={{}}
-        className={buttonVariants({ variant: "secondary", size: "lg" })}
-      >
-        Clear filters
-      </Link>
+      <ClearFiltersLink />
     </section>
   );
 }
@@ -94,16 +94,16 @@ export function CategoriesDesktop({
   const navigate = useNavigate();
   const [kind, setKind] = useState<CategoryKind>("expense");
   const colorOf = useMemo(() => createCategoryColors(categories), [categories]);
-  const view = buildCategoriesView(search);
+  const view = useMemo(() => buildCategoriesView(search), [search]);
   // Stable groups keep the table's page across re-renders.
   const filteredGroups = useMemo(
     () =>
       filterCategories({
         categories,
         usage,
-        view: buildCategoriesView(search),
+        view,
       }),
-    [categories, usage, search],
+    [categories, usage, view],
   );
 
   const { notice, announce, finishEdit } = useCategoryManagement();

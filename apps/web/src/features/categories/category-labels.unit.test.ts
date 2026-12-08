@@ -1,8 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  categoryCountLabel,
-  categoryRowCountLabel,
-} from "@/features/categories/category-labels";
+import { categoryCountLabel, categoryRowCountLabel } from "./category-labels";
 
 describe("categoryCountLabel", () => {
   test("counts in words with irregular plural", () => {
