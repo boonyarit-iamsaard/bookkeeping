@@ -249,3 +249,112 @@ test("Categories filters by Kind and tree-aware Usage, ignores old paging params
   await expect(page).toHaveURL(/\/categories$/);
   await expect(page.getByText("46 categories").last()).toBeVisible();
 });
+
+test("Categories families collapse with a chevron, stay closed across reloads, open under the Usage filter, and reopen for a saved child", {
+  tag: "@matrix",
+}, async ({ page, baseURL }) => {
+  test.skip(!isDesktop(page), "Phone keeps its lists");
+  await openCategories(page, baseURL);
+  const table = page.getByRole("table", { name: "Categories" });
+  const button = (name: string) =>
+    table.getByRole("button", { name, exact: true });
+  const chevrons = table.getByRole("button", { name: /^(Collapse|Expand) / });
+  // A closed child stays mounted, its row collapsed to its 1px border.
+  const expectCollapsed = (name: string) =>
+    expect
+      .poll(() =>
+        button(name).evaluate(
+          (el) => el.closest("tr")?.getBoundingClientRect().height,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+
+  // A first visit opens every family; childless parents have no chevron.
+  await expect(button("Collapse Food & Drink")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(button("Collapse Transport")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(button("Groceries")).toBeVisible();
+  await expect(
+    table.getByRole("button", {
+      name: /^(Collapse|Expand) (Education|Uncategorized)$/,
+    }),
+  ).toHaveCount(0);
+
+  // Children collapse over 200ms, instantly under reduced motion.
+  const transitionOf = (name: string) =>
+    button(name).evaluate((el) => {
+      const style = getComputedStyle(el.closest("td > div") ?? el);
+      return `${style.transitionProperty} ${style.transitionDuration}`;
+    });
+  // The browser projects default to reduced motion.
+  expect(await transitionOf("Groceries")).toMatch(/^none /);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await transitionOf("Groceries")).toBe(
+    "grid-template-rows, opacity 0.2s",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await button("Collapse Food & Drink").click();
+  const expandFood = button("Expand Food & Drink");
+  await expect(expandFood).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    table.getByRole("row").filter({
+      has: page.getByRole("button", { name: "Food & Drink", exact: true }),
+    }),
+  ).toContainText("Food & Drink· 4");
+  await expectCollapsed("Groceries");
+  // Tab skips the closed children.
+  await table.getByRole("button", { name: "Actions for Food & Drink" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(button("Gifts & donations")).toBeFocused();
+
+  // The closed family stays closed after a reload; others stay open.
+  await page.reload();
+  await expect(expandFood).toHaveAttribute("aria-expanded", "false");
+  await expectCollapsed("Groceries");
+  await expect(button("Collapse Transport")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+
+  // Usage opens every family and hides the chevrons; clearing it restores them.
+  await page.goto("/categories?usage=unused");
+  await expect(button("Restaurants")).toBeVisible();
+  await expect(chevrons).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Remove usage filter: Unused" })
+    .click();
+  await expect(page).toHaveURL(/\/categories$/);
+  await expect(expandFood).toHaveAttribute("aria-expanded", "false");
+  await expectCollapsed("Restaurants");
+
+  // Kind alone keeps the chevrons and the saved state.
+  await page.goto("/categories?kind=expense");
+  await expect(expandFood).toHaveAttribute("aria-expanded", "false");
+  await expect(button("Collapse Transport")).toBeVisible();
+  await expectCollapsed("Restaurants");
+
+  // Saving a child of a closed family opens it for good and highlights the row.
+  await table.getByRole("button", { name: "Actions for Food & Drink" }).click();
+  await page.getByRole("menuitem", { name: "Add child category" }).click();
+  const drawer = page.getByRole("dialog", { name: "New category" });
+  await drawer.getByLabel("Name", { exact: true }).fill("Bakery");
+  await drawer.getByRole("button", { name: "Create category" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(button("Collapse Food & Drink")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(button("Bakery")).toBeVisible();
+  await expect(table.getByRole("row", { name: /Bakery/ })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
+  await page.reload();
+  await expect(button("Collapse Food & Drink")).toBeVisible();
+});

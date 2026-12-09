@@ -2,6 +2,7 @@ import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { Link } from "@tanstack/react-router";
 import type { SortingState } from "@tanstack/react-table";
 import { functionalUpdate, useTable } from "@tanstack/react-table";
+import { ChevronRight } from "lucide-react";
 import type * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
@@ -27,6 +28,7 @@ import {
   CategoryIcon,
   CategoryTile,
 } from "@/features/categories/components/category-icon";
+import { useCollapsedCategoryFamilies } from "@/features/categories/hooks/use-collapsed-category-families";
 import type { DataTableColumn } from "@/shared/components/data-table";
 import {
   DataTableGrid,
@@ -106,6 +108,32 @@ interface CategoryRowProps {
   className?: string;
   /** Drawn in the Category cell before the tile, such as a family's guide line. */
   guide?: React.ReactNode;
+  /** A parent's disclosure chevron, in the slot before its tile. */
+  disclosure?: React.ReactNode;
+  /** A closed parent's child count, shown after its name. */
+  closedCount?: number;
+  /** False while a child's family is closed: its cells collapse and leave the tab order. */
+  open?: boolean;
+}
+
+/** Collapses a cell's content to zero height; padding lives inside so it collapses too. */
+function Reveal({
+  open,
+  className,
+  children,
+}: Readonly<{ open: boolean; className: string; children: React.ReactNode }>) {
+  return (
+    <div
+      className={cn(
+        "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+        open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className={className}>{children}</div>
+      </div>
+    </div>
+  );
 }
 
 /** One category's row: its name opens Edit, and its menu edits, adds a child, or lists its transactions. */
@@ -117,6 +145,9 @@ function CategoryRow({
   saved,
   className,
   guide,
+  disclosure,
+  closedCount,
+  open = true,
 }: Readonly<CategoryRowProps>) {
   const openEditCategory = useOpenEditCategoryDrawer();
   const openNewCategory = useOpenNewCategoryDrawer();
@@ -132,91 +163,116 @@ function CategoryRow({
       }),
     });
   }
+  // A child's cells collapse with its family, so their padding moves inside the collapsing element.
+  function cellContent(padding: string, content: React.ReactNode) {
+    return isChild ? (
+      <Reveal open={open} className={padding}>
+        {content}
+      </Reveal>
+    ) : (
+      content
+    );
+  }
   return (
     <TableRow
       data-saved={saved || undefined}
+      inert={!open}
       className={cn(
         "hover:bg-accent/70 scroll-mt-28",
         saved && [ARRIVAL_CLASS, "bg-primary/7"],
         className,
       )}
     >
-      <TableCell className={cn(isChild && "py-2.5")}>
+      <TableCell className={cn(isChild && "py-0")}>
         {guide}
-        {/* Unpositioned flex wrapper keeps the stretched row button's ::after covering the row. */}
-        <div
-          className={cn(
-            "flex min-w-0 items-center",
-            isChild ? "gap-2.5 ps-[4.125rem]" : "gap-2",
-          )}
-        >
-          {/* The family's chevron goes in this slot, so names line up. */}
-          {!isChild && <span aria-hidden="true" className="size-6 shrink-0" />}
-          <CategoryTile
-            color={color}
-            className={
-              isChild
-                ? "size-5 rounded-[5px] [&_svg]:size-3"
-                : "-my-0.5 size-6 rounded-md [&_svg]:size-3.5"
-            }
-          >
-            <CategoryIcon iconId={category.iconId} />
-          </CategoryTile>
-          <button
-            type="button"
-            data-category-row={category.id}
-            title={category.name}
-            onClick={edit}
+        {cellContent(
+          "py-2.5",
+          // Unpositioned flex wrapper keeps the stretched row button's ::after covering the row.
+          <div
             className={cn(
-              tableRowLinkClass,
-              "min-w-0 truncate text-left",
-              !isChild && "ms-0.5 font-semibold",
+              "flex min-w-0 items-center",
+              isChild ? "gap-2.5 ps-[4.125rem]" : "gap-2",
             )}
           >
-            {category.name}
-          </button>
-          {category.isProtected && (
-            <span className="bg-muted text-muted-foreground -my-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-normal">
-              Protected
-            </span>
-          )}
-        </div>
+            {/* A parent's chevron, or an empty slot, keeps names lined up. */}
+            {!isChild &&
+              (disclosure ?? (
+                <span aria-hidden="true" className="size-6 shrink-0" />
+              ))}
+            <CategoryTile
+              color={color}
+              className={
+                isChild
+                  ? "size-5 rounded-[5px] [&_svg]:size-3"
+                  : "-my-0.5 size-6 rounded-md [&_svg]:size-3.5"
+              }
+            >
+              <CategoryIcon iconId={category.iconId} />
+            </CategoryTile>
+            <button
+              type="button"
+              data-category-row={category.id}
+              title={category.name}
+              onClick={edit}
+              className={cn(
+                tableRowLinkClass,
+                "min-w-0 truncate text-left",
+                !isChild && "ms-0.5 font-semibold",
+              )}
+            >
+              {category.name}
+            </button>
+            {closedCount !== undefined && (
+              <span className="text-muted-foreground shrink-0">
+                · {closedCount}
+              </span>
+            )}
+            {category.isProtected && (
+              <span className="bg-muted text-muted-foreground -my-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-normal">
+                Protected
+              </span>
+            )}
+          </div>,
+        )}
       </TableCell>
       {showEntries && (
         <TableCell
           className={cn(
             "text-muted-foreground text-right tabular-nums",
-            isChild && "py-2.5",
+            isChild && "py-0",
           )}
         >
-          {row.entries}
+          {cellContent("py-2.5", row.entries)}
         </TableCell>
       )}
       <TableCell
-        className={cn("relative z-1 text-right", isChild ? "py-1" : "py-1.5")}
+        className={cn("relative z-1 text-right", isChild ? "py-0" : "py-1.5")}
       >
-        <RowActionsMenu record={category.name}>
-          <DropdownMenuItem onClick={edit}>Edit</DropdownMenuItem>
-          {!isChild && !category.isProtected && (
-            <DropdownMenuItem
-              onClick={() =>
-                openNewCategory?.({
-                  kind: category.kind,
-                  parentId: category.id,
-                })
+        {cellContent(
+          "py-1",
+          <RowActionsMenu record={category.name}>
+            <DropdownMenuItem onClick={edit}>Edit</DropdownMenuItem>
+            {!isChild && !category.isProtected && (
+              <DropdownMenuItem
+                onClick={() =>
+                  openNewCategory?.({
+                    kind: category.kind,
+                    parentId: category.id,
+                  })
+                }
+              >
+                Add child category
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuLinkItem
+              render={
+                <Link to="/transactions" search={{ categoryId: category.id }} />
               }
             >
-              Add child category
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuLinkItem
-            render={
-              <Link to="/transactions" search={{ categoryId: category.id }} />
-            }
-          >
-            View transactions
-          </DropdownMenuLinkItem>
-        </RowActionsMenu>
+              View transactions
+            </DropdownMenuLinkItem>
+          </RowActionsMenu>,
+        )}
       </TableCell>
     </TableRow>
   );
@@ -227,6 +283,9 @@ interface CategoryFamilyRowsProps {
   color: CategoryColor;
   showEntries: boolean;
   savedId: string | undefined;
+  open: boolean;
+  /** Absent when the family can't collapse: no children, or the Usage filter shows every family open. */
+  onOpenChange: ((open: boolean) => void) | undefined;
 }
 
 /** A parent and its children read as one block: a guide line joins them and no border crosses it. */
@@ -235,9 +294,12 @@ function CategoryFamilyRows({
   color,
   showEntries,
   savedId,
+  open,
+  onOpenChange,
 }: Readonly<CategoryFamilyRowsProps>) {
   const { children } = family;
   const hasChildren = children.length > 0;
+  const { name } = family.category;
   return (
     <>
       <CategoryRow
@@ -246,13 +308,36 @@ function CategoryFamilyRows({
         color={color}
         showEntries={showEntries}
         saved={family.category.id === savedId}
-        className={cn(hasChildren && "border-b-transparent")}
+        className={cn(open && hasChildren && "border-b-transparent")}
+        closedCount={open ? undefined : children.length}
+        disclosure={
+          onOpenChange && (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
+              onClick={() => onOpenChange(!open)}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/45 relative z-1 -my-1 flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
+            >
+              <ChevronRight
+                aria-hidden="true"
+                className={cn(
+                  "size-4 transition-transform duration-200 ease-out motion-reduce:transition-none",
+                  open && "rotate-90",
+                )}
+              />
+            </button>
+          )
+        }
         guide={
           hasChildren && (
             // From below the parent's tile, centred on it: 24px slot + 8px gap + 12px.
             <span
               aria-hidden="true"
-              className="bg-border absolute top-[calc(50%+0.75rem)] bottom-0 left-[2.75rem] w-px"
+              className={cn(
+                "bg-border absolute top-[calc(50%+0.75rem)] bottom-0 left-[2.75rem] w-px transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                !open && "opacity-0",
+              )}
             />
           )
         }
@@ -263,11 +348,12 @@ function CategoryFamilyRows({
           <CategoryRow
             key={child.category.id}
             row={child}
-            parentName={family.category.name}
+            parentName={name}
             color={color}
             showEntries={showEntries}
             saved={child.category.id === savedId}
-            className={cn(!last && "border-b-transparent")}
+            open={open}
+            className={cn((!open || !last) && "border-b-transparent")}
             guide={
               <span
                 aria-hidden="true"
@@ -302,6 +388,7 @@ export function CategoryDataTable({
     "bookkeeping.categories-columns",
     columnDefaultsOf(COLUMNS),
   );
+  const { collapsed, setOpen: setFamilyOpen } = useCollapsedCategoryFamilies();
   const table = useTable({
     features: dataTableFeatures,
     columns: [...COLUMNS],
@@ -341,14 +428,27 @@ export function CategoryDataTable({
   // The whole tree may run past the window, so a saved row is brought into view once it shows.
   const shownSavedId =
     savedId && shownIds.includes(savedId) ? savedId : undefined;
+  const savedParentId = sections
+    .flatMap((section) => section.families)
+    .find((family) =>
+      family.children.some((child) => child.category.id === shownSavedId),
+    )?.category.id;
   useEffect(() => {
-    if (shownSavedId) {
-      document
-        .querySelector(`[data-category-row="${shownSavedId}"]`)
-        ?.closest("tr")
-        ?.scrollIntoView({ block: "nearest" });
+    if (!shownSavedId) {
+      return;
     }
-  }, [shownSavedId]);
+    // A saved child of a closed family opens it, for good, before showing it.
+    if (savedParentId) {
+      setFamilyOpen(savedParentId, true);
+    }
+    document
+      .querySelector(`[data-category-row="${shownSavedId}"]`)
+      ?.closest("tr")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [shownSavedId, savedParentId, setFamilyOpen]);
+
+  // Usage can hide rows inside a family, so it shows every family open; Kind keeps whole families.
+  const forceOpen = view.state === "valid" && view.filters.usage !== undefined;
 
   const showEntries = table.getColumn("entries")?.getIsVisible() ?? true;
   const columnCount = table.getVisibleLeafColumns().length + 1;
@@ -387,15 +487,25 @@ export function CategoryDataTable({
                     {categoryCountLabel(section.count)}
                   </TableHead>
                 </TableRow>
-                {section.families.map((family) => (
-                  <CategoryFamilyRows
-                    key={family.category.id}
-                    family={family}
-                    color={colorOf(family.category.id)}
-                    showEntries={showEntries}
-                    savedId={savedId}
-                  />
-                ))}
+                {section.families.map((family) => {
+                  const { id } = family.category;
+                  const canCollapse = !forceOpen && family.children.length > 0;
+                  return (
+                    <CategoryFamilyRows
+                      key={id}
+                      family={family}
+                      color={colorOf(id)}
+                      showEntries={showEntries}
+                      savedId={savedId}
+                      open={!canCollapse || !collapsed.has(id)}
+                      onOpenChange={
+                        canCollapse
+                          ? (open) => setFamilyOpen(id, open)
+                          : undefined
+                      }
+                    />
+                  );
+                })}
               </TableBody>
             ))}
           />
