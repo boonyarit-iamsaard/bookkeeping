@@ -10,8 +10,8 @@ import { ErrorNotice } from "@/shared/components/error-notice";
 import { Button } from "@/shared/components/ui/button";
 
 /**
- * The dialog behind a category row from 1024px: the fields and the removal
- * scroll, and Cancel and Save stay pinned at the foot. Enter saves.
+ * The drawer form behind a category row from 1024px: the fields and the
+ * removal scroll, and Cancel and Save stay pinned at the foot. Enter saves.
  */
 export function EditCategoryFormDesktop(
   props: Readonly<EditCategoryFormProps>,
