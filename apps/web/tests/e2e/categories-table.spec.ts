@@ -357,4 +357,20 @@ test("Categories families collapse with a chevron, stay closed across reloads, o
   );
   await page.reload();
   await expect(button("Collapse Food & Drink")).toBeVisible();
+
+  // A forced-open view never writes to the saved state, even for a saved child.
+  await button("Collapse Food & Drink").click();
+  await expect(expandFood).toHaveAttribute("aria-expanded", "false");
+  await page.goto("/categories?usage=unused");
+  await button("Restaurants").click();
+  const editDrawer = page.getByRole("dialog", { name: "Edit category" });
+  await editDrawer.getByLabel("Name", { exact: true }).fill("Dining out");
+  await editDrawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editDrawer).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /Dining out/ })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
+  await page.goto("/categories");
+  await expect(expandFood).toHaveAttribute("aria-expanded", "false");
 });

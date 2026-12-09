@@ -213,9 +213,12 @@ export function categoryFilterChips(
   });
 }
 
-/** A column the desktop table sorts by; sorting applies within each level. */
+/** The columns the desktop table sorts by; sorting applies within each level. */
+export const CATEGORY_SORT_IDS = ["name", "entries"] as const;
+export type CategorySortId = (typeof CATEGORY_SORT_IDS)[number];
+
 export interface CategorySort {
-  id: "name" | "entries";
+  id: CategorySortId;
   desc: boolean;
 }
 
@@ -264,9 +267,16 @@ export function buildCategorySections({
   }
   const { kind, usage: usageFilter } = view.filters;
   const kinds = kind ? [kind] : CATEGORY_KIND_FILTERS;
-  const entriesOf = (category: CategorySummary) => usage[category.id] ?? 0;
-  const matches = (category: CategorySummary) =>
-    matchesUsage({ categoryId: category.id, usage, filter: usageFilter });
+  function entriesOf(category: Readonly<CategorySummary>) {
+    return usage[category.id] ?? 0;
+  }
+  function matches(category: Readonly<CategorySummary>) {
+    return matchesUsage({
+      categoryId: category.id,
+      usage,
+      filter: usageFilter,
+    });
+  }
   const compare = compareRows(sort);
 
   return kinds.flatMap((activeKind): CategorySection[] => {

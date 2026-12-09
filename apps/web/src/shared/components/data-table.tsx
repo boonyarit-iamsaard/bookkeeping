@@ -356,28 +356,42 @@ function resolveTableContainerClassName(
   return options.overflows ? "overflow-x-auto" : "overflow-x-visible";
 }
 
-interface DataTableGridProps<TData extends RowData> {
+interface DataTableGridBaseProps<TData extends RowData> {
   label: string;
   table: ReactTable<DataTableFeatures, TData>;
-  rowProps: CompactDataTableProps<TData>["rowProps"];
-  renderRowActions?: (row: TData) => React.ReactNode;
   stickyHeader?: boolean;
   footer?: React.ReactNode;
-  /** Table bodies in place of the table's own rows, such as grouped sections; they draw their own cells. */
-  body?: React.ReactNode;
 }
 
+/** The grid draws the table's own rows. */
+interface DataTableGridRowsProps<TData extends RowData>
+  extends DataTableGridBaseProps<TData> {
+  rowProps: CompactDataTableProps<TData>["rowProps"];
+  renderRowActions?: (row: TData) => React.ReactNode;
+  body?: undefined;
+}
+
+/** Table bodies in place of the table's own rows, such as grouped sections; they draw their own cells. */
+interface DataTableGridBodyProps<TData extends RowData>
+  extends DataTableGridBaseProps<TData> {
+  body: readonly React.ReactElement[];
+  /** Keeps a last column for each row's own action menu. */
+  hasRowActions: boolean;
+}
+
+type DataTableGridProps<TData extends RowData> =
+  | DataTableGridRowsProps<TData>
+  | DataTableGridBodyProps<TData>;
+
 /** Shared table grid with fixed-column sizing, sticky-header/overflow switching, and optional footer. */
-export function DataTableGrid<TData extends RowData>({
-  label,
-  table,
-  rowProps,
-  renderRowActions,
-  stickyHeader = false,
-  footer,
-  body,
-}: Readonly<DataTableGridProps<TData>>) {
-  const hasRowActions = Boolean(renderRowActions);
+export function DataTableGrid<TData extends RowData>(
+  props: Readonly<DataTableGridProps<TData>>,
+) {
+  const { label, table, stickyHeader = false, footer } = props;
+  const hasRowActions =
+    props.body === undefined
+      ? Boolean(props.renderRowActions)
+      : props.hasRowActions;
   const layout = computeTableColumnLayout(
     table.getVisibleLeafColumns().map((column) => column.columnDef.meta),
     { hasRowActions },
@@ -414,13 +428,15 @@ export function DataTableGrid<TData extends RowData>({
           fixed={layout.fixed}
         />
       </TableHeader>
-      {body ?? (
+      {props.body === undefined ? (
         <DataTableBody
           table={table}
-          rowProps={rowProps}
-          renderRowActions={renderRowActions}
+          rowProps={props.rowProps}
+          renderRowActions={props.renderRowActions}
           fixed={layout.fixed}
         />
+      ) : (
+        props.body
       )}
       {footer}
     </Table>

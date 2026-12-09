@@ -11,8 +11,12 @@ import type {
   CategoryEntriesRow,
   CategoryFamily,
   CategorySort,
+  CategorySortId,
 } from "@/features/categories/category-filters";
-import { buildCategorySections } from "@/features/categories/category-filters";
+import {
+  buildCategorySections,
+  CATEGORY_SORT_IDS,
+} from "@/features/categories/category-filters";
 import {
   CATEGORY_KIND_LABELS,
   categoryCountLabel,
@@ -73,7 +77,7 @@ const column = dataTableColumns<CategoryEntriesRow>();
 // The table draws its own rows; these columns give the header its sorting and the Columns menu.
 const COLUMNS: readonly DataTableColumn<CategoryEntriesRow>[] = [
   column.accessor((row) => row.category.name, {
-    id: "name",
+    id: "name" satisfies CategorySortId,
     header: "Category",
     enableSorting: true,
     enableHiding: false,
@@ -81,7 +85,7 @@ const COLUMNS: readonly DataTableColumn<CategoryEntriesRow>[] = [
     meta: { minWidth: 240 },
   }),
   column.accessor("entries", {
-    id: "entries",
+    id: "entries" satisfies CategorySortId,
     header: "Entries",
     enableSorting: true,
     enableHiding: true,
@@ -92,10 +96,8 @@ const COLUMNS: readonly DataTableColumn<CategoryEntriesRow>[] = [
 
 function toCategorySort(sorting: SortingState): CategorySort | undefined {
   const [first] = sorting;
-  if (first?.id === "name" || first?.id === "entries") {
-    return { id: first.id, desc: first.desc };
-  }
-  return undefined;
+  const id = CATEGORY_SORT_IDS.find((sortId) => sortId === first?.id);
+  return id && first ? { id, desc: first.desc } : undefined;
 }
 
 interface CategoryRowProps {
@@ -116,12 +118,14 @@ interface CategoryRowProps {
   open?: boolean;
 }
 
+interface RevealProps {
+  open: boolean;
+  className: string;
+  children: React.ReactNode;
+}
+
 /** Collapses a cell's content to zero height; padding lives inside so it collapses too. */
-function Reveal({
-  open,
-  className,
-  children,
-}: Readonly<{ open: boolean; className: string; children: React.ReactNode }>) {
+function Reveal({ open, className, children }: Readonly<RevealProps>) {
   return (
     <div
       className={cn(
@@ -392,6 +396,7 @@ export function CategoryDataTable({
   const table = useTable({
     features: dataTableFeatures,
     columns: [...COLUMNS],
+    // The rows come from the sections, which the table draws itself.
     data: [],
     state: { sorting, columnVisibility },
     manualSorting: true,
@@ -414,41 +419,58 @@ export function CategoryDataTable({
       }),
     [categories, usage, view, sorting],
   );
-  const shownIds = useMemo(
+  // Each shown row's id, mapped to its parent's id for a child.
+  const parentIdOf = useMemo(
     () =>
-      sections.flatMap((section) =>
-        section.families.flatMap((family) => [
-          family.category.id,
-          ...family.children.map((child) => child.category.id),
-        ]),
+      new Map(
+        sections.flatMap((section) =>
+          section.families.flatMap(
+            ({ category, children }): [string, string | undefined][] => [
+              [category.id, undefined],
+              ...children.map((child): [string, string] => [
+                child.category.id,
+                category.id,
+              ]),
+            ],
+          ),
+        ),
       ),
     [sections],
   );
-  const savedId = useDrawerSavedCategoryHighlight(shownIds);
-  // The whole tree may run past the window, so a saved row is brought into view once it shows.
-  const shownSavedId =
-    savedId && shownIds.includes(savedId) ? savedId : undefined;
-  const savedParentId = sections
-    .flatMap((section) => section.families)
-    .find((family) =>
-      family.children.some((child) => child.category.id === shownSavedId),
-    )?.category.id;
-  useEffect(() => {
-    if (!shownSavedId) {
-      return;
-    }
-    // A saved child of a closed family opens it, for good, before showing it.
-    if (savedParentId) {
-      setFamilyOpen(savedParentId, true);
-    }
-    document
-      .querySelector(`[data-category-row="${shownSavedId}"]`)
-      ?.closest("tr")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [shownSavedId, savedParentId, setFamilyOpen]);
+  const savedId = useDrawerSavedCategoryHighlight([...parentIdOf.keys()]);
+  const shownSavedId = savedId && parentIdOf.has(savedId) ? savedId : undefined;
+  const savedParentId = shownSavedId && parentIdOf.get(shownSavedId);
 
   // Usage can hide rows inside a family, so it shows every family open; Kind keeps whole families.
   const forceOpen = view.state === "valid" && view.filters.usage !== undefined;
+  // A saved child of a closed family opens it for good; a forced-open view never writes that.
+  useEffect(() => {
+    if (savedParentId && !forceOpen) {
+      setFamilyOpen(savedParentId, true);
+    }
+  }, [savedParentId, forceOpen, setFamilyOpen]);
+  const savedRowOpen =
+    shownSavedId !== undefined &&
+    (forceOpen || !savedParentId || !collapsed.has(savedParentId));
+  // The whole tree may run past the window, so a saved row is brought into view once it has expanded.
+  useEffect(() => {
+    const row = savedRowOpen
+      ? document
+          .querySelector(`[data-category-row="${shownSavedId}"]`)
+          ?.closest("tr")
+      : undefined;
+    if (!row) {
+      return;
+    }
+    // Only the row's own expanding transitions, not its arrival animation.
+    const expanding = row
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation instanceof CSSTransition)
+      .map((animation) => animation.finished);
+    void Promise.allSettled(expanding).then(() =>
+      row.scrollIntoView({ block: "nearest" }),
+    );
+  }, [shownSavedId, savedRowOpen]);
 
   const showEntries = table.getColumn("entries")?.getIsVisible() ?? true;
   const columnCount = table.getVisibleLeafColumns().length + 1;
@@ -471,9 +493,7 @@ export function CategoryDataTable({
           <DataTableGrid
             label="Categories"
             table={table}
-            rowProps={undefined}
-            // Only its presence matters: the grid then keeps a column for each row's menu.
-            renderRowActions={() => null}
+            hasRowActions
             stickyHeader
             body={sections.map((section) => (
               <TableBody key={section.kind}>
