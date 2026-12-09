@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { z } from "zod";
-import { chooseOption } from "./helpers/choose-option";
 import { createWalletThroughForm } from "./helpers/create-wallet";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
@@ -90,14 +89,12 @@ test("desktop Categories shows one unified table and Tags one table", {
   const categories = page.getByRole("table", { name: "Categories" });
   await expect(categories.getByRole("columnheader")).toHaveText([
     "Category",
-    "Kind",
     "Entries",
     "Actions",
   ]);
   await expect(
     categories.getByRole("row", { name: /Groceries/ }),
   ).toContainText("1");
-  await chooseOption(page.getByLabel("Rows per page"), "50");
   await expect(categories.getByRole("row", { name: /Salary/ })).toBeVisible();
   // A child sits one step in from its parent.
   const parent = await boxOf(
@@ -198,7 +195,7 @@ test("desktop management tables sort by their columns and each row has a menu", 
   ).toBeVisible();
   await nameHeader.getByRole("button").click();
   await expect(nameHeader).toHaveAttribute("aria-sort", "ascending");
-  await expect(names.first()).toHaveText("Bonus");
+  await expect(names.first()).toHaveText("Education");
   // A child stays under its parent, sorted among its siblings.
   const ascending = await names.allTextContents();
   const food = ascending.indexOf("Food & Drink");
@@ -213,7 +210,6 @@ test("desktop management tables sort by their columns and each row has a menu", 
   await expect(nameHeader).toHaveAttribute("aria-sort", "descending");
   await expect(names.first()).toHaveText("Uncategorized");
 
-  await chooseOption(page.getByLabel("Rows per page"), "50");
   await categories
     .getByRole("button", { name: "Actions for Groceries" })
     .click();

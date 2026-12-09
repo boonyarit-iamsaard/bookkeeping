@@ -29,8 +29,6 @@ interface ClientDataTableProps<TData extends RowData> {
   columns: readonly DataTableColumn<TData>[];
   rows: readonly TData[];
   rowId: (row: TData) => string;
-  /** Rows nested under a row; each level sorts among its own siblings. */
-  subRows?: (row: TData) => readonly TData[];
   /** Attributes for one row's `tr`, such as a data hook. */
   rowProps?: (row: TData) => RowProps;
   /** A last cell per row, such as its action menu; it sits above the row's stretched link. */
@@ -96,7 +94,6 @@ interface UseClientTableOptions<TData extends RowData> {
   columns: readonly DataTableColumn<TData>[];
   rows: readonly TData[];
   rowId: (row: TData) => string;
-  subRows?: (row: TData) => readonly TData[];
   columnsStorageKey?: string;
   pageSizes?: readonly number[];
   defaultPageSize?: number;
@@ -107,7 +104,6 @@ function useClientTable<TData extends RowData>({
   columns,
   rows,
   rowId,
-  subRows,
   columnsStorageKey,
   pageSizes,
   defaultPageSize,
@@ -129,7 +125,6 @@ function useClientTable<TData extends RowData>({
     columns: [...columns],
     data,
     getRowId: rowId,
-    getSubRows: subRows ? (row) => [...subRows(row)] : undefined,
     state: paginated
       ? { sorting, columnVisibility, pagination }
       : { sorting, columnVisibility },
@@ -180,7 +175,6 @@ export function ClientDataTable<TData extends RowData>({
   columns,
   rows,
   rowId,
-  subRows,
   rowProps,
   renderRowActions,
   footer,
@@ -199,7 +193,6 @@ export function ClientDataTable<TData extends RowData>({
     columns,
     rows,
     rowId,
-    subRows,
     columnsStorageKey,
     pageSizes,
     defaultPageSize,
@@ -247,7 +240,6 @@ export function ClientDataTable<TData extends RowData>({
                 rowCount: rows.length,
               })}
               pageSizes={pageSizes}
-              showTotalCountOnly={Boolean(subRows)}
               summary={footerSummary}
             />
           )}
