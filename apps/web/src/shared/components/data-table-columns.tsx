@@ -11,14 +11,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import type { ColumnDefaults } from "@/shared/helpers/column-visibility";
 import { readColumnVisibility } from "@/shared/helpers/column-visibility";
-
-function readStored(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+import { readSiteData, writeSiteData } from "@/shared/helpers/site-data";
 
 /** One table's column choice, kept per browser under `storageKey` when provided. */
 export function useStoredColumnVisibility(
@@ -26,17 +19,12 @@ export function useStoredColumnVisibility(
   columns: readonly ColumnDefaults[],
 ) {
   const [visibility, setVisibility] = useState(() =>
-    readColumnVisibility(storageKey ? readStored(storageKey) : null, columns),
+    readColumnVisibility(storageKey ? readSiteData(storageKey) : null, columns),
   );
   function change(next: Record<string, boolean>) {
     setVisibility(next);
-    if (!storageKey) {
-      return;
-    }
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Blocked site data: the choice lasts as long as the page.
+    if (storageKey) {
+      writeSiteData(storageKey, JSON.stringify(next));
     }
   }
   return [visibility, change] as const;

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import { z } from "zod";
+import { readSiteData, writeSiteData } from "@/shared/helpers/site-data";
 
 const STORAGE_KEY = "bookkeeping.categories-collapsed";
 
+/** What a browser remembers: the closed parents' ids. */
+const storedCollapsedSchema = z.array(z.string()).catch([]);
+
 function readCollapsed(): ReadonlySet<string> {
   try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ?? "[]",
-    );
     return new Set(
-      Array.isArray(saved)
-        ? saved.filter((id): id is string => typeof id === "string")
-        : [],
+      storedCollapsedSchema.parse(
+        JSON.parse(readSiteData(STORAGE_KEY) ?? "[]"),
+      ),
     );
   } catch {
     return new Set();
@@ -21,11 +23,7 @@ function readCollapsed(): ReadonlySet<string> {
 export function useCollapsedCategoryFamilies() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...collapsed]));
-    } catch {
-      // Blocked site data: the choice lasts as long as the page.
-    }
+    writeSiteData(STORAGE_KEY, JSON.stringify([...collapsed]));
   }, [collapsed]);
   const setOpen = useCallback((parentId: string, open: boolean) => {
     setCollapsed((current) => {
