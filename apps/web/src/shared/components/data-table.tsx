@@ -428,15 +428,13 @@ export function DataTableGrid<TData extends RowData>(
           fixed={layout.fixed}
         />
       </TableHeader>
-      {props.body === undefined ? (
+      {props.body ?? (
         <DataTableBody
           table={table}
           rowProps={props.rowProps}
           renderRowActions={props.renderRowActions}
           fixed={layout.fixed}
         />
-      ) : (
-        props.body
       )}
       {footer}
     </Table>
