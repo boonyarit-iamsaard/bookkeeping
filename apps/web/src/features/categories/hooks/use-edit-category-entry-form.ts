@@ -1,5 +1,6 @@
 import type { CategorySummary } from "@bookkeeping/domain/categories";
-import { useId, useState } from "react";
+import { useStore } from "@tanstack/react-form";
+import { useEffect, useId, useState } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
 import type { ManageCategoryOutcome } from "@/features/categories/category-mutations";
 import { useEditCategoryForm } from "@/features/categories/hooks/use-edit-category-form";
@@ -20,6 +21,7 @@ export interface EditCategoryFormProps {
   /** The hue the category wears, so the icon choices preview it. */
   color: CategoryColor;
   removal: RemovalContext;
+  onDirtyChange?: (dirty: boolean) => void;
   onDone: (outcome: ManageCategoryOutcome) => void;
   onCancel: () => void;
 }
@@ -33,6 +35,7 @@ export function useEditCategoryEntryForm({
   category,
   color,
   removal,
+  onDirtyChange,
   onDone,
 }: Readonly<EditCategoryFormProps>) {
   const prefix = useId();
@@ -42,8 +45,17 @@ export function useEditCategoryEntryForm({
     reassignedEntries: removal.entries,
     onDone,
   });
+  // Only name and icon edits gate scrim dismissal and enable Save; toggling confirm does not.
+  const dirty = useStore(
+    state.form.store,
+    ({ values }) =>
+      values.name !== category.name || values.iconId !== category.iconId,
+  );
+  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
+
   return {
     ...state,
+    dirty,
     category,
     color,
     removal,

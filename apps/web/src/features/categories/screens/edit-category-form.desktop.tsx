@@ -10,18 +10,18 @@ import { ErrorNotice } from "@/shared/components/error-notice";
 import { Button } from "@/shared/components/ui/button";
 
 /**
- * The dialog behind a category row from 1024px: the fields and the removal
- * scroll, and Cancel and Save stay pinned at the foot. Enter saves.
+ * The drawer form behind a category row from 1024px: the fields and the
+ * removal scroll, and Cancel and Save stay pinned at the foot. Enter saves.
  */
 export function EditCategoryFormDesktop(
   props: Readonly<EditCategoryFormProps>,
 ) {
   const entryForm = useEditCategoryEntryForm(props);
-  const { form, serverError, pending, submit } = entryForm;
+  const { form, dirty, serverError, pending, submit } = entryForm;
 
   return (
     <form noValidate className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
-      <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-6 overflow-y-auto border-t px-6 py-6 *:shrink-0">
+      <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-6 overflow-y-auto px-6 py-6 *:shrink-0">
         {serverError && <ErrorNotice>{serverError}</ErrorNotice>}
         <CategoryFieldsSection entryForm={entryForm} />
         <CategoryRemovalSection entryForm={entryForm} />
@@ -38,8 +38,12 @@ export function EditCategoryFormDesktop(
         </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
-            <Button type="submit" size="lg" disabled={isSubmitting || pending}>
-              {isSubmitting ? "Saving…" : "Save changes"}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting || pending || !dirty}
+            >
+              {isSubmitting ? "Saving…" : "Save"}
             </Button>
           )}
         </form.Subscribe>

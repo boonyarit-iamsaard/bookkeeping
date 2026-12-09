@@ -1,3 +1,4 @@
+import type { CategoryKind } from "@bookkeeping/domain/categories";
 import {
   createFileRoute,
   Outlet,
@@ -6,16 +7,28 @@ import {
   useMatch,
   useMatches,
 } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { readSession } from "@/core/auth/session";
 import { DesktopShell } from "@/core/shell/desktop-shell";
 import { useIsFormScreen } from "@/core/shell/form-screen";
 import { TabBar } from "@/core/shell/tab-bar";
 import { AccountMenu } from "@/features/auth/components/account-menu";
+import {
+  CategoryDrawer,
+  useOpenNewCategoryDrawer,
+} from "@/features/categories/components/category-drawer";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
-import { TransactionDrawer } from "@/features/transactions/components/transaction-drawer";
+import {
+  TransactionDrawer,
+  useOpenNewTransactionDrawer,
+} from "@/features/transactions/components/transaction-drawer";
 import { NewWalletLink } from "@/features/wallets/components/new-wallet-link";
-import { WalletDrawer } from "@/features/wallets/components/wallet-drawer";
+import {
+  useOpenNewWalletDrawer,
+  WalletDrawer,
+} from "@/features/wallets/components/wallet-drawer";
 import { EntryDrawerGroup } from "@/shared/components/form/entry-drawer";
+import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/helpers/cn";
 import { useIsDesktop } from "@/shared/hooks/use-is-desktop";
 
@@ -28,16 +41,20 @@ const ENTRY_ROUTE_IDS: ReadonlySet<string> = new Set([
 
 interface DesktopPrimaryActionOptions {
   showNewWallet: boolean;
+  showNewCategory: boolean;
   isFormScreen: boolean;
   isEntryScreen: boolean;
-  onOpenNewWallet: () => void;
+  onOpenNewWallet?: () => void;
+  onOpenNewCategory?: () => void;
 }
 
 function desktopPrimaryAction({
   showNewWallet,
+  showNewCategory,
   isFormScreen,
   isEntryScreen,
   onOpenNewWallet,
+  onOpenNewCategory,
 }: Readonly<DesktopPrimaryActionOptions>) {
   if (showNewWallet) {
     return (
@@ -48,17 +65,55 @@ function desktopPrimaryAction({
       />
     );
   }
+  if (showNewCategory) {
+    return (
+      <Button
+        type="button"
+        variant="default"
+        size="lg"
+        onClick={() => onOpenNewCategory?.()}
+      >
+        <Plus data-icon="inline-start" />
+        New category
+      </Button>
+    );
+  }
   if (isEntryScreen) {
     return null;
   }
   return undefined;
 }
 
-function AppLayout() {
-  const { session } = Route.useRouteContext();
-  const isDesktop = useIsDesktop();
-  const isFormScreen = useIsFormScreen();
-  const location = useLocation();
+interface DesktopDrawersProps {
+  children: React.ReactNode;
+}
+
+function DesktopDrawers({ children }: Readonly<DesktopDrawersProps>) {
+  return (
+    <EntryDrawerGroup>
+      <TransactionDrawer>
+        <WalletDrawer>
+          <CategoryDrawer>{children}</CategoryDrawer>
+        </WalletDrawer>
+      </TransactionDrawer>
+    </EntryDrawerGroup>
+  );
+}
+
+interface DesktopAppChromeProps {
+  email: string;
+  isFormScreen: boolean;
+  captureWallet?: string;
+}
+
+function DesktopAppChrome({
+  email,
+  isFormScreen,
+  captureWallet,
+}: Readonly<DesktopAppChromeProps>) {
+  const openNewTransaction = useOpenNewTransactionDrawer();
+  const openNewWallet = useOpenNewWalletDrawer();
+  const openNewCategory = useOpenNewCategoryDrawer();
   const isEntryScreen = useMatches({
     select: (matches) =>
       matches.some((match) => ENTRY_ROUTE_IDS.has(match.routeId)),
@@ -67,6 +122,42 @@ function AppLayout() {
     from: "/_app/wallets/",
     shouldThrow: false,
   });
+  const categories = useMatch({
+    from: "/_app/categories/",
+    shouldThrow: false,
+  });
+  const activeCategoryKind: CategoryKind =
+    categories?.search.kind === "income" ? "income" : "expense";
+
+  return (
+    <DesktopShell
+      accountMenu={<AccountMenu email={email} />}
+      captureWallet={captureWallet}
+      // On a form page it navigates, so two forms never share field ids.
+      onOpenNewTransaction={
+        isFormScreen ? undefined : (openNewTransaction ?? undefined)
+      }
+      primaryAction={desktopPrimaryAction({
+        showNewWallet: wallets !== undefined,
+        showNewCategory: categories !== undefined,
+        isFormScreen,
+        isEntryScreen,
+        onOpenNewWallet: openNewWallet ?? undefined,
+        onOpenNewCategory: openNewCategory
+          ? () => openNewCategory({ kind: activeCategoryKind })
+          : undefined,
+      })}
+    >
+      <Outlet />
+    </DesktopShell>
+  );
+}
+
+function AppLayout() {
+  const { session } = Route.useRouteContext();
+  const isDesktop = useIsDesktop();
+  const isFormScreen = useIsFormScreen();
+  const location = useLocation();
   const captureSearch = captureSearchForLocation({
     pathname: location.pathname,
     searchStr: location.searchStr,
@@ -74,32 +165,13 @@ function AppLayout() {
 
   if (isDesktop) {
     return (
-      <EntryDrawerGroup>
-        <TransactionDrawer>
-          {(openNewTransaction) => (
-            <WalletDrawer>
-              {(openNewWallet) => (
-                <DesktopShell
-                  accountMenu={<AccountMenu email={session.user.email} />}
-                  captureWallet={captureSearch.wallet}
-                  // On a form page it navigates, so two forms never share field ids.
-                  onOpenNewTransaction={
-                    isFormScreen ? undefined : openNewTransaction
-                  }
-                  primaryAction={desktopPrimaryAction({
-                    showNewWallet: wallets !== undefined,
-                    isFormScreen,
-                    isEntryScreen,
-                    onOpenNewWallet: openNewWallet,
-                  })}
-                >
-                  <Outlet />
-                </DesktopShell>
-              )}
-            </WalletDrawer>
-          )}
-        </TransactionDrawer>
-      </EntryDrawerGroup>
+      <DesktopDrawers>
+        <DesktopAppChrome
+          email={session.user.email}
+          isFormScreen={isFormScreen}
+          captureWallet={captureSearch.wallet}
+        />
+      </DesktopDrawers>
     );
   }
 

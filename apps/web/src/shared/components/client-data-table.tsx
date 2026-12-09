@@ -20,6 +20,7 @@ import {
 } from "@/shared/components/data-table-chrome";
 import { useStoredColumnVisibility } from "@/shared/components/data-table-columns";
 import { TableFooter } from "@/shared/components/ui/table";
+import { resolveRevealPageIndex } from "@/shared/helpers/reveal-row-page";
 
 interface ClientDataTableProps<TData extends RowData> {
   /** Names the table for assistive technology. */
@@ -157,15 +158,14 @@ function useClientTable<TData extends RowData>({
     revealRowId &&
     (revealed?.id !== revealRowId || revealed.rows !== rows)
   ) {
-    const index = table
-      .getPrePaginatedRowModel()
-      .rows.findIndex((row) => row.id === revealRowId);
-    if (index >= 0) {
+    const pageIndex = resolveRevealPageIndex({
+      rows: table.getPrePaginatedRowModel().rows,
+      revealRowId,
+      pageSize: pagination.pageSize,
+    });
+    if (pageIndex !== undefined) {
       setRevealed({ id: revealRowId, rows });
-      setPagination((current) => ({
-        ...current,
-        pageIndex: Math.floor(index / current.pageSize),
-      }));
+      setPagination((current) => ({ ...current, pageIndex }));
     }
   }
   return { table, pagination };
@@ -247,6 +247,7 @@ export function ClientDataTable<TData extends RowData>({
                 rowCount: rows.length,
               })}
               pageSizes={pageSizes}
+              showTotalCountOnly={Boolean(subRows)}
               summary={footerSummary}
             />
           )}

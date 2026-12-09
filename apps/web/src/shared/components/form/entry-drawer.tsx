@@ -240,6 +240,7 @@ interface EntryDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  subtitle?: string;
   /** A changed form ignores scrim clicks; ✕, Cancel, and Escape still close it. */
   dirty: boolean;
   canGoBack?: boolean;
@@ -263,6 +264,7 @@ export function EntryDrawer({
   open,
   onOpenChange,
   title,
+  subtitle,
   dirty,
   canGoBack,
   onBack,
@@ -290,6 +292,7 @@ export function EntryDrawer({
       <DrawerPortal className={className}>
         <div className="flex min-h-0 flex-1 flex-col">
           <DrawerHeader
+            subtitle={subtitle}
             onBack={canGoBack ? onBack : undefined}
             backLabel={backLabel}
           >

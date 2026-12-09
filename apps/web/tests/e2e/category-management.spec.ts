@@ -163,36 +163,43 @@ test("management preserves tree rules, moves entries, and creates categories", a
   await expect(income.getByRole("button", { name: "Royalties" })).toBeVisible();
 });
 
-test("the category editor is a bottom sheet on phone and a centred dialog from 640px", {
+test("the category editor is a bottom sheet on phone and a right-hand drawer on desktop", {
   tag: "@matrix",
 }, async ({ page }) => {
   await signUpFreshUser(page);
   await page.goto("/categories");
   await page.locator("[data-category-row]").first().click();
   const sheet = page.getByRole("dialog", { name: "Edit category" });
-  await expect(sheet.getByLabel("Name")).toHaveValue("Uncategorized");
+  await expect(sheet.getByLabel("Name")).toHaveValue(
+    isDesktop(page) ? "Education" : "Uncategorized",
+  );
   const viewport = page.viewportSize();
   if (!viewport) {
     throw new Error("The browser test has no viewport");
   }
-  // The panel slides in on phone; poll until it has settled.
+  // The panel slides in on phone and desktop; poll until it has settled.
   await expect
     .poll(async () => {
       const box = await sheet.boundingBox();
       if (!box) {
         return "missing";
       }
-      const above = Math.round(box.y);
+      if (isDesktop(page)) {
+        const right = Math.round(box.x + box.width);
+        const layoutRight = await page.evaluate(() =>
+          Math.round(document.body.getBoundingClientRect().right),
+        );
+        return Math.abs(box.width - 480) <= 1 &&
+          Math.abs(right - layoutRight) <= 1 &&
+          Math.abs(box.height - viewport.height) <= 1
+          ? "right-hand drawer"
+          : `width ${box.width}, right ${right}/${layoutRight}, height ${box.height}/${viewport.height}`;
+      }
       const below = Math.round(viewport.height - (box.y + box.height));
       const fullWidth = Math.round(box.width) === viewport.width;
-      if (isDesktop(page)) {
-        return above > 0 && Math.abs(above - below) <= 1 && !fullWidth
-          ? "centred dialog"
-          : `above ${above}, below ${below}`;
-      }
       return below === 0 && fullWidth
         ? "bottom sheet"
         : `below ${below}, width ${box.width}`;
     })
-    .toBe(isDesktop(page) ? "centred dialog" : "bottom sheet");
+    .toBe(isDesktop(page) ? "right-hand drawer" : "bottom sheet");
 });

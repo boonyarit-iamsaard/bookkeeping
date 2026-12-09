@@ -195,7 +195,7 @@ function drawerViewKey(
 }
 
 interface TransactionDrawerProps {
-  children: (openNewTransaction: () => void) => React.ReactNode;
+  children: React.ReactNode;
 }
 
 /**
@@ -235,11 +235,6 @@ export function TransactionDrawer({
       });
     },
     [location.pathname, location.searchStr, open],
-  );
-
-  const openDefaultNewTransaction = useCallback(
-    () => openNewTransaction(),
-    [openNewTransaction],
   );
 
   const openCorrection = useCallback<OpenCorrectionFn>(
@@ -286,7 +281,7 @@ export function TransactionDrawer({
         <OpenRefundDrawer.Provider value={openRefund}>
           <DrawerSavedTransactionId.Provider value={saved?.id}>
             <ReportDrawerSavedVisible.Provider value={setVisibleOnScreen}>
-              {children(openDefaultNewTransaction)}
+              {children}
               {saved !== null && !visibleOnScreen && (
                 <EntrySavedNotice>
                   <span className="font-semibold">Saved.</span>{" "}
