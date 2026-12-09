@@ -1,4 +1,7 @@
-import type { CategorySummary } from "@bookkeeping/domain/categories";
+import type {
+  CategoryKind,
+  CategorySummary,
+} from "@bookkeeping/domain/categories";
 import { CATEGORY_KINDS } from "@bookkeeping/domain/categories";
 import { z } from "zod";
 import { CATEGORY_KIND_LABELS } from "@/features/categories/category-labels";
@@ -76,11 +79,22 @@ export interface CategoryFilterChip {
   without: CategoryFilterValues;
 }
 
-export interface FilteredCategoryGroup {
-  parent: CategorySummary;
-  children: readonly CategorySummary[];
-  /** Total children belonging to this parent before usage filtering. */
-  totalChildCount: number;
+/** A category with its Entries: a child's own, a parent's including its children's. */
+export interface CategoryEntriesRow {
+  category: CategorySummary;
+  entries: number;
+}
+
+/** A parent with its shown children. */
+export interface CategoryFamily extends CategoryEntriesRow {
+  children: readonly CategoryEntriesRow[];
+}
+
+/** One kind's families, with how many categories they show. */
+export interface CategorySection {
+  kind: CategoryKind;
+  count: number;
+  families: readonly CategoryFamily[];
 }
 
 function filterValues(
@@ -199,63 +213,88 @@ export function categoryFilterChips(
   });
 }
 
-interface FilterCategoriesOptions {
+/** A column the desktop table sorts by; sorting applies within each level. */
+export interface CategorySort {
+  id: "name" | "entries";
+  desc: boolean;
+}
+
+interface BuildCategorySectionsOptions {
   categories: readonly CategorySummary[];
   usage: Readonly<Record<string, number>>;
   view: Readonly<CategoriesView>;
+  /** Absent keeps the default order. */
+  sort?: Readonly<CategorySort>;
+}
+
+function compareRows(
+  sort: Readonly<CategorySort> | undefined,
+): (left: CategoryEntriesRow, right: CategoryEntriesRow) => number {
+  return (left, right) => {
+    if (!sort) {
+      return compareCategories(left.category, right.category);
+    }
+    const order =
+      sort.id === "name"
+        ? left.category.name.localeCompare(right.category.name, undefined, {
+            sensitivity: "base",
+          })
+        : left.entries - right.entries;
+    return (
+      (sort.desc ? -order : order) ||
+      compareCategories(left.category, right.category)
+    );
+  };
 }
 
 /**
- * Groups, filters, and orders categories for the desktop table: Expense parent
- * groups then Income parent groups (alphabetical, Uncategorized last), with
- * tree-aware Usage filtering that retains a parent when it or any child matches.
+ * The desktop table's tree: an Expense section then an Income section, each of
+ * parent families (alphabetical, Uncategorized last) with their children
+ * nested, and a tree-aware Usage filter that keeps a parent when it or any
+ * child matches.
  */
-export function filterCategories({
+export function buildCategorySections({
   categories,
   usage,
   view,
-}: Readonly<FilterCategoriesOptions>): FilteredCategoryGroup[] {
+  sort,
+}: Readonly<BuildCategorySectionsOptions>): CategorySection[] {
   if (view.state === "invalid") {
     return [];
   }
   const { kind, usage: usageFilter } = view.filters;
   const kinds = kind ? [kind] : CATEGORY_KIND_FILTERS;
-  const groups: FilteredCategoryGroup[] = [];
+  const entriesOf = (category: CategorySummary) => usage[category.id] ?? 0;
+  const matches = (category: CategorySummary) =>
+    matchesUsage({ categoryId: category.id, usage, filter: usageFilter });
+  const compare = compareRows(sort);
 
-  for (const activeKind of kinds) {
+  return kinds.flatMap((activeKind): CategorySection[] => {
     const tree = categories.filter((category) => category.kind === activeKind);
-    const parents = tree
+    const families = tree
       .filter((category) => category.parentId === null)
-      .toSorted(compareCategories);
-
-    for (const parent of parents) {
-      const allChildren = tree
-        .filter((category) => category.parentId === parent.id)
-        .toSorted(compareCategories);
-      const matchingChildren = allChildren.filter((child) =>
-        matchesUsage({ categoryId: child.id, usage, filter: usageFilter }),
-      );
-      const parentMatches = matchesUsage({
-        categoryId: parent.id,
-        usage,
-        filter: usageFilter,
-      });
-      if (parentMatches || matchingChildren.length > 0) {
-        groups.push({
-          parent,
-          children: matchingChildren,
-          totalChildCount: allChildren.length,
-        });
-      }
-    }
-  }
-
-  return groups;
-}
-
-/** Counts every displayed parent and child category across filtered groups. */
-export function countDisplayedCategories(
-  groups: readonly FilteredCategoryGroup[],
-): number {
-  return groups.reduce((total, group) => total + 1 + group.children.length, 0);
+      .flatMap((parent): CategoryFamily[] => {
+        const allChildren = tree.filter(
+          (category) => category.parentId === parent.id,
+        );
+        const children = allChildren
+          .filter(matches)
+          .map((category) => ({ category, entries: entriesOf(category) }))
+          .toSorted(compare);
+        if (!matches(parent) && children.length === 0) {
+          return [];
+        }
+        const entries = allChildren.reduce(
+          (total, child) => total + entriesOf(child),
+          entriesOf(parent),
+        );
+        return [{ category: parent, entries, children }];
+      })
+      .toSorted(compare);
+    const count = families.reduce(
+      (total, family) => total + 1 + family.children.length,
+      0,
+    );
+    return count === 0 ? [] : [{ kind: activeKind, count, families }];
+  });
 }

@@ -66,10 +66,7 @@ test.afterEach(async ({ page }) => {
   ).toEqual([]);
 });
 
-test("Categories renders a single unified table with icon tiles, Protected pill, default order, sorting, and column persistence", {
-  tag: "@matrix",
-}, async ({ page, baseURL }) => {
-  test.skip(!isDesktop(page), "Phone keeps its lists");
+async function openCategories(page: Page, baseURL: string | undefined) {
   if (!baseURL) {
     throw new Error("The browser test has no client origin");
   }
@@ -80,47 +77,57 @@ test("Categories renders a single unified table with icon tiles, Protected pill,
     openingDate: "2026-09-01",
   });
   const groceriesId = await seedGroceriesTransaction(page, baseURL);
-
   await page.goto("/categories");
+  return groceriesId;
+}
+
+test("Categories shows the whole tree in Expense and Income sections with family totals, sorting within levels, menus, and column persistence", {
+  tag: "@matrix",
+}, async ({ page, baseURL }) => {
+  test.skip(!isDesktop(page), "Phone keeps its lists");
+  const groceriesId = await openCategories(page, baseURL);
   await expect(
     page.getByRole("heading", { name: "Categories", level: 1 }),
   ).toBeVisible();
-
-  // No SummaryStrip on Categories; goes straight from title bar into one TableCard.
   await expect(page.locator("[data-slot=summary-strip]")).toHaveCount(0);
 
   const table = page.getByRole("table", { name: "Categories" });
   await expect(table.getByRole("columnheader")).toHaveText([
     "Category",
-    "Kind",
     "Entries",
     "Actions",
   ]);
-
-  // Show all 23 parent groups (46 categories) to verify default Expense-then-Income order.
-  await chooseOption(page.getByLabel("Rows per page"), "50");
+  // The whole tree shows at once: no pager.
+  await expect(page.getByLabel("Rows per page")).toHaveCount(0);
   await expect(page.getByText("46 categories").last()).toBeVisible();
 
-  const rowButtons = table.locator("[data-category-row]");
-  const allNames = await rowButtons.allTextContents();
-  const expenseUncat = allNames.indexOf("Uncategorized");
-  const bonus = allNames.indexOf("Bonus");
-  const incomeUncat = allNames.lastIndexOf("Uncategorized");
-  expect(expenseUncat).toBeGreaterThan(-1);
-  expect(bonus).toBe(expenseUncat + 1);
-  expect(incomeUncat).toBe(allNames.length - 1);
+  // Expense comes before Income, each headed by its own count.
+  const sections = table.locator("th[scope=rowgroup]");
+  await expect(sections).toHaveText([
+    /^Expense · \d+ categories$/,
+    /^Income · \d+ categories$/,
+  ]);
+  const names = table.locator("[data-category-row]");
+  await expect(names.first()).toHaveText("Education");
+  await expect(names.last()).toHaveText("Uncategorized");
 
-  // Colored icon tiles and Protected pill on Uncategorized.
-  const groceriesRow = table.getByRole("row", { name: /Groceries/ });
-  await expect(groceriesRow.locator("[data-hue]")).toBeVisible();
-  await expect(groceriesRow).toContainText("Expense");
-  await expect(groceriesRow).toContainText("1");
+  // A parent's Entries totals its family; a child shows its own.
+  const entriesOf = (name: string) =>
+    table
+      .getByRole("row")
+      .filter({ has: page.getByRole("button", { name, exact: true }) })
+      .getByRole("cell")
+      .nth(1);
+  await expect(entriesOf("Groceries")).toHaveText("1");
+  await expect(entriesOf("Food & Drink")).toHaveText("1");
+  await expect(entriesOf("Restaurants")).toHaveText("0");
 
-  const uncatRow = table
-    .getByRole("row", { name: /Uncategorized/ })
-    .filter({ hasText: "Expense" });
+  // Protected pill and neutral tile on Uncategorized; colored tile on Groceries.
+  const uncatRow = table.getByRole("row", { name: /Uncategorized/ }).first();
   await expect(uncatRow.getByText("Protected")).toBeVisible();
   await expect(uncatRow.locator("[data-hue='neutral']")).toBeVisible();
+  const groceriesRow = table.getByRole("row", { name: /Groceries/ });
+  await expect(groceriesRow.locator("[data-hue]")).toBeVisible();
 
   // Child is indented beneath its parent.
   const parentBox = await table
@@ -129,23 +136,22 @@ test("Categories renders a single unified table with icon tiles, Protected pill,
   const childBox = await table
     .getByRole("button", { name: "Groceries", exact: true })
     .boundingBox();
-  expect(parentBox).not.toBeNull();
-  expect(childBox).not.toBeNull();
-  if (parentBox && childBox) {
-    expect(childBox.x).toBeGreaterThan(parentBox.x);
-  }
+  expect(childBox?.x ?? 0).toBeGreaterThan(parentBox?.x ?? 0);
 
-  // Sort by Entries (numeric defaults to descending first) and Kind.
-  await table.getByRole("button", { name: "Entries", exact: true }).click();
-  await expect(
-    table.getByRole("columnheader", { name: "Entries" }),
-  ).toHaveAttribute("aria-sort", "descending");
-  await table.getByRole("button", { name: "Kind", exact: true }).click();
-  await expect(
-    table.getByRole("columnheader", { name: "Kind" }),
-  ).toHaveAttribute("aria-sort", "ascending");
+  // Sorting reorders within each level; sections stay in place.
+  const entriesHeader = table.getByRole("columnheader", { name: "Entries" });
+  await entriesHeader.getByRole("button").click();
+  await expect(entriesHeader).toHaveAttribute("aria-sort", "descending");
+  await expect(names.nth(0)).toHaveText("Food & Drink");
+  await expect(names.nth(1)).toHaveText("Groceries");
+  await expect(sections.first()).toHaveText(/^Expense/);
+  const nameHeader = table.getByRole("columnheader", { name: "Category" });
+  await nameHeader.getByRole("button").click();
+  await expect(nameHeader).toHaveAttribute("aria-sort", "ascending");
+  await expect(names.first()).toHaveText("Education");
+  await expect(sections.first()).toHaveText(/^Expense/);
 
-  // Columns menu: Category is locked visible; hiding Kind and Entries persists across reload.
+  // Columns menu: Category is locked; hiding Entries persists across reload.
   await page.getByRole("button", { name: "Columns" }).click();
   const menu = page.getByRole("menu");
   const categoryToggle = menu.getByRole("menuitemcheckbox", {
@@ -153,84 +159,52 @@ test("Categories renders a single unified table with icon tiles, Protected pill,
   });
   await expect(categoryToggle).toBeChecked();
   await expect(categoryToggle).toBeDisabled();
-  await menu.getByRole("menuitemcheckbox", { name: "Kind" }).click();
   await menu.getByRole("menuitemcheckbox", { name: "Entries" }).click();
   await page.keyboard.press("Escape");
-
   await expect(table.getByRole("columnheader")).toHaveText([
     "Category",
     "Actions",
   ]);
   await page.reload();
-  await expect(
-    page.getByRole("table", { name: "Categories" }).getByRole("columnheader"),
-  ).toHaveText(["Category", "Actions"]);
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Category",
+    "Actions",
+  ]);
+  expect(
+    await table
+      .locator("thead")
+      .evaluate((el) => getComputedStyle(el).position),
+  ).toBe("sticky");
 
-  // Sticky header stays positioned sticky.
-  const position = await page
-    .getByRole("table", { name: "Categories" })
-    .locator("thead")
-    .evaluate((el) => getComputedStyle(el).position);
-  expect(position).toBe("sticky");
+  // Saving from Edit highlights the saved row.
+  await table.getByRole("button", { name: "Groceries", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Edit category" });
+  await drawer.getByLabel("Name", { exact: true }).fill("Market");
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /Market/ })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
 
-  // Row click opens Edit category.
-  await page
-    .getByRole("table", { name: "Categories" })
-    .getByRole("button", { name: "Groceries", exact: true })
-    .click();
-  await expect(
-    page.getByRole("dialog", { name: "Edit category" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  // Row actions menu View transactions navigates to /transactions?categoryId=<id>.
-  await page
-    .getByRole("table", { name: "Categories" })
-    .getByRole("button", { name: "Actions for Groceries" })
-    .click();
+  // Row menu View transactions navigates to /transactions?categoryId=<id>.
+  await table.getByRole("button", { name: "Actions for Market" }).click();
   await page.getByRole("menuitem", { name: "View transactions" }).click();
   await expect(page).toHaveURL(
     new RegExp(`/transactions\\?categoryId=${groceriesId}$`),
   );
 });
 
-test("Categories filters by Kind and tree-aware Usage, recovers from invalid URLs, and paginates by parent group", {
+test("Categories filters by Kind and tree-aware Usage, ignores old paging params, and recovers from invalid URLs", {
   tag: "@matrix",
 }, async ({ page, baseURL }) => {
   test.skip(!isDesktop(page), "Phone keeps its lists");
-  if (!baseURL) {
-    throw new Error("The browser test has no client origin");
-  }
-  await signUpFreshUser(page);
-  await createWalletThroughForm(page, {
-    name: "Cash",
-    openingAmount: "500",
-    openingDate: "2026-09-01",
-  });
-  await seedGroceriesTransaction(page, baseURL);
-
-  await page.goto("/categories");
+  await openCategories(page, baseURL);
   const table = page.getByRole("table", { name: "Categories" });
+  const sections = table.locator("th[scope=rowgroup]");
+  const button = (name: string) =>
+    table.getByRole("button", { name, exact: true });
 
-  // Default pagination: 10 parent groups per page across 23 parents = 3 pages.
-  await expect(page.getByText("46 categories").last()).toBeVisible();
-  await expect(page.getByText("Page 1 of 3")).toBeVisible();
-  // Food & Drink (5th Expense parent) and all 4 of its children sit together on Page 1.
-  await expect(
-    table.getByRole("button", { name: "Food & Drink", exact: true }),
-  ).toBeVisible();
-  await expect(
-    table.getByRole("button", { name: "Restaurants", exact: true }),
-  ).toBeVisible();
-
-  await page.getByRole("button", { name: "Next page" }).click();
-  await expect(page.getByText("Page 2 of 3")).toBeVisible();
-  // Parent-group pagination never leaves orphaned children from Page 1 on Page 2.
-  await expect(
-    table.getByRole("button", { name: "Restaurants", exact: true }),
-  ).toHaveCount(0);
-
-  // Filtering resets to Page 1.
   await page.getByRole("button", { name: /^Filters/ }).click();
   const filterSearch = page.getByRole("search", { name: "Filter categories" });
   await chooseOption(filterSearch.getByLabel("Kind"), "Expense");
@@ -238,20 +212,13 @@ test("Categories filters by Kind and tree-aware Usage, recovers from invalid URL
   await page.keyboard.press("Escape");
 
   await expect(page).toHaveURL(/\/categories\?kind=expense&usage=used$/);
-  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+  await expect(sections).toHaveText(["Expense · 2 categories"]);
   await expect(page.getByText("2 of 46 categories")).toBeVisible();
-  // Food & Drink (0 direct entries) stays visible because Groceries has 1 entry; unused siblings stay hidden.
-  await expect(
-    table.getByRole("button", { name: "Food & Drink", exact: true }),
-  ).toBeVisible();
-  await expect(
-    table.getByRole("button", { name: "Groceries", exact: true }),
-  ).toBeVisible();
-  await expect(
-    table.getByRole("button", { name: "Restaurants", exact: true }),
-  ).toHaveCount(0);
+  // Food & Drink stays for its used child; unused siblings hide.
+  await expect(button("Food & Drink")).toBeVisible();
+  await expect(button("Groceries")).toBeVisible();
+  await expect(button("Restaurants")).toHaveCount(0);
 
-  // Two active chips + Clear all.
   await expect(
     page.getByRole("button", { name: "Remove kind filter: Expense" }),
   ).toBeVisible();
@@ -261,17 +228,18 @@ test("Categories filters by Kind and tree-aware Usage, recovers from invalid URL
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/categories$/);
 
-  // Usage=unused keeps Food & Drink with its 3 unused children, hiding Groceries.
+  // Usage=unused keeps Food & Drink with its unused children, hiding Groceries.
   await page.goto("/categories?usage=unused");
-  await expect(
-    table.getByRole("button", { name: "Food & Drink", exact: true }),
-  ).toBeVisible();
-  await expect(
-    table.getByRole("button", { name: "Restaurants", exact: true }),
-  ).toBeVisible();
-  await expect(
-    table.getByRole("button", { name: "Groceries", exact: true }),
-  ).toHaveCount(0);
+  await expect(button("Food & Drink")).toBeVisible();
+  await expect(button("Restaurants")).toBeVisible();
+  await expect(button("Groceries")).toHaveCount(0);
+  await expect(sections).toHaveCount(2);
+
+  // An old paged link still loads the whole table.
+  await page.goto("/categories?page=2&pageSize=10");
+  await expect(page.getByText("46 categories").last()).toBeVisible();
+  await expect(button("Food & Drink")).toBeVisible();
+  await expect(button("Salary")).toBeVisible();
 
   // Invalid URL values render invalid chips + recovery Clear filters link.
   await page.goto("/categories?kind=bogus&usage=nope");

@@ -101,8 +101,6 @@ interface DataTablePaginationBarProps<TData extends RowData> {
   rowCount: number;
   rowCountLabel: string;
   pageSizes: readonly number[];
-  /** Show only `rowCountLabel` instead of a page range (e.g., for tree tables paginated by parent). */
-  showTotalCountOnly?: boolean;
   summary?: React.ReactNode;
 }
 
@@ -113,7 +111,6 @@ export function DataTablePaginationBar<TData extends RowData>({
   rowCount,
   rowCountLabel,
   pageSizes,
-  showTotalCountOnly = false,
   summary,
 }: Readonly<DataTablePaginationBarProps<TData>>) {
   const pageSizeLabelId = useId();
@@ -124,9 +121,7 @@ export function DataTablePaginationBar<TData extends RowData>({
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-3">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p className="text-muted-foreground text-sm tabular-nums">
-          {showTotalCountOnly
-            ? rowCountLabel
-            : pageRangeLabel(pagination, { rowCount, rowCountLabel })}
+          {pageRangeLabel(pagination, { rowCount, rowCountLabel })}
         </p>
         {summary}
       </div>

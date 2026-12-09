@@ -4,7 +4,6 @@ import type {
   Header,
   PaginationState,
   Table as ReactTable,
-  Row,
   RowData,
   SortingState,
   TableFeatures,
@@ -281,13 +280,6 @@ interface DataTableBodyProps<TData extends RowData>
   fixed?: boolean;
 }
 
-/** A row, then the rows nested under it, so a tree reads as one flat list. */
-function withSubRows<TData extends RowData>(
-  row: Row<DataTableFeatures, TData>,
-): Row<DataTableFeatures, TData>[] {
-  return [row, ...row.subRows.flatMap(withSubRows)];
-}
-
 export function DataTableBody<TData extends RowData>({
   table,
   rowProps,
@@ -296,40 +288,37 @@ export function DataTableBody<TData extends RowData>({
 }: Readonly<DataTableBodyProps<TData>>) {
   return (
     <TableBody>
-      {table
-        .getRowModel()
-        .rows.flatMap(withSubRows)
-        .map((row) => {
-          const props = rowProps?.(row.original);
-          return (
-            <TableRow
-              key={row.id}
-              {...props}
-              className={cn("hover:bg-accent/70", props?.className)}
-            >
-              {row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className={columnMetaClass(cell.column.columnDef.meta, {
-                    fixed,
-                  })}
-                >
-                  <FlexRender cell={cell} />
-                </TableCell>
-              ))}
-              {renderRowActions && (
-                <TableCell
-                  className={cn(
-                    "relative z-1 py-1.5 text-right",
-                    !fixed && "w-px",
-                  )}
-                >
-                  {renderRowActions(row.original)}
-                </TableCell>
-              )}
-            </TableRow>
-          );
-        })}
+      {table.getRowModel().rows.map((row) => {
+        const props = rowProps?.(row.original);
+        return (
+          <TableRow
+            key={row.id}
+            {...props}
+            className={cn("hover:bg-accent/70", props?.className)}
+          >
+            {row.getVisibleCells().map((cell) => (
+              <TableCell
+                key={cell.id}
+                className={columnMetaClass(cell.column.columnDef.meta, {
+                  fixed,
+                })}
+              >
+                <FlexRender cell={cell} />
+              </TableCell>
+            ))}
+            {renderRowActions && (
+              <TableCell
+                className={cn(
+                  "relative z-1 py-1.5 text-right",
+                  !fixed && "w-px",
+                )}
+              >
+                {renderRowActions(row.original)}
+              </TableCell>
+            )}
+          </TableRow>
+        );
+      })}
     </TableBody>
   );
 }
@@ -374,6 +363,8 @@ interface DataTableGridProps<TData extends RowData> {
   renderRowActions?: (row: TData) => React.ReactNode;
   stickyHeader?: boolean;
   footer?: React.ReactNode;
+  /** Table bodies in place of the table's own rows, such as grouped sections; they draw their own cells. */
+  body?: React.ReactNode;
 }
 
 /** Shared table grid with fixed-column sizing, sticky-header/overflow switching, and optional footer. */
@@ -384,6 +375,7 @@ export function DataTableGrid<TData extends RowData>({
   renderRowActions,
   stickyHeader = false,
   footer,
+  body,
 }: Readonly<DataTableGridProps<TData>>) {
   const hasRowActions = Boolean(renderRowActions);
   const layout = computeTableColumnLayout(
@@ -422,12 +414,14 @@ export function DataTableGrid<TData extends RowData>({
           fixed={layout.fixed}
         />
       </TableHeader>
-      <DataTableBody
-        table={table}
-        rowProps={rowProps}
-        renderRowActions={renderRowActions}
-        fixed={layout.fixed}
-      />
+      {body ?? (
+        <DataTableBody
+          table={table}
+          rowProps={rowProps}
+          renderRowActions={renderRowActions}
+          fixed={layout.fixed}
+        />
+      )}
       {footer}
     </Table>
   );

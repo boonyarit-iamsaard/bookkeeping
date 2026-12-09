@@ -2,11 +2,10 @@ import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { describe, expect, test } from "vitest";
 import {
   buildCategoriesView,
+  buildCategorySections,
   categoriesSearchSchema,
   categoryFilterChips,
   changeCategoryFilter,
-  countDisplayedCategories,
-  filterCategories,
 } from "./category-filters";
 
 function makeCategory(
@@ -134,7 +133,7 @@ describe("categoryFilterChips", () => {
   });
 });
 
-describe("filterCategories", () => {
+describe("buildCategorySections", () => {
   const categories: readonly CategorySummary[] = [
     makeCategory({
       id: "exp-uncat",
@@ -171,13 +170,36 @@ describe("filterCategories", () => {
   ];
 
   const usage: Readonly<Record<string, number>> = {
+    "exp-food": 2,
     "exp-groceries": 3,
+    "exp-uncat": 5,
     "inc-salary": 1,
   };
 
-  test("returns empty list when view is invalid", () => {
+  /** "kind · count" → each family as "id entries", with its children's under it. */
+  function outline(
+    sections: ReturnType<typeof buildCategorySections>,
+  ): Record<string, unknown> {
+    return Object.fromEntries(
+      sections.map((section) => [
+        `${section.kind} · ${section.count}`,
+        section.families.map((family) => {
+          const label = `${family.category.id} ${family.entries}`;
+          return family.children.length === 0
+            ? label
+            : {
+                [label]: family.children.map(
+                  (child) => `${child.category.id} ${child.entries}`,
+                ),
+              };
+        }),
+      ]),
+    );
+  }
+
+  test("is empty when the view is invalid", () => {
     expect(
-      filterCategories({
+      buildCategorySections({
         categories,
         usage,
         view: buildCategoriesView({ kind: "bogus" }),
@@ -185,103 +207,129 @@ describe("filterCategories", () => {
     ).toEqual([]);
   });
 
-  test("orders Expense parent groups first then Income, alphabetical with Uncategorized last", () => {
-    const groups = filterCategories({
-      categories,
-      usage,
-      view: buildCategoriesView({}),
-    });
-    expect(groups.map((group) => group.parent.id)).toEqual([
-      "exp-food",
-      "exp-transport",
-      "exp-uncat",
-      "inc-bonus",
-      "inc-salary",
-      "inc-uncat",
-    ]);
-    expect(groups[0]?.children.map((child) => child.id)).toEqual([
-      "exp-groceries",
-      "exp-restaurants",
-    ]);
-    expect(groups[0]?.totalChildCount).toBe(2);
-  });
-
-  test("filters by kind", () => {
-    const groups = filterCategories({
-      categories,
-      usage,
-      view: buildCategoriesView({ kind: "income" }),
-    });
-    expect(groups.map((group) => group.parent.id)).toEqual([
-      "inc-bonus",
-      "inc-salary",
-      "inc-uncat",
-    ]);
-  });
-
-  test("usage=used keeps parent when parent or any child is used and shows only used children", () => {
-    const groups = filterCategories({
-      categories,
-      usage,
-      view: buildCategoriesView({ usage: "used" }),
-    });
-    expect(groups).toEqual([
-      {
-        parent: expect.objectContaining({ id: "exp-food" }),
-        children: [expect.objectContaining({ id: "exp-groceries" })],
-        totalChildCount: 2,
-      },
-      {
-        parent: expect.objectContaining({ id: "inc-salary" }),
-        children: [],
-        totalChildCount: 0,
-      },
-    ]);
-  });
-
-  test("usage=unused keeps parent when parent or any child is unused and shows only unused children", () => {
-    const groups = filterCategories({
-      categories,
-      usage,
-      view: buildCategoriesView({ usage: "unused" }),
-    });
-    expect(groups.map((group) => group.parent.id)).toEqual([
-      "exp-food",
-      "exp-transport",
-      "exp-uncat",
-      "inc-bonus",
-      "inc-uncat",
-    ]);
-    expect(groups[0]?.children.map((child) => child.id)).toEqual([
-      "exp-restaurants",
-    ]);
-    expect(groups[0]?.totalChildCount).toBe(2);
-  });
-
-  test("combines kind and usage filters", () => {
-    const groups = filterCategories({
-      categories,
-      usage,
-      view: buildCategoriesView({ kind: "expense", usage: "used" }),
-    });
-    expect(groups.map((group) => group.parent.id)).toEqual(["exp-food"]);
-    expect(groups[0]?.children.map((child) => child.id)).toEqual([
-      "exp-groceries",
-    ]);
-  });
-});
-
-describe("countDisplayedCategories", () => {
-  test("counts parents and displayed children", () => {
-    const groups = filterCategories({
-      categories: [
-        makeCategory({ id: "p1", name: "Food" }),
-        makeCategory({ id: "c1", parentId: "p1", name: "Groceries" }),
-        makeCategory({ id: "c2", parentId: "p1", name: "Restaurants" }),
+  test("leads with Expense then Income, alphabetical with Uncategorized last, a parent counting its family's entries", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({}),
+        }),
+      ),
+    ).toEqual({
+      "expense · 5": [
+        { "exp-food 5": ["exp-groceries 3", "exp-restaurants 0"] },
+        "exp-transport 0",
+        "exp-uncat 5",
       ],
-      usage: { c1: 1 },
-      view: buildCategoriesView({ usage: "used" }),
+      "income · 3": ["inc-bonus 0", "inc-salary 1", "inc-uncat 0"],
     });
-    expect(countDisplayedCategories(groups)).toBe(2);
+  });
+
+  test("the Kind filter keeps only that section", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({ kind: "income" }),
+        }),
+      ),
+    ).toEqual({
+      "income · 3": ["inc-bonus 0", "inc-salary 1", "inc-uncat 0"],
+    });
+  });
+
+  test("Usage keeps a parent when it or a child matches, shows only matching children, and keeps the family total", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({ usage: "unused" }),
+        }),
+      ),
+    ).toEqual({
+      "expense · 3": [
+        { "exp-food 5": ["exp-restaurants 0"] },
+        "exp-transport 0",
+      ],
+      "income · 2": ["inc-bonus 0", "inc-uncat 0"],
+    });
+  });
+
+  test("drops a section with no match", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({ kind: "expense", usage: "used" }),
+        }),
+      ),
+    ).toEqual({
+      "expense · 3": [{ "exp-food 5": ["exp-groceries 3"] }, "exp-uncat 5"],
+    });
+    expect(
+      buildCategorySections({
+        categories: categories.filter(
+          (category) => category.kind === "expense",
+        ),
+        usage,
+        view: buildCategoriesView({}),
+      }).map((section) => section.kind),
+    ).toEqual(["expense"]);
+  });
+
+  test("sorts by name within each level and keeps sections in place", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({}),
+          sort: { id: "name", desc: true },
+        }),
+      ),
+    ).toEqual({
+      "expense · 5": [
+        "exp-uncat 5",
+        "exp-transport 0",
+        { "exp-food 5": ["exp-restaurants 0", "exp-groceries 3"] },
+      ],
+      "income · 3": ["inc-uncat 0", "inc-salary 1", "inc-bonus 0"],
+    });
+  });
+
+  test("sorts by Entries within each level, ties in default order", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({}),
+          sort: { id: "entries", desc: true },
+        }),
+      ),
+    ).toEqual({
+      "expense · 5": [
+        { "exp-food 5": ["exp-groceries 3", "exp-restaurants 0"] },
+        "exp-uncat 5",
+        "exp-transport 0",
+      ],
+      "income · 3": ["inc-salary 1", "inc-bonus 0", "inc-uncat 0"],
+    });
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({ kind: "income" }),
+          sort: { id: "entries", desc: false },
+        }),
+      ),
+    ).toEqual({
+      "income · 3": ["inc-bonus 0", "inc-uncat 0", "inc-salary 1"],
+    });
   });
 });

@@ -143,7 +143,7 @@ test("desktop CategoryDrawer: New category, ?kind= default, Add child category, 
     "true",
   );
 
-  // New parent… creates both parent and child, flips page if needed, and highlights the child.
+  // New parent… creates both parent and child and highlights the child.
   await newButton.click();
   await drawer.getByLabel("Name", { exact: true }).fill("Bubble tea");
   await drawer.getByLabel("Parent").click();
@@ -161,7 +161,6 @@ test("desktop CategoryDrawer: New category, ?kind= default, Add child category, 
   ).not.toHaveAttribute("data-saved", "true");
 
   // Uncategorized omits Add child category.
-  await page.getByRole("button", { name: "Next page" }).click();
   const uncatActions = table
     .getByRole("row", { name: /Uncategorized/ })
     .first()
@@ -193,7 +192,6 @@ test("desktop CategoryDrawer: Edit category, filtered-out floating notice reopen
   const table = page.getByRole("table", { name: "Categories" });
 
   // Uncategorized: read-only Name + protected Mist explanation panel.
-  await page.getByRole("button", { name: "Next page" }).click();
   await table
     .getByRole("row", { name: /Uncategorized/ })
     .first()
@@ -210,7 +208,6 @@ test("desktop CategoryDrawer: Edit category, filtered-out floating notice reopen
   await page.keyboard.press("Escape");
 
   // Parent with children: Mist explanation panel.
-  await page.getByRole("button", { name: "First page" }).click();
   await table
     .getByRole("button", { name: "Food & Drink", exact: true })
     .click();

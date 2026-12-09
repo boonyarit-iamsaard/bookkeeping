@@ -8,12 +8,8 @@ import type {
   CategoriesSearch,
   CategoryFilterValues,
 } from "@/features/categories/category-filters";
-import {
-  buildCategoriesView,
-  filterCategories,
-} from "@/features/categories/category-filters";
+import { buildCategoriesView } from "@/features/categories/category-filters";
 import { CategoryDataTable } from "@/features/categories/components/category-data-table";
-import { useDrawerSavedCategoryHighlight } from "@/features/categories/components/category-drawer";
 import { CategoryFilterPopover } from "@/features/categories/components/category-filter-popover";
 import { CategoryToolbarChips } from "@/features/categories/components/category-toolbar-chips";
 import { TableCard } from "@/shared/components/dashboard-card";
@@ -78,7 +74,7 @@ function NoMatchingCategories() {
   );
 }
 
-/** Unified full-width TableCard with URL-backed filters, column visibility, and parent-group pagination. */
+/** Unified full-width TableCard with URL-backed filters, column visibility, and the whole category tree in sections. */
 export function CategoriesDesktop({
   categories,
   usage,
@@ -87,25 +83,6 @@ export function CategoriesDesktop({
   const navigate = useNavigate();
   const colorOf = useMemo(() => createCategoryColors(categories), [categories]);
   const view = useMemo(() => buildCategoriesView(search), [search]);
-  // Stable groups keep the table's page across re-renders.
-  const filteredGroups = useMemo(
-    () =>
-      filterCategories({
-        categories,
-        usage,
-        view,
-      }),
-    [categories, usage, view],
-  );
-  const shownIds = useMemo(
-    () =>
-      filteredGroups.flatMap((group) => [
-        group.parent.id,
-        ...group.children.map((child) => child.id),
-      ]),
-    [filteredGroups],
-  );
-  const savedId = useDrawerSavedCategoryHighlight(shownIds);
 
   function showFilters(next: CategoryFilterValues) {
     void navigate({
@@ -126,12 +103,10 @@ export function CategoriesDesktop({
       <TitleBar title="Categories" />
       <TableCard className="overflow-clip">
         <CategoryDataTable
-          groups={filteredGroups}
-          totalCategoryCount={categories.length}
-          filtered={view.hasFilters}
-          colorOf={colorOf}
+          categories={categories}
           usage={usage}
-          savedId={savedId}
+          view={view}
+          colorOf={colorOf}
           toolbarStart={
             <CategoryToolbarChips view={view} onChange={showFilters} />
           }
