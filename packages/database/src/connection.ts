@@ -58,6 +58,11 @@ export interface DatabaseConnection {
 
 export function createDatabase(connectionString: string): DatabaseConnection {
   const pool = new Pool({ connectionString });
+  // An idle client loses its connection when the database restarts; the pool
+  // drops it and the next query connects afresh, so log instead of exiting.
+  pool.on("error", (error) => {
+    console.error("Idle database client failed", error);
+  });
   const db = drizzle({ client: pool, schema });
   return {
     db,
