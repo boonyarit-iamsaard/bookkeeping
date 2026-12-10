@@ -348,6 +348,66 @@ test("desktop history's type filter link, column menu and one-line tags cell", {
   await expect(rows).toContainText("Five tags");
 });
 
+test("desktop history's Tags list keeps its order when the tags refetch and every tag ticked in quick succession", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its filter sheet");
+  await seedLedger(page);
+  await page.goto("/transactions?pageSize=10&sort=amount&order=asc");
+  const tags = page.getByRole("button", { name: /^Tags/ });
+  const list = page.getByRole("listbox", { name: "Tags" });
+  const options = list.getByRole("option");
+  await tags.click();
+  await expect(options).toHaveCount(TAG_NAMES.length);
+
+  // The order is fixed when the list opens: a refetch ranking the tags the
+  // other way round (as new use would) leaves it alone.
+  const opened = await options.allTextContents();
+  let reverse = true;
+  let reversed = 0;
+  await page.route(/\/v1\/tags(\?|$)/, async (route) => {
+    if (!reverse) {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    const body = z
+      .looseObject({ items: z.array(z.unknown()) })
+      .parse(await response.json());
+    reversed += 1;
+    await route.fulfill({
+      response,
+      json: { ...body, items: body.items.toReversed() },
+    });
+  });
+  // Returning to the tab refetches reads older than a second; keep returning
+  // until the tags have been.
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("visibilitychange"));
+      });
+      return reversed;
+    })
+    .toBeGreaterThan(0);
+  await expect(options).toHaveText(opened);
+  reverse = false;
+
+  // Each tick's navigation settles only once the slow transactions read does.
+  await page.route(/\/v1\/transactions\?/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await options.filter({ hasText: "Dentist" }).click();
+  await options.filter({ hasText: "Christmas" }).click();
+  await options.filter({ hasText: "Emergency" }).click();
+  await expect(tags).toHaveText("Tags · 3");
+  await expect(page).toHaveURL(
+    /\?pageSize=10&sort=amount&order=asc&tagId=%5B(%22[^%]+%22(%2C)?){3}%5D$/,
+  );
+  await expect(list.getByRole("option", { selected: true })).toHaveCount(3);
+});
+
 test("desktop history's Tags list says when there are none, and stays under its button and scrolls inside", {
   tag: "@matrix",
 }, async ({ page }) => {

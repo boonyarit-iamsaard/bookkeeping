@@ -20,34 +20,38 @@ interface HistoryTagsPopoverProps {
   onToggle: (tagId: string) => void;
 }
 
-/** Mounts on each open, so the chosen tags that lead are those chosen then, and stay put. */
+interface TagsListProps extends HistoryTagsPopoverProps {
+  inputRef: React.Ref<HTMLInputElement>;
+}
+
+/**
+ * Mounts on each open and keeps the tags as ranked then, chosen ones first, so
+ * neither a tick nor a refetch moves a row.
+ */
 function TagsList({
   tags,
   chosen,
   onToggle,
   inputRef,
-}: Readonly<
-  HistoryTagsPopoverProps & { inputRef: React.Ref<HTMLInputElement> }
->) {
+}: Readonly<TagsListProps>) {
   const [query, setQuery] = useState("");
-  const [openedWith] = useState(chosen);
+  const [openedWith] = useState(() => chosenFirst(tags, chosen));
   const labelId = useId();
-  const rows: PickerRow[] = searchTags(
-    chosenFirst(tags, openedWith),
-    query,
-  ).matches.map((tag) => ({
-    id: tag.id,
-    selected: chosen.includes(tag.id),
-    onPick: () => {
-      onToggle(tag.id);
-      setQuery("");
-    },
-    content: (
-      <span title={tag.name} className="min-w-0 flex-1 truncate">
-        {tag.name}
-      </span>
-    ),
-  }));
+  const rows: PickerRow[] = searchTags(openedWith, query).matches.map(
+    (tag) => ({
+      id: tag.id,
+      selected: chosen.includes(tag.id),
+      onPick: () => {
+        onToggle(tag.id);
+        setQuery("");
+      },
+      content: (
+        <span title={tag.name} className="min-w-0 flex-1 truncate">
+          {tag.name}
+        </span>
+      ),
+    }),
+  );
   return (
     <>
       <span id={labelId} className="sr-only">

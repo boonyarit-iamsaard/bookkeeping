@@ -2,8 +2,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
 import { HistoryDataTable } from "@/features/transactions/components/history-data-table";
-import { HistoryFilterPopover } from "@/features/transactions/components/history-filter-popover";
 import { HistoryToolbarChips } from "@/features/transactions/components/history-toolbar-chips";
+import { HistoryToolbarFilters } from "@/features/transactions/components/history-toolbar-filters";
 import { PastLastPage } from "@/features/transactions/components/past-last-page";
 import { TRANSACTION_COLUMNS } from "@/features/transactions/components/transaction-columns";
 import { TransactionDeletedNotice } from "@/features/transactions/components/transaction-deleted-notice";
@@ -122,7 +122,7 @@ export function TransactionsDesktop({
             onChange={show}
             toolbarStart={<HistoryToolbarChips {...collections} view={view} />}
             toolbarEnd={
-              <HistoryFilterPopover {...collections} values={view.values} />
+              <HistoryToolbarFilters {...collections} values={view.values} />
             }
             empty={empty}
             renderRowActions={renderRowActions}

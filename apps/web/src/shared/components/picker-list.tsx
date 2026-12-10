@@ -33,7 +33,7 @@ interface PickerListProps {
   query: string;
   onQueryChange: (query: string) => void;
   rows: readonly PickerRow[];
-  /** Several picks keep the list open (and the query, for the row to clear). */
+  /** Marks the listbox multiselectable; whether a pick closes the list is the shell's call, through `onPicked`. */
   multiple?: boolean;
   /** Runs after a row is picked, for a shell to close on a single pick. */
   onPicked?: () => void;

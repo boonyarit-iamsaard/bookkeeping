@@ -29,13 +29,16 @@ type ApiWallet = components["schemas"]["Wallet"];
 type ApiCategory = components["schemas"]["Category"];
 type ApiTag = components["schemas"]["TagSummary"];
 
-interface HistoryFilterPopoverProps {
+interface HistoryFilterFieldsProps {
   walletId?: string;
   wallets?: readonly ApiWallet[];
   categories: readonly ApiCategory[];
-  tags: readonly ApiTag[];
   /** The address's raw filter values: the one source of truth, so a bad value shows as typed. */
   values: Readonly<HistoryFilterValues>;
+}
+
+interface HistoryToolbarFiltersProps extends HistoryFilterFieldsProps {
+  tags: readonly ApiTag[];
 }
 
 function Field({
@@ -82,12 +85,13 @@ function HistoryFilterFields({
   wallets = [],
   categories,
   values,
-}: Readonly<HistoryFilterPopoverProps>) {
+}: Readonly<HistoryFilterFieldsProps>) {
   const show = useShowHistoryFilters(walletId);
   const today = useToday();
 
   function change(key: HistoryFilterKey) {
-    return (value: string) => show(changeHistoryFilter(values, { key, value }));
+    return (value: string) =>
+      show((current) => changeHistoryFilter(current, { key, value }));
   }
 
   return (
@@ -171,10 +175,11 @@ function HistoryFilterFields({
  * Tags and Filters in the table's toolbar: each a button counting what is on,
  * opening its own list. Tags come first, as the one filter whose list keeps growing.
  */
-export function HistoryFilterPopover(
-  props: Readonly<HistoryFilterPopoverProps>,
+export function HistoryToolbarFilters(
+  props: Readonly<HistoryToolbarFiltersProps>,
 ) {
-  const { tags, values, walletId } = props;
+  const { tags, ...fields } = props;
+  const { values, walletId } = fields;
   const show = useShowHistoryFilters(walletId);
   const count = activeFilterCount(values, walletId);
   return (
@@ -182,7 +187,9 @@ export function HistoryFilterPopover(
       <HistoryTagsPopover
         tags={tags}
         chosen={values.tagId ?? []}
-        onToggle={(tagId) => show(toggleHistoryTag(values, tagId))}
+        onToggle={(tagId) =>
+          show((current) => toggleHistoryTag(current, tagId))
+        }
       />
       <Popover>
         <PopoverTrigger render={<Button variant="outline" size="sm" />}>
@@ -193,7 +200,7 @@ export function HistoryFilterPopover(
           align="end"
           className="max-h-(--available-height) w-[26rem] max-w-[calc(100vw-2rem)] [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto overscroll-contain p-4"
         >
-          <HistoryFilterFields {...props} />
+          <HistoryFilterFields {...fields} />
         </PopoverContent>
       </Popover>
     </>

@@ -97,7 +97,9 @@ interface InvalidHistoryView extends HistoryViewBase {
 
 export type HistoryView = ValidHistoryView | InvalidHistoryView;
 
-function filterValues(search: Readonly<HistorySearch>): HistoryFilterValues {
+export function filterValues(
+  search: Readonly<HistorySearch>,
+): HistoryFilterValues {
   const values: HistoryFilterValues = Object.fromEntries(
     HISTORY_FILTER_KEYS.flatMap((key) =>
       search[key] === undefined ? [] : [[key, search[key]]],

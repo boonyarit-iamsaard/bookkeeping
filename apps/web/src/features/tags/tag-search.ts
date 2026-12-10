@@ -65,7 +65,10 @@ export function chosenFirst(
   value: readonly string[],
 ): TagSummary[] {
   const leading = chosenTags(tags, value);
-  return [...leading, ...tags.filter((tag) => !leading.includes(tag))];
+  return [
+    ...leading,
+    ...tags.filter((tag) => !leading.some(({ id }) => id === tag.id)),
+  ];
 }
 
 interface TagCreationOptions {
