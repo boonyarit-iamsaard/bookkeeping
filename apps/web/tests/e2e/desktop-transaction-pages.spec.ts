@@ -52,6 +52,12 @@ async function seedLedger(page: Page) {
   if (!(cash && category)) {
     throw new Error("The seeded wallet or category was not found");
   }
+  const tag = await page.request.post(apiUrl("tags"), {
+    headers: { ...headers, "idempotency-key": randomUUID() },
+    data: { name: "Errand" },
+  });
+  expect(tag.ok()).toBe(true);
+  const { id: tagId } = z.object({ id: z.string() }).parse(await tag.json());
   for (let day = 1; day <= 25; day += 1) {
     const response = await page.request.post(apiUrl("transactions"), {
       headers: { ...headers, "idempotency-key": randomUUID() },
@@ -62,7 +68,7 @@ async function seedLedger(page: Page) {
         categoryId: category,
         transactionDate: `2026-09-${String(day).padStart(2, "0")}`,
         note: `Day ${day}`,
-        tagIds: [],
+        tagIds: day === 1 ? [tagId] : [],
       },
     });
     expect(response.ok()).toBe(true);
@@ -172,6 +178,23 @@ test("desktop history sorts and pages on the server, keeping the view in the add
   await page.getByRole("button", { name: /^Filters/ }).click();
   const bar = page.getByRole("search", { name: "Filter transactions" });
   await chooseOption(bar.getByLabel("Type", { exact: true }), "Expense");
+  await expect(page).toHaveURL(
+    /\?pageSize=10&sort=amount&order=asc&type=expense$/,
+  );
+  await expect(pageLabel).toHaveText("Page 1 of 3");
+  await page.keyboard.press("Escape");
+
+  // Choosing a tag does the same, and the list stays open for the next pick.
+  await next.click();
+  await expect(pageLabel).toHaveText("Page 2 of 3");
+  await page.getByRole("button", { name: /^Tags/ }).click();
+  await page.getByRole("option", { name: "Errand" }).click();
+  await expect(page).toHaveURL(
+    /\?pageSize=10&sort=amount&order=asc&type=expense&tagId=[^&]+$/,
+  );
+  await expect(pageLabel).toHaveText("Page 1 of 1");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("option", { name: "Errand" }).click();
   await expect(page).toHaveURL(
     /\?pageSize=10&sort=amount&order=asc&type=expense$/,
   );

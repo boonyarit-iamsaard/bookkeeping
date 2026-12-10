@@ -12,11 +12,9 @@ import {
   tagLimitNote,
   toggleTag,
 } from "@/features/tags/tag-search";
-import type { PickerRow } from "@/shared/components/picker-popup";
-import {
-  PickerPopup,
-  pickerRowTileClass,
-} from "@/shared/components/picker-popup";
+import type { PickerRow } from "@/shared/components/picker-list";
+import { pickerRowTileClass } from "@/shared/components/picker-list";
+import { PickerPopup } from "@/shared/components/picker-popup";
 import { cn } from "@/shared/helpers/cn";
 
 /**

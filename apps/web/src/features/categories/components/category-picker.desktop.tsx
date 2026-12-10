@@ -17,11 +17,9 @@ import {
 } from "@/features/categories/components/category-icon";
 import { CreateCategoryForm } from "@/features/categories/components/create-category-form";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
-import type { PickerRow } from "@/shared/components/picker-popup";
-import {
-  PickerPopup,
-  pickerRowTileClass,
-} from "@/shared/components/picker-popup";
+import type { PickerRow } from "@/shared/components/picker-list";
+import { pickerRowTileClass } from "@/shared/components/picker-list";
+import { PickerPopup } from "@/shared/components/picker-popup";
 import { SheetHeader, SheetPortal } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/helpers/cn";
 

@@ -59,6 +59,18 @@ export function chosenTags(
   });
 }
 
+/** The order a filter list opens in: the chosen tags first, in choice order, then the rest as given. */
+export function chosenFirst(
+  tags: readonly TagSummary[],
+  value: readonly string[],
+): TagSummary[] {
+  const leading = chosenTags(tags, value);
+  return [
+    ...leading,
+    ...tags.filter((tag) => !leading.some(({ id }) => id === tag.id)),
+  ];
+}
+
 interface TagCreationOptions {
   tags: readonly TagSummary[];
   value: readonly string[];
