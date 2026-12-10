@@ -113,6 +113,12 @@
         "noRestrictedImports": {
           "level": "error",
           "options": {
+            "paths": {
+              "@tanstack/react-form": {
+                "importNames": ["useStore"],
+                "message": "TanStack Form deprecates useStore. Use useSelector, which takes the same arguments."
+              }
+            },
             "patterns": [
               {
                 "group": ["@/**", "./**", "../**", "node:*"],
@@ -208,7 +214,8 @@
       "includes": ["apps/web/src/**"],
       "plugins": [
         "./biome-plugins/no-parent-imports.grit",
-        "./biome-plugins/no-inline-component-props.grit"
+        "./biome-plugins/no-inline-component-props.grit",
+        "./biome-plugins/no-deprecated-cached-reads.grit"
       ]
     },
     {

@@ -18,9 +18,10 @@ export async function loadOwnedTransaction(
   transactionId: string,
 ): Promise<Transaction> {
   try {
-    return await queryClient.ensureQueryData(
-      transactionQueries.detail(transactionId),
-    );
+    return await queryClient.query({
+      ...transactionQueries.detail(transactionId),
+      staleTime: "static",
+    });
   } catch (error) {
     if (
       error instanceof ApiProblemError &&

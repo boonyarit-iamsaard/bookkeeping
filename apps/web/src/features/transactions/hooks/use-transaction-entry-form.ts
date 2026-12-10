@@ -1,6 +1,6 @@
 import { addDays } from "@bookkeeping/domain/dates";
 import type { TransactionType } from "@bookkeeping/domain/transactions";
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCategoryCatalog } from "@/features/categories/hooks/use-category-catalog";
@@ -79,7 +79,7 @@ export function useTransactionEntryForm(
     onSaved: host?.onSaved,
   });
   const { form, clearFieldError } = state;
-  const dirty = useStore(form.store, (current) => current.isDirty);
+  const dirty = useSelector(form.store, (current) => current.isDirty);
   const onDirtyChange = host?.onDirtyChange;
   useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
 

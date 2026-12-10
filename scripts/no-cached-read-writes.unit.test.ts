@@ -49,6 +49,14 @@ it("reports cached-read writes in the web app except refresh-after-write and tes
         'queryClient["removeQueries"]();\n',
       ] as const,
       [
+        "apps/web/src/features/wallets/split-write.ts",
+        "queryClient\n  .removeQueries();\n",
+      ] as const,
+      [
+        "apps/web/src/features/wallets/split-clear.ts",
+        "queryClient\n  .clear();\n",
+      ] as const,
+      [
         "apps/web/src/features/wallets/refetch.ts",
         "queryClient.refetchQueries();\n",
       ] as const,
@@ -86,7 +94,9 @@ it("reports cached-read writes in the web app except refresh-after-write and tes
     }
     expect(report, report).toContain("optional.ts:1:");
     expect(report, report).toContain("bracket.ts:1:");
-    expect(report, report).toContain("clear.ts:1:");
+    expect(report, report).toContain("split-write.ts:1:");
+    expect(report, report).toContain("split-clear.ts:1:");
+    expect(report, report).toContain("wallets/clear.ts:1:");
     expect(report).not.toContain("refetch.ts:");
     expect(report, report).toContain("seen.ts:1:");
     expect(report).not.toContain("suppressed.ts");

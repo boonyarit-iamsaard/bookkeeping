@@ -60,10 +60,19 @@ export const Route = createFileRoute("/_app/transactions/new")({
   validateSearch: captureSearchSchema,
   loader: async ({ context }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(walletQueries.list()),
-      context.queryClient.ensureQueryData(categoryQueries.list()),
-      context.queryClient.ensureQueryData(tagQueries.list()),
-      context.queryClient.ensureQueryData(transactionQueries.entryDefaults()),
+      context.queryClient.query({
+        ...walletQueries.list(),
+        staleTime: "static",
+      }),
+      context.queryClient.query({
+        ...categoryQueries.list(),
+        staleTime: "static",
+      }),
+      context.queryClient.query({ ...tagQueries.list(), staleTime: "static" }),
+      context.queryClient.query({
+        ...transactionQueries.entryDefaults(),
+        staleTime: "static",
+      }),
     ]);
   },
   pendingComponent: NewTransactionLoading,

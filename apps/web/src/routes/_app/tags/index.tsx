@@ -27,7 +27,10 @@ function TagsLoading() {
 export const Route = createFileRoute("/_app/tags/")({
   head: () => ({ meta: [{ title: "Tags" }] }),
   loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(tagQueries.list());
+    await context.queryClient.query({
+      ...tagQueries.list(),
+      staleTime: "static",
+    });
   },
   pendingComponent: TagsLoading,
   component: TagsPage,

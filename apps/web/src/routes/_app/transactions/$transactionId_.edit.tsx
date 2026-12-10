@@ -59,27 +59,39 @@ export const Route = createFileRoute("/_app/transactions/$transactionId_/edit")(
       // A refund shows its expense; an expense shows what it has refunded.
       const refundedExpenseId = transaction.refundOf?.id ?? transaction.id;
       await Promise.all([
-        context.queryClient.ensureQueryData(walletQueries.list()),
-        context.queryClient.ensureQueryData(categoryQueries.list()),
+        context.queryClient.query({
+          ...walletQueries.list(),
+          staleTime: "static",
+        }),
+        context.queryClient.query({
+          ...categoryQueries.list(),
+          staleTime: "static",
+        }),
         carriesOwnTags(transaction)
-          ? context.queryClient.ensureQueryData(tagQueries.list())
+          ? context.queryClient.query({
+              ...tagQueries.list(),
+              staleTime: "static",
+            })
           : undefined,
         transaction.refundOf
-          ? context.queryClient.ensureQueryData(
-              transactionQueries.detail(refundedExpenseId),
-            )
+          ? context.queryClient.query({
+              ...transactionQueries.detail(refundedExpenseId),
+              staleTime: "static",
+            })
           : undefined,
         transaction.refundOf
-          ? context.queryClient.ensureQueryData(
-              transactionQueries.refunds(refundedExpenseId, {
+          ? context.queryClient.query({
+              ...transactionQueries.refunds(refundedExpenseId, {
                 excluding: transaction.id,
               }),
-            )
+              staleTime: "static",
+            })
           : undefined,
         transaction.type === "expense"
-          ? context.queryClient.ensureQueryData(
-              transactionQueries.refunds(transaction.id),
-            )
+          ? context.queryClient.query({
+              ...transactionQueries.refunds(transaction.id),
+              staleTime: "static",
+            })
           : undefined,
       ]);
     },

@@ -1,7 +1,7 @@
 import type { CalendarDate } from "@bookkeeping/domain/dates";
 import type {
-  FetchQueryOptions,
   QueryClient,
+  QueryExecuteOptions,
   QueryKey,
 } from "@tanstack/react-query";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,12 +14,12 @@ import { trendMonths } from "./trend-series";
 
 /** Keeps a typed observation and its preload together in the one inventory. */
 function reportRead<Data, Key extends QueryKey>(
-  options: Readonly<FetchQueryOptions<Data, Error, Data, Key>>,
+  options: Readonly<QueryExecuteOptions<Data, Error, Data, Data, Key>>,
 ) {
   return {
     options,
     preload(queryClient: QueryClient) {
-      return queryClient.ensureQueryData(options);
+      return queryClient.query({ ...options, staleTime: "static" });
     },
   };
 }

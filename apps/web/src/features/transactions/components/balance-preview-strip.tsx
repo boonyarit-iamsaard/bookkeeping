@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { parseApiMoney } from "@/core/api/money";
 import { walletQueries } from "@/core/api/queries";
@@ -129,7 +129,7 @@ export function BalancePreviewStrip({
   className,
 }: Readonly<BalancePreviewStripProps>) {
   const { form, entry } = entryForm;
-  const values = useStore(form.store, (state) => state.values);
+  const values = useSelector(form.store, (state) => state.values);
   const { data } = useSuspenseQuery(walletQueries.list());
   const correcting = Boolean(entry.correcting);
   const preview = entryPreview({

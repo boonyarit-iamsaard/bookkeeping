@@ -1,0 +1,16 @@
+language js
+
+// Like no-cached-read-writes.grit, a regex on the callee text, with the same
+// gap for a destructured call.
+or {
+  `$callee($args)` where {
+    $callee <: r"[\s\S]*(?:[.]|\[[\"'])(?:ensureQueryData|fetchQuery|prefetchQuery|ensureInfiniteQueryData|fetchInfiniteQuery|prefetchInfiniteQuery)(?:[\"']\])?",
+    register_diagnostic(span=$callee, severity="error", message="TanStack Query deprecates this method. Call queryClient.query or infiniteQuery with { ...options, staleTime: \"static\" }, which returns cached data and fetches only when there is none.")
+  },
+  // "static" comes last, because a later spread would overwrite it.
+  `$callee($args)` where {
+    $callee <: r"[\s\S]*(?:[.]|\[[\"'])(?:query|infiniteQuery)(?:[\"']\])?",
+    $args <: not r"[\s\S]*staleTime: \"static\",?\s*\}\s*,?\s*",
+    register_diagnostic(span=$callee, severity="error", message="End the options object with staleTime: \"static\", or the read waits for a refetch whenever its cached data is stale. For a read that must bypass the cache, add // biome-ignore lint/plugin: <reason>.")
+  }
+}

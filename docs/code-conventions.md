@@ -155,6 +155,12 @@ clearing. Nothing else invalidates, removes, or overwrites cached reads; the
 GritQL plugin `biome-plugins/no-cached-read-writes.grit` reports calls to
 `invalidateQueries`, `removeQueries`, `resetQueries`, `setQueryData` and
 `setQueriesData` in `apps/web/src`, outside tests and `refresh-after-write.ts`.
+A loader or guard reads the cache with
+`queryClient.query({ ...options, staleTime: "static" })`, which fetches only
+when the cache is empty; `biome-plugins/no-deprecated-cached-reads.grit`
+reports the deprecated `ensureQueryData`, `fetchQuery` and `prefetchQuery`
+family and any `query` or `infiniteQuery` call that does not end in
+`staleTime: "static"`, tests included.
 `biome-plugins/no-cached-read-clear.grit` reports any `clear()` outside tests
 and `core/auth/session.ts`, where `resetSessionCache` is the one allowed
 caller; a `clear()` on something else, such as a `Map`, takes a

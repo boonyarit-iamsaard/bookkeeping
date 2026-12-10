@@ -31,5 +31,5 @@ export function signUpQuery() {
 }
 
 export function readSignUp(queryClient: QueryClient): Promise<SignUpStatus> {
-  return queryClient.ensureQueryData(signUpQuery());
+  return queryClient.query({ ...signUpQuery(), staleTime: "static" });
 }

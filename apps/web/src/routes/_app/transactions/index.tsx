@@ -44,10 +44,19 @@ export const Route = createFileRoute("/_app/transactions/")({
     );
     await Promise.all([
       view.state === "valid" &&
-        context.queryClient.ensureQueryData(transactionQueries.list(view.list)),
-      context.queryClient.ensureQueryData(walletQueries.list()),
-      context.queryClient.ensureQueryData(categoryQueries.list()),
-      context.queryClient.ensureQueryData(tagQueries.list()),
+        context.queryClient.query({
+          ...transactionQueries.list(view.list),
+          staleTime: "static",
+        }),
+      context.queryClient.query({
+        ...walletQueries.list(),
+        staleTime: "static",
+      }),
+      context.queryClient.query({
+        ...categoryQueries.list(),
+        staleTime: "static",
+      }),
+      context.queryClient.query({ ...tagQueries.list(), staleTime: "static" }),
     ]);
   },
   pendingComponent: TransactionsLoading,
