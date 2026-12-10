@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { components } from "@/core/api/openapi.gen";
@@ -22,7 +22,7 @@ export function useWalletEntryForm({ host }: Readonly<WalletFormProps>) {
   const { form } = state;
   const formRef = useRef<HTMLFormElement>(null);
   const hosted = Boolean(host);
-  const dirty = useStore(form.store, (current) => current.isDirty);
+  const dirty = useSelector(form.store, (current) => current.isDirty);
   const onDirtyChange = host?.onDirtyChange;
   useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
 

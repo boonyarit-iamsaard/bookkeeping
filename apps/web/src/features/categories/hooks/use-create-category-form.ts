@@ -153,7 +153,8 @@ export function useCreateCategoryForm({
     setIsRefreshing(true);
     try {
       // Re-read only: the category is already durable, and no POST is replayed.
-      await queryClient.fetchQuery({
+      // biome-ignore lint/plugin: the retry must bypass the cache, so it is never "static".
+      await queryClient.query({
         ...categoryQueries.list(),
         staleTime: 0,
         retry: false,

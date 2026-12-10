@@ -49,14 +49,25 @@ export const Route = createFileRoute("/_app/wallets/$walletId")({
       walletHistoryReadSearch(deps.search, { desktop }),
     );
     const [wallet] = await Promise.all([
-      context.queryClient.ensureQueryData(
-        walletQueries.detail(params.walletId),
-      ),
+      context.queryClient.query({
+        ...walletQueries.detail(params.walletId),
+        staleTime: "static",
+      }),
       view.state === "valid" &&
-        context.queryClient.ensureQueryData(transactionQueries.list(view.list)),
+        context.queryClient.query({
+          ...transactionQueries.list(view.list),
+          staleTime: "static",
+        }),
       // Rows take their category color from this read.
-      context.queryClient.ensureQueryData(categoryQueries.list()),
-      desktop && context.queryClient.ensureQueryData(tagQueries.list()),
+      context.queryClient.query({
+        ...categoryQueries.list(),
+        staleTime: "static",
+      }),
+      desktop &&
+        context.queryClient.query({
+          ...tagQueries.list(),
+          staleTime: "static",
+        }),
     ]);
     return { walletName: wallet.name };
   },

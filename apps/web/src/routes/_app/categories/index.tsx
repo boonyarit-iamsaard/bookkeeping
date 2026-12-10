@@ -47,8 +47,14 @@ export const Route = createFileRoute("/_app/categories/")({
   validateSearch: categoriesSearchSchema,
   loader: async ({ context }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(categoryQueries.list()),
-      context.queryClient.ensureQueryData(categoryQueries.usage()),
+      context.queryClient.query({
+        ...categoryQueries.list(),
+        staleTime: "static",
+      }),
+      context.queryClient.query({
+        ...categoryQueries.usage(),
+        staleTime: "static",
+      }),
     ]);
   },
   pendingComponent: CategoriesLoading,

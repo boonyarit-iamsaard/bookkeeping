@@ -25,7 +25,7 @@ export function sessionQuery() {
 
 /** The cached session, read from the API when the cache holds none. */
 export function readSession(queryClient: QueryClient): Promise<Session | null> {
-  return queryClient.ensureQueryData(sessionQuery());
+  return queryClient.query({ ...sessionQuery(), staleTime: "static" });
 }
 
 /**

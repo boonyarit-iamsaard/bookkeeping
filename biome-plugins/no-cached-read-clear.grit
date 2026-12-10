@@ -6,6 +6,6 @@ language js
 // resetSessionCache; Biome cannot scope a plugin to a function. Upgrade when
 // that file gains another clear() caller, by moving resetSessionCache alone.
 `$callee($args)` where {
-  $callee <: r".*[.]clear",
+  $callee <: r"[\s\S]*[.]clear",
   register_diagnostic(span=$callee, severity="error", message="Only resetSessionCache in core/auth/session.ts clears every cached read. Call resetSessionCache on a session change. For a clear() on something else, add // biome-ignore lint/plugin: <reason>.")
 }

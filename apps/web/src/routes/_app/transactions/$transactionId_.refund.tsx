@@ -53,11 +53,18 @@ export const Route = createFileRoute(
       throw notFound();
     }
     await Promise.all([
-      context.queryClient.ensureQueryData(
-        transactionQueries.refunds(params.transactionId),
-      ),
-      context.queryClient.ensureQueryData(walletQueries.list()),
-      context.queryClient.ensureQueryData(categoryQueries.list()),
+      context.queryClient.query({
+        ...transactionQueries.refunds(params.transactionId),
+        staleTime: "static",
+      }),
+      context.queryClient.query({
+        ...walletQueries.list(),
+        staleTime: "static",
+      }),
+      context.queryClient.query({
+        ...categoryQueries.list(),
+        staleTime: "static",
+      }),
     ]);
   },
   staticData: { form: true },

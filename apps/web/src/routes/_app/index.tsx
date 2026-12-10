@@ -40,19 +40,21 @@ export const Route = createFileRoute("/_app/")({
     const initialToday = todayIn({ timeZone: APP_TIME_ZONE });
     const plan = createHomeQueryPlan(initialToday);
     await Promise.all([
-      context.queryClient.ensureQueryData(plan.wallets),
-      context.queryClient.ensureQueryData(plan.daily),
-      context.queryClient.ensureQueryData(plan.monthly),
-      context.queryClient.ensureQueryData(plan.recent),
-      context.queryClient.ensureQueryData(plan.categories),
+      context.queryClient.query({ ...plan.wallets, staleTime: "static" }),
+      context.queryClient.query({ ...plan.daily, staleTime: "static" }),
+      context.queryClient.query({ ...plan.monthly, staleTime: "static" }),
+      context.queryClient.query({ ...plan.recent, staleTime: "static" }),
+      context.queryClient.query({ ...plan.categories, staleTime: "static" }),
       // Desktop's cash flow and category comparison; the six months hold the last, which the tiles compare against.
       ...(isDesktopViewport() ? plan.trend() : []).map((query) =>
-        context.queryClient.ensureQueryData(query),
+        context.queryClient.query({ ...query, staleTime: "static" }),
       ),
       ...(isDesktopViewport()
         ? [plan.categorySpending, ...plan.lastMonthCategorySpending]
         : []
-      ).map((query) => context.queryClient.ensureQueryData(query)),
+      ).map((query) =>
+        context.queryClient.query({ ...query, staleTime: "static" }),
+      ),
     ]);
     return { initialToday };
   },

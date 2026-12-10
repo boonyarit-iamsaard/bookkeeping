@@ -42,12 +42,16 @@ export const Route = createFileRoute("/_app/transactions/$transactionId")({
   loader: async ({ context, params }) => {
     const [transaction] = await Promise.all([
       loadOwnedTransaction(context.queryClient, params.transactionId),
-      context.queryClient.ensureQueryData(categoryQueries.list()),
+      context.queryClient.query({
+        ...categoryQueries.list(),
+        staleTime: "static",
+      }),
     ]);
     if (transaction.type === "expense") {
-      await context.queryClient.ensureQueryData(
-        transactionQueries.refunds(params.transactionId),
-      );
+      await context.queryClient.query({
+        ...transactionQueries.refunds(params.transactionId),
+        staleTime: "static",
+      });
     }
   },
   pendingComponent: TransactionDetailLoading,

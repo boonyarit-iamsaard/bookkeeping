@@ -33,7 +33,10 @@ function ManageWalletLoading() {
 export const Route = createFileRoute("/_app/wallets/$walletId_/manage")({
   head: () => ({ meta: [{ title: "Manage wallet" }] }),
   loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(walletQueries.detail(params.walletId)),
+    context.queryClient.query({
+      ...walletQueries.detail(params.walletId),
+      staleTime: "static",
+    }),
   staticData: { form: true },
   pendingComponent: ManageWalletLoading,
   component: ManageWalletPage,

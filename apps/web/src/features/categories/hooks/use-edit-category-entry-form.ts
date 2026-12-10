@@ -1,5 +1,5 @@
 import type { CategorySummary } from "@bookkeeping/domain/categories";
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { useEffect, useId, useState } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
 import type { ManageCategoryOutcome } from "@/features/categories/category-mutations";
@@ -46,7 +46,7 @@ export function useEditCategoryEntryForm({
     onDone,
   });
   // Only name and icon edits gate scrim dismissal and enable Save; toggling confirm does not.
-  const dirty = useStore(
+  const dirty = useSelector(
     state.form.store,
     ({ values }) =>
       values.name !== category.name || values.iconId !== category.iconId,

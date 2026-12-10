@@ -8,7 +8,7 @@ import {
   GENERIC_ICON_ID,
   MAX_CATEGORY_NAME_LENGTH,
 } from "@bookkeeping/domain/categories";
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { Plus } from "lucide-react";
 import { useEffect, useId } from "react";
 import { createCategoryColors } from "@/features/categories/category-color";
@@ -99,7 +99,7 @@ export function CreateCategoryForm({
     initialParentId,
     onCreated,
   });
-  const dirty = useStore(
+  const dirty = useSelector(
     form.store,
     ({ values }) =>
       values.name !== initialName ||

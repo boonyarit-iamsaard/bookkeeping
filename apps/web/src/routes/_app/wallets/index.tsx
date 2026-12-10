@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/wallets/")({
   head: () => ({ meta: [{ title: "Wallets" }] }),
   validateSearch: walletsSearchSchema,
   loader: ({ context }) =>
-    context.queryClient.ensureQueryData(walletQueries.list()),
+    context.queryClient.query({ ...walletQueries.list(), staleTime: "static" }),
   pendingComponent: WalletsLoading,
   component: WalletsPage,
 });
