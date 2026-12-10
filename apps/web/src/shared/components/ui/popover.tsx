@@ -18,7 +18,12 @@ interface PopoverContentProps
   extends PopoverPrimitive.Popup.Props,
     Pick<
       PopoverPrimitive.Positioner.Props,
-      "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding"
+      | "align"
+      | "alignOffset"
+      | "side"
+      | "sideOffset"
+      | "collisionPadding"
+      | "collisionAvoidance"
     > {}
 
 function PopoverContent({
@@ -28,6 +33,7 @@ function PopoverContent({
   side = "bottom",
   sideOffset = 8,
   collisionPadding = 16,
+  collisionAvoidance,
   ...props
 }: Readonly<PopoverContentProps>) {
   return (
@@ -38,6 +44,7 @@ function PopoverContent({
         side={side}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
+        collisionAvoidance={collisionAvoidance}
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup

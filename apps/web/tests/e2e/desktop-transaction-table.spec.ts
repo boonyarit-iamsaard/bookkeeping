@@ -30,16 +30,8 @@ const TAG_NAMES = [
   "Emergency household repairs",
 ];
 
-/** Cash and Savings with an expense carrying five long tags, an income and a transfer. */
-async function seedLedger(page: Page) {
-  await signUpFreshUser(page);
-  for (const name of ["Cash", "Savings"]) {
-    await createWalletThroughForm(page, {
-      name,
-      openingAmount: "1000",
-      openingDate: "2026-09-01",
-    });
-  }
+/** The signed-in page's reads and creates against the test API. */
+function apiClient(page: Page) {
   const apiOrigin = process.env.VITE_API_ORIGIN;
   const headers = { origin: new URL(page.url()).origin };
   const read = async (path: string) =>
@@ -56,6 +48,20 @@ async function seedLedger(page: Page) {
     expect(response.ok()).toBe(true);
     return idSchema.parse(await response.json()).id;
   };
+  return { read, post };
+}
+
+/** Cash and Savings with an expense carrying five long tags, an income and a transfer. */
+async function seedLedger(page: Page) {
+  await signUpFreshUser(page);
+  for (const name of ["Cash", "Savings"]) {
+    await createWalletThroughForm(page, {
+      name,
+      openingAmount: "1000",
+      openingDate: "2026-09-01",
+    });
+  }
+  const { read, post } = apiClient(page);
   const wallets = await read("wallets");
   const cash = wallets.find((wallet) => wallet.name === "Cash")?.id;
   const savings = wallets.find((wallet) => wallet.name === "Savings")?.id;
@@ -124,15 +130,101 @@ test("desktop history's type filter link, column menu and one-line tags cell", {
   await page.goto("/transactions?pageSize=10");
   await expect(rows).toHaveCount(3);
 
-  // Each chosen tag counts once on the Filters button.
+  // Tags have a button of their own, directly before Filters, each counting
+  // only its own filters.
+  await page.goto(
+    "/transactions?pageSize=10&sort=amount&order=asc&type=expense",
+  );
+  const tags = page.getByRole("button", { name: /^Tags/ });
   const filters = page.getByRole("button", { name: /^Filters/ });
+  await expect(tags).toHaveText("Tags");
+  await expect(filters).toHaveText("Filters · 1");
+  const [tagsBox, filtersBox] = await Promise.all([
+    tags.boundingBox(),
+    filters.boundingBox(),
+  ]);
+  if (!(tagsBox && filtersBox)) {
+    throw new Error("The toolbar buttons have no box");
+  }
+  expect(Math.abs(tagsBox.y - filtersBox.y)).toBeLessThanOrEqual(1);
+  expect(filtersBox.x - (tagsBox.x + tagsBox.width)).toBeLessThan(16);
+  expect(filtersBox.x).toBeGreaterThan(tagsBox.x);
+
+  // The list opens under the button with the search box focused, and its rows
+  // show names only.
+  await tags.click();
+  const search = page.getByRole("combobox", { name: "Search tags" });
+  const list = page.getByRole("listbox", { name: "Tags" });
+  const options = list.getByRole("option");
+  await expect(search).toBeFocused();
+  await expect(options).toHaveCount(TAG_NAMES.length);
+  await expect(
+    page.getByText("Shows transactions with any chosen tag."),
+  ).toBeVisible();
+  const order = await options.allTextContents();
+  expect([...order].sort()).toEqual(TAG_NAMES);
+
+  // A picked tag filters at once, keeping sort and page size; the search
+  // clears (and ignores case) while the list stays open and in place.
+  await search.fill("DENTIST");
+  await expect(options).toHaveCount(1);
+  await search.press("Enter");
+  await expect(page).toHaveURL(
+    /\?pageSize=10&sort=amount&order=asc&type=expense&tagId=[^&]+$/,
+  );
+  await expect(search).toHaveValue("");
+  await expect(options).toHaveText(order);
+  await expect(tags).toHaveText("Tags · 1");
+  await options.filter({ hasText: "Christmas" }).click();
+  await expect(tags).toHaveText("Tags · 2");
+  await expect(filters).toHaveText("Filters · 1");
+  await expect(list.getByRole("option", { selected: true })).toHaveCount(2);
+  await expect(options).toHaveText(order);
+
+  // No match says so.
+  await search.fill("zzz");
+  await expect(options).toHaveCount(0);
+  await expect(list).toContainText("No tag matches.");
+  await search.fill("");
+
+  // Escape returns focus to the button; reopening lists the chosen tags first.
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(tags).toBeFocused();
+  await tags.click();
+  await expect(list.getByRole("option", { selected: true })).toHaveText([
+    "Dentist and other health costs",
+    "Christmas presents for everyone",
+  ]);
+  await expect(options.nth(0)).toContainText("Dentist");
+  await expect(options.nth(1)).toContainText("Christmas");
+  const reopened = await options.allTextContents();
+
+  // Arrow keys move and Enter ticks; rows stay where they are while ticking.
+  await search.press("ArrowDown");
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  await expect(tags).toHaveText("Tags · 3");
+  await options.filter({ hasText: "Dentist" }).click();
+  await expect(tags).toHaveText("Tags · 2");
+  await expect(options).toHaveText(reopened);
+  await page.keyboard.press("Escape");
+
+  // Filters no longer holds tags, and counts only its own.
   await filters.click();
   const bar = page.getByRole("search", { name: "Filter transactions" });
-  for (const name of TAG_NAMES.slice(0, 2)) {
-    await bar.locator("label", { hasText: name }).click();
-  }
-  await expect(filters).toHaveText("Filters · 2");
+  await expect(bar).toBeVisible();
+  await expect(bar).not.toContainText("Tags");
+  await expect(filters).toHaveText("Filters · 1");
   await page.keyboard.press("Escape");
+
+  // A tag the app does not know still counts and has a chip to remove.
+  const unknown = randomUUID();
+  await page.goto(`/transactions?pageSize=10&tagId=${unknown}`);
+  await expect(tags).toHaveText("Tags · 1");
+  await expect(
+    page.getByRole("list", { name: "Active filters" }).getByRole("listitem"),
+  ).toHaveText([`Tag${unknown}`]);
   await page.goto("/transactions?pageSize=10");
 
   // Columns: Type is an icon after Date, its header read but not shown; Note
@@ -254,6 +346,76 @@ test("desktop history's type filter link, column menu and one-line tags cell", {
   await expect(page).toHaveURL(/pageSize=10&tagId=/);
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Five tags");
+});
+
+test("desktop history's Tags list says when there are none, and stays under its button and scrolls inside", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its filter sheet");
+  await signUpFreshUser(page);
+  await createWalletThroughForm(page, {
+    name: "Cash",
+    openingAmount: "1000",
+    openingDate: "2026-09-01",
+  });
+  const { read, post } = apiClient(page);
+  const cash = (await read("wallets"))[0]?.id;
+  const category = (await read("categories")).find(
+    (item) => item.name === "Uncategorized" && item.kind === "expense",
+  )?.id;
+  await post("transactions", {
+    type: "expense",
+    amount: { value: "80.00", currency: "THB" },
+    walletId: cash,
+    categoryId: category,
+    transactionDate: "2026-09-10",
+    note: "",
+    tagIds: [],
+  });
+  await page.goto("/transactions");
+  const tags = page.getByRole("button", { name: /^Tags/ });
+  const list = page.getByRole("listbox", { name: "Tags" });
+  await tags.click();
+  await expect(list).toContainText(
+    "No tags yet. Add them on income and expense entries.",
+  );
+  await page.keyboard.press("Escape");
+
+  for (let number = 1; number <= 12; number += 1) {
+    await post("tags", { name: `Errand ${number}` });
+  }
+  for (const size of [
+    { width: 1024, height: 640 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/transactions");
+    await tags.click();
+    await expect(list.getByRole("option")).toHaveCount(12);
+    const popup = page.locator("[data-slot=popover-content]");
+    const [button, box] = await Promise.all([
+      tags.boundingBox(),
+      popup.boundingBox(),
+    ]);
+    if (!(button && box)) {
+      throw new Error("The Tags button or its list has no box");
+    }
+    // Under the button, 20rem wide, ending where it ends, inside the window.
+    expect(box.y).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(Math.abs(box.width - 320)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(box.x + box.width - (button.x + button.width)),
+    ).toBeLessThanOrEqual(1);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    expect(box.height).toBeLessThanOrEqual(26 * 16 + 1);
+    // The rows scroll inside the list, not the list past the window.
+    expect(
+      await list.evaluate(
+        (element) => element.scrollHeight > element.clientHeight,
+      ),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("desktop history keeps consistent column widths across pages and scrolls horizontally at 1024px when Note is shown", {

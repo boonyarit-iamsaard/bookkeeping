@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { TagSummary } from "@/features/tags/tag-search";
 import {
+  chosenFirst,
   chosenTags,
   sameTagName,
   searchTags,
@@ -16,6 +17,20 @@ function tag(name: string, transactionCount = 0): TagSummary {
 
 // Suggestion order as the API sends it: recent and most used first.
 const TAGS = [tag("Coffee", 12), tag("7-11", 8), tag("Café Amazon", 2)];
+
+describe("chosenFirst", () => {
+  test("puts the chosen tags first in choice order, then the rest as given", () => {
+    const names = chosenFirst(TAGS, ["id-Café Amazon", "id-Coffee"]).map(
+      (match) => match.name,
+    );
+    expect(names).toEqual(["Café Amazon", "Coffee", "7-11"]);
+  });
+
+  test("keeps the given order when nothing is chosen, and skips an unknown id", () => {
+    expect(chosenFirst(TAGS, [])).toEqual(TAGS);
+    expect(chosenFirst(TAGS, ["gone"])).toEqual(TAGS);
+  });
+});
 
 describe("searchTags", () => {
   test("offers every tag in suggestion order for an empty query", () => {

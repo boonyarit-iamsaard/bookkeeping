@@ -1,10 +1,8 @@
 import { TRANSACTION_TYPES } from "@bookkeeping/domain/transactions";
 import { ListFilter } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
-import {
-  categoryGroups,
-  TagFilter,
-} from "@/features/transactions/components/history-filters";
+import { categoryGroups } from "@/features/transactions/components/history-filters";
+import { HistoryTagsPopover } from "@/features/transactions/components/history-tags-popover";
 import {
   changeHistoryFilter,
   toggleHistoryTag,
@@ -65,16 +63,14 @@ function Field({
   );
 }
 
-/** Single-choice filters that are set, plus one per chosen tag. */
+/** Single-choice filters that are set; the Tags button counts its own. */
 function activeFilterCount(
   values: Readonly<HistoryFilterValues>,
   walletId?: string,
 ) {
-  return (
-    HISTORY_FILTER_KEYS.filter(
-      (key) => !(walletId && key === "walletId") && values[key] !== undefined,
-    ).length + (values.tagId?.length ?? 0)
-  );
+  return HISTORY_FILTER_KEYS.filter(
+    (key) => !(walletId && key === "walletId") && values[key] !== undefined,
+  ).length;
 }
 
 /**
@@ -85,7 +81,6 @@ function HistoryFilterFields({
   walletId,
   wallets = [],
   categories,
-  tags,
   values,
 }: Readonly<HistoryFilterPopoverProps>) {
   const show = useShowHistoryFilters(walletId);
@@ -168,36 +163,39 @@ function HistoryFilterFields({
           groups={categoryGroups(categories)}
         />
       </Field>
-      {/* Inline under a hairline, so choosing tags never stacks a second popover. */}
-      <div className="col-span-2 border-t pt-3">
-        <TagFilter
-          tags={tags}
-          chosen={values.tagId ?? []}
-          onToggle={(tagId) => show(toggleHistoryTag(values, tagId))}
-          compact
-        />
-      </div>
     </search>
   );
 }
 
-/** Filters in the table's toolbar: a button counting what is on, opening the filters. */
+/**
+ * Tags and Filters in the table's toolbar: each a button counting what is on,
+ * opening its own list. Tags come first, as the one filter whose list keeps growing.
+ */
 export function HistoryFilterPopover(
   props: Readonly<HistoryFilterPopoverProps>,
 ) {
-  const count = activeFilterCount(props.values, props.walletId);
+  const { tags, values, walletId } = props;
+  const show = useShowHistoryFilters(walletId);
+  const count = activeFilterCount(values, walletId);
   return (
-    <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-        <ListFilter aria-hidden="true" strokeWidth={1.75} />
-        Filters{count > 0 ? ` · ${count}` : ""}
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="max-h-(--available-height) w-[26rem] max-w-[calc(100vw-2rem)] [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto overscroll-contain p-4"
-      >
-        <HistoryFilterFields {...props} />
-      </PopoverContent>
-    </Popover>
+    <>
+      <HistoryTagsPopover
+        tags={tags}
+        chosen={values.tagId ?? []}
+        onToggle={(tagId) => show(toggleHistoryTag(values, tagId))}
+      />
+      <Popover>
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+          <ListFilter aria-hidden="true" strokeWidth={1.75} />
+          Filters{count > 0 ? ` · ${count}` : ""}
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="max-h-(--available-height) w-[26rem] max-w-[calc(100vw-2rem)] [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto overscroll-contain p-4"
+        >
+          <HistoryFilterFields {...props} />
+        </PopoverContent>
+      </Popover>
+    </>
   );
 }

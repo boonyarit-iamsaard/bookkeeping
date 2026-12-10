@@ -212,14 +212,16 @@ test("desktop history is one table with a Filters popover, and a wallet page of 
     net: "−฿130.00",
     netCaption: "2 transactions",
   });
-  // Tags are pills in the same popover, not a second one.
-  await bar.locator("label", { hasText: "Coffee" }).click();
+  // Tags are chosen from their own button; one click moves from Filters to it.
+  const tags = page.getByRole("button", { name: /^Tags/ });
+  await tags.click();
+  await expect(bar).toHaveCount(0);
+  await page.getByRole("option", { name: "Coffee" }).click();
   await expect(page).toHaveURL(/type=expense&tagId=/);
   await expect(rows).toHaveCount(1);
-  await expect(filters).toHaveText("Filters · 3");
-  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(tags).toHaveText("Tags · 1");
+  await expect(filters).toHaveText("Filters · 2");
   await page.keyboard.press("Escape");
-  await expect(bar).toHaveCount(0);
 
   // The active filters are chips at the toolbar's start, each ✕ lifting its own.
   const chips = page.getByRole("list", { name: "Active filters" });
@@ -416,6 +418,7 @@ test("desktop history loads without sample money and reads an empty ledger as em
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("search")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Tags/ })).toHaveCount(0);
   await expect(page.getByText("No matching transactions")).toHaveCount(0);
 
   await page.goto("/wallets");

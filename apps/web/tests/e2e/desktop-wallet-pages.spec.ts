@@ -332,8 +332,24 @@ test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by 
     bar.getByLabel("Category", { exact: true }),
     "Food & Drink",
   );
-  await bar.locator("label", { hasText: "Coffee" }).click();
-  await expect(filters).toHaveText("Filters · 4");
+  await expect(filters).toHaveText("Filters · 3");
+  await page.keyboard.press("Escape");
+
+  // The shared Tags button sits directly before Filters and counts only tags.
+  const tags = page.getByRole("button", { name: /^Tags/ });
+  const [tagsBox, filtersBox] = await Promise.all([
+    tags.boundingBox(),
+    filters.boundingBox(),
+  ]);
+  if (!(tagsBox && filtersBox)) {
+    throw new Error("The toolbar buttons have no box");
+  }
+  expect(Math.abs(tagsBox.y - filtersBox.y)).toBeLessThanOrEqual(1);
+  expect(filtersBox.x - (tagsBox.x + tagsBox.width)).toBeLessThan(16);
+  await tags.click();
+  await page.getByRole("option", { name: "Coffee" }).click();
+  await expect(tags).toHaveText("Tags · 1");
+  await expect(filters).toHaveText("Filters · 3");
   await page.keyboard.press("Escape");
 
   const table = page.getByRole("table", { name: "Transactions" });
@@ -365,7 +381,8 @@ test("desktop wallet detail shows TitleBar, 3-card SummaryStrip, and filters by 
     new RegExp(`/wallets/${cash}\\?tagId=.*${coffeeTag}`),
   );
   await expect(rows).toHaveCount(1);
-  await expect(filters).toHaveText("Filters · 1");
+  await expect(tags).toHaveText("Tags · 1");
+  await expect(filters).toHaveText("Filters");
 });
 
 test("desktop wallet detail covers empty, filtered-empty, invalid filters, archived savings, and phone URL resilience", {
@@ -422,6 +439,7 @@ test("desktop wallet detail covers empty, filtered-empty, invalid filters, archi
     0,
   );
   await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Tags/ })).toHaveCount(0);
 
   // Seed one expense for filtered-empty and invalid-filter checks.
   await post("transactions", {
@@ -467,6 +485,7 @@ test("desktop wallet detail covers empty, filtered-empty, invalid filters, archi
   ).toContainText("—");
   await expect(page.getByRole("alert")).toHaveText("Choose a valid From date.");
   await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Tags/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Columns" })).toBeVisible();
 
   // 4. Archived Savings wallet shows quiet "· Archived" caption without an extra alert banner.
