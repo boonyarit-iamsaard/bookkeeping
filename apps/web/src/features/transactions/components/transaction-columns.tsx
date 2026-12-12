@@ -88,7 +88,8 @@ export function transactionColumns(
           transferOf(row.original, pageWalletId) ??
           walletName(row.original.wallet);
         // No title: the row's link covers the cell, so it could never show.
-        return <span className="block truncate">{wallet}</span>;
+        // The cap bounds Home's auto-sized table; the full table's fixed column is narrower.
+        return <span className="block max-w-36 truncate">{wallet}</span>;
       },
     }),
     column.display({
@@ -150,7 +151,6 @@ export const RECENT_TRANSACTION_COLUMNS = TRANSACTION_COLUMNS.filter(
       ...definition,
       meta: {
         ...definition.meta,
-        grow: true as const,
         secondary: true as const,
       },
     };

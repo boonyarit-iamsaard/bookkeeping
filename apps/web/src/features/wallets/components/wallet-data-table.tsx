@@ -5,6 +5,10 @@ import type * as React from "react";
 import { parseApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
 import { useOpenWalletManagementDrawer } from "@/features/wallets/components/wallet-drawer";
+import {
+  WalletHeldAsBadge,
+  WalletTypeChip,
+} from "@/features/wallets/components/wallet-type-icon";
 import { matchingWalletsBalance } from "@/features/wallets/wallet-filters";
 import {
   WALLET_TYPE_LABELS,
@@ -86,10 +90,8 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
     enableSorting: true,
     enableHiding: true,
     sortFn: sortFn_text,
-    meta: { width: 132 },
-    cell: ({ getValue }) => (
-      <span className="whitespace-nowrap">{getValue()}</span>
-    ),
+    meta: { width: 144 },
+    cell: ({ row }) => <WalletTypeChip type={row.original.type} />,
   }),
   column.accessor((wallet) => walletHeldAsLabel(wallet), {
     id: "heldAs",
@@ -97,10 +99,8 @@ const WALLET_COLUMNS: readonly DataTableColumn<WalletSummary>[] = [
     enableSorting: true,
     enableHiding: true,
     sortFn: sortFn_text,
-    meta: { width: 124 },
-    cell: ({ getValue }) => (
-      <span className="whitespace-nowrap">{getValue()}</span>
-    ),
+    meta: { width: 116 },
+    cell: ({ row }) => <WalletHeldAsBadge savings={row.original.savings} />,
   }),
   column.accessor("openingDate", {
     id: "openingDate",

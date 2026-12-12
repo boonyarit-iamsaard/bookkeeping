@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import type { components } from "@/core/api/openapi.gen";
 import {
-  WALLET_TYPE_LABELS,
-  walletHeldAsLabel,
-} from "@/features/wallets/wallet-labels";
+  WalletHeldAsBadge,
+  WalletTypeChip,
+} from "@/features/wallets/components/wallet-type-icon";
 import { SECONDARY_COLUMN } from "@/shared/components/data-table";
 import { Money } from "@/shared/components/money";
 import {
@@ -16,6 +16,7 @@ import {
   TableRow,
   tableRowLinkClass,
 } from "@/shared/components/ui/table";
+import { cn } from "@/shared/helpers/cn";
 
 type WalletSummary = components["schemas"]["Wallet"];
 type ApiMoney = components["schemas"]["Money"];
@@ -27,15 +28,19 @@ interface WalletTableProps {
   total: ApiMoney | null;
 }
 
-/** Wallets by name, type, how their balance counts, and balance, with the Total balance beneath. */
+/** Wallets by name, type icon, held-as badge, and balance, with the Total balance beneath. */
 export function WalletTable({ wallets, total }: Readonly<WalletTableProps>) {
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Wallet</TableHead>
-          <TableHead className={SECONDARY_COLUMN}>Type</TableHead>
-          <TableHead className={SECONDARY_COLUMN}>Held as</TableHead>
+          <TableHead className={cn(SECONDARY_COLUMN, "whitespace-nowrap")}>
+            Type
+          </TableHead>
+          <TableHead className={cn(SECONDARY_COLUMN, "whitespace-nowrap")}>
+            Held as
+          </TableHead>
           <TableHead className="text-right">Balance</TableHead>
         </TableRow>
       </TableHeader>
@@ -56,12 +61,12 @@ export function WalletTable({ wallets, total }: Readonly<WalletTableProps>) {
               </Link>
             </TableCell>
             <TableCell className={SECONDARY_COLUMN}>
-              {WALLET_TYPE_LABELS[wallet.type]}
+              <WalletTypeChip type={wallet.type} />
             </TableCell>
             <TableCell className={SECONDARY_COLUMN}>
-              {walletHeldAsLabel(wallet)}
+              <WalletHeldAsBadge savings={wallet.savings} />
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right whitespace-nowrap">
               <Money amount={wallet.balance} />
             </TableCell>
           </TableRow>
@@ -72,7 +77,7 @@ export function WalletTable({ wallets, total }: Readonly<WalletTableProps>) {
           <TableRow>
             <TableCell>Total balance</TableCell>
             <TableCell colSpan={2} className={SECONDARY_COLUMN} />
-            <TableCell className="text-right">
+            <TableCell className="text-right whitespace-nowrap">
               <Money amount={total} />
             </TableCell>
           </TableRow>
