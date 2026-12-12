@@ -88,7 +88,8 @@ export function transactionColumns(
           transferOf(row.original, pageWalletId) ??
           walletName(row.original.wallet);
         // No title: the row's link covers the cell, so it could never show.
-        return <span className="block truncate">{wallet}</span>;
+        // The cap bounds Home's auto-sized table; the full table's fixed column is narrower.
+        return <span className="block max-w-36 truncate">{wallet}</span>;
       },
     }),
     column.display({
@@ -151,12 +152,6 @@ export const RECENT_TRANSACTION_COLUMNS = TRANSACTION_COLUMNS.filter(
       meta: {
         ...definition.meta,
         secondary: true as const,
-      },
-      cell: ({ row }: { row: { original: ApiTransaction } }) => {
-        const wallet =
-          transferOf(row.original, undefined) ??
-          walletName(row.original.wallet);
-        return <span className="block max-w-36 truncate">{wallet}</span>;
       },
     };
   }
