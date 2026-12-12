@@ -6,6 +6,7 @@ import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
 import { CashFlowCard } from "@/features/home/components/cash-flow-card";
 import { CategoryComparisonCard } from "@/features/home/components/category-comparison-card";
+import { CompactWalletList } from "@/features/home/components/compact-wallet-list";
 import { Arrival } from "@/features/home/components/home-arrival";
 import { MonthFigureTile } from "@/features/home/components/month-figure-tile";
 import { createHomeQueryPlan } from "@/features/home/home-queries";
@@ -16,7 +17,6 @@ import {
 } from "@/features/transactions/components/transaction-columns";
 import { useDrawerSavedTransactionId } from "@/features/transactions/components/transaction-drawer";
 import { EmptyWallets } from "@/features/wallets/components/wallet-list";
-import { WalletTable } from "@/features/wallets/components/wallet-table";
 import { WalletsTotal } from "@/features/wallets/components/wallet-total";
 import { DashboardCard } from "@/shared/components/dashboard-card";
 import { DashboardRow } from "@/shared/components/dashboard-row";
@@ -27,7 +27,6 @@ import {
   Skeleton,
   TableCardSkeleton,
 } from "@/shared/components/skeleton";
-import { pluralize } from "@/shared/helpers/pluralize";
 
 interface HomeDesktopProps {
   initialToday: CalendarDate;
@@ -39,8 +38,8 @@ interface HomeDesktopProps {
 const KPI_STRIP = "grid grid-cols-2 gap-5 *:h-full @[60rem]:grid-cols-4";
 // Cash flow beside Spending by category, 7 + 5 of twelve.
 const ANALYTICS_ROW = "grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-5";
-// The wallets beside the recent records, 5 + 7 of twelve.
-const HOLDINGS_ROW = "grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5";
+// The wallets beside the recent records, 4 + 8 of twelve.
+const HOLDINGS_ROW = "grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-5";
 // Rows stack 20px apart, as tight as the gutters between cards.
 const HOME_STACK = "@container flex flex-col gap-5";
 
@@ -119,17 +118,11 @@ export function HomeDesktop({
         </DashboardRow>
         <DashboardRow className={HOLDINGS_ROW}>
           <Arrival order={6} animate={arrive}>
-            <DashboardCard headingId="home-wallets-heading" heading="Wallets">
-              <WalletTable
-                wallets={activeWallets}
-                total={walletCollection.balance.total}
-              />
-              {archivedCount > 0 && (
-                <p className="text-muted-foreground mt-auto text-sm">
-                  {pluralize(archivedCount, "archived wallet")} not shown
-                </p>
-              )}
-            </DashboardCard>
+            <CompactWalletList
+              wallets={activeWallets}
+              total={walletCollection.balance.total}
+              archivedCount={archivedCount}
+            />
           </Arrival>
           <Arrival order={7} animate={arrive}>
             <DashboardCard

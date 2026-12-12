@@ -239,22 +239,21 @@ test("the desktop grid compares category spending by month, then sets the wallet
   expect(categoriesBox.x).toBeGreaterThan(cashFlowBox.x + cashFlowBox.width);
   expect(categoriesBox.width).toBeLessThan(cashFlowBox.width);
 
-  // Row 3: the Wallets table beside the recent records.
+  // Row 3: the 4-col Wallets list beside the 8-col recent records.
   const wallets = page.getByRole("region", { name: "Wallets" });
-  const walletTable = wallets.getByRole("table");
-  // The 5-of-12 card keeps name and balance; Type and Held as are on Wallets.
-  await expect(walletTable.getByRole("columnheader")).toHaveText([
-    "Wallet",
-    "Balance",
-  ]);
-  const cashRow = walletTable.getByRole("row", { name: /Cash/ });
-  await expect(cashRow).toContainText("฿9,999,890.00");
-  await expect(walletTable.getByRole("row", { name: /Old card/ })).toHaveCount(
-    0,
-  );
+  await expect(wallets.getByRole("table")).toHaveCount(0);
   await expect(
-    walletTable.getByRole("row", { name: /Total balance/ }),
-  ).toContainText("฿9,999,940.00");
+    wallets.getByRole("link", { name: "All wallets" }),
+  ).toHaveAttribute("href", "/wallets");
+  const walletRows = wallets.locator("[data-wallet-row]");
+  await expect(walletRows).toHaveCount(1);
+  const cashRow = walletRows.filter({ hasText: "Cash" });
+  await expect(cashRow).toContainText("฿9,999,890.00");
+  await expect(
+    cashRow.getByRole("link", { name: "Cash", exact: true }),
+  ).toHaveAttribute("href", /^\/wallets\/[0-9a-f-]+$/);
+  await expect(wallets).toContainText("Total balance");
+  await expect(wallets).toContainText("฿9,999,940.00");
   await expect(wallets).toContainText("1 archived wallet not shown");
   const walletsBox = await boxOf(wallets);
   expect(walletsBox.y).toBeGreaterThan(categoriesBox.y + categoriesBox.height);
@@ -279,9 +278,16 @@ test("the desktop grid compares category spending by month, then sets the wallet
   expect(recentBox.y).toBeCloseTo(walletsBox.y, 0);
   expect(recentBox.height).toBeCloseTo(walletsBox.height, 0);
   expect(recentBox.x).toBeGreaterThan(walletsBox.x + walletsBox.width);
+  expect(recentBox.width).toBeGreaterThan(walletsBox.width * 1.8);
   // Seven-digit balances fit the narrowest desktop grid as well as this one.
   await expectNoClippedMoney(page);
   await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(recentTable.getByRole("columnheader")).toHaveText([
+    "Date",
+    "Category",
+    "Wallet",
+    "Amount",
+  ]);
   await expectNoClippedMoney(page);
   const beforeClick = page.url();
   await row.getByRole("link").click();
@@ -292,6 +298,9 @@ test("the desktop grid compares category spending by month, then sets the wallet
   await editDrawer.getByRole("button", { name: "Close" }).click();
   await expect(editDrawer).toHaveCount(0);
 
+  await wallets.getByRole("link", { name: "Cash", exact: true }).click();
+  await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+$/);
+  await page.goto("/");
   await page.getByRole("link", { name: "View all transactions" }).click();
   await expect(page).toHaveURL(/\/transactions$/);
 });
@@ -324,6 +333,20 @@ test("the desktop hero leads with Spendable, Set aside and Total beneath, when a
     "฿250.00",
     "฿1,250.00",
   ]);
+  const wallets = page.getByRole("region", { name: "Wallets" });
+  const everydayRow = wallets
+    .locator("[data-wallet-row]")
+    .filter({ hasText: "Everyday" });
+  const rainyDayRow = wallets
+    .locator("[data-wallet-row]")
+    .filter({ hasText: "Rainy day" });
+  await expect(everydayRow).toContainText("Cash");
+  await expect(rainyDayRow).toContainText("Bank account");
+  await expect(rainyDayRow).toContainText("Set aside");
+  await rainyDayRow
+    .getByRole("link", { name: "Rainy day", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/wallets\/[0-9a-f-]+$/);
 });
 
 test("a long category name leaves the recent records' Wallet visible", {
