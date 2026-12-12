@@ -42,7 +42,7 @@ const ANALYTICS_ROW = "grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-5";
 // The wallets beside the recent records, 5 + 7 of twelve.
 const HOLDINGS_ROW = "grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5";
 // Rows stack 20px apart, as tight as the gutters between cards.
-const ROWS = "@container flex flex-col gap-5";
+const HOME_STACK = "@container flex flex-col gap-5";
 
 function LinkArrow() {
   return <ArrowRight aria-hidden="true" strokeWidth={2} className="size-3.5" />;
@@ -82,7 +82,7 @@ export function HomeDesktop({
   return (
     <Page layout="wide">
       <TitleBar title="Home" />
-      <div className={ROWS}>
+      <div className={HOME_STACK}>
         <div className={KPI_STRIP}>
           <Arrival order={0} animate={arrive}>
             <WalletsTotal
@@ -182,7 +182,7 @@ export function HomeDesktopLoading() {
     <Page layout="wide" loading>
       <TitleBar title="Home" />
       <output className="sr-only">Loading your records…</output>
-      <div aria-hidden="true" className={ROWS}>
+      <div aria-hidden="true" className={HOME_STACK}>
         <div className={KPI_STRIP}>
           <HeroSkeleton compact />
           <TileSkeleton />

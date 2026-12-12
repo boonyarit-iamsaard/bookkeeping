@@ -6,6 +6,8 @@ import { useState } from "react";
 import { presentApiMoney } from "@/core/api/money";
 import { createHomeQueryPlan } from "@/features/home/home-queries";
 import {
+  TREND_CURRENCY,
+  TREND_SERIES,
   TrendTable,
   trendSpanWords,
 } from "@/features/reports/components/trend-chart";
@@ -32,13 +34,6 @@ const SPAN_OPTIONS = [
   { value: "12", label: "12 months" },
 ] as const;
 
-const SERIES = [
-  { key: "income", label: "Income", series: "income" },
-  { key: "netExpenses", label: "Net expenses", series: "expense" },
-] as const;
-
-const CURRENCY = "THB";
-
 interface CashFlowCardProps {
   today: CalendarDate;
 }
@@ -60,14 +55,14 @@ function Readout({ point }: Readonly<ReadoutProps>) {
       {point.empty ? (
         <span>No activity</span>
       ) : (
-        SERIES.map((series) => (
+        TREND_SERIES.map((series) => (
           <span key={series.key} className="inline-flex items-center gap-1.5">
             <ChartSwatch series={series.series} />
             <span>{series.label}</span>
             <Money
               amount={presentApiMoney({
                 amountInMinorUnits: point[series.key],
-                currency: CURRENCY,
+                currency: TREND_CURRENCY,
               })}
               className="text-foreground font-semibold"
             />
@@ -134,8 +129,8 @@ function MonthColumns({
             )}
           >
             <span aria-hidden="true" className="relative w-7 flex-1">
-              {SERIES.map((series, seriesIndex) => {
-                const bar = bars[index * SERIES.length + seriesIndex];
+              {TREND_SERIES.map((series, seriesIndex) => {
+                const bar = bars[index * TREND_SERIES.length + seriesIndex];
                 return (
                   bar.length > 0 && (
                     <span

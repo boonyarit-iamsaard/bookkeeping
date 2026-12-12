@@ -15,7 +15,7 @@ interface TrendChartProps {
   points: readonly TrendPoint[];
 }
 
-const CURRENCY = "THB";
+export const TREND_CURRENCY = "THB";
 
 /** The trend lengths Home and Reports show, in words. */
 const TREND_SPAN_WORDS: Partial<Record<number, string>> = {
@@ -23,7 +23,8 @@ const TREND_SPAN_WORDS: Partial<Record<number, string>> = {
   12: "twelve",
 };
 
-const SERIES = [
+/** The trend's two series, in the order each month draws them. */
+export const TREND_SERIES = [
   { key: "income", label: "Income", series: "income" },
   { key: "netExpenses", label: "Net expenses", series: "expense" },
 ] as const;
@@ -34,7 +35,11 @@ export function trendSpanWords(length: number) {
 }
 
 /** The trend's exact figures as a table for assistive technology. */
-export function TrendTable({ points }: Readonly<TrendChartProps>) {
+interface TrendTableProps {
+  points: readonly TrendPoint[];
+}
+
+export function TrendTable({ points }: Readonly<TrendTableProps>) {
   // A table ignores the clip of its own sr-only, so a wrapper holds it.
   return (
     <div className="sr-only">
@@ -58,7 +63,7 @@ export function TrendTable({ points }: Readonly<TrendChartProps>) {
                 <Money
                   amount={presentApiMoney({
                     amountInMinorUnits: point.income,
-                    currency: CURRENCY,
+                    currency: TREND_CURRENCY,
                   })}
                 />
               </td>
@@ -66,7 +71,7 @@ export function TrendTable({ points }: Readonly<TrendChartProps>) {
                 <Money
                   amount={presentApiMoney({
                     amountInMinorUnits: point.netExpenses,
-                    currency: CURRENCY,
+                    currency: TREND_CURRENCY,
                   })}
                 />
               </td>
@@ -112,8 +117,8 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
               index === chosen && "bg-accent",
             )}
           >
-            {SERIES.map((series, seriesIndex) => {
-              const bar = bars[index * SERIES.length + seriesIndex];
+            {TREND_SERIES.map((series, seriesIndex) => {
+              const bar = bars[index * TREND_SERIES.length + seriesIndex];
               return (
                 bar.length > 0 && (
                   <div
@@ -169,7 +174,7 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
           </p>
         ) : (
           <dl className="flex flex-col gap-2">
-            {SERIES.map((series) => (
+            {TREND_SERIES.map((series) => (
               <div
                 key={series.key}
                 className="flex items-baseline justify-between gap-3"
@@ -182,7 +187,7 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
                   <Money
                     amount={presentApiMoney({
                       amountInMinorUnits: selected[series.key],
-                      currency: CURRENCY,
+                      currency: TREND_CURRENCY,
                     })}
                   />
                 </dd>

@@ -24,7 +24,12 @@ interface DisplayFigureProps {
  * The app icon's bowl and coin, large and faint off the card's corner: the
  * hero's one ornament, and the mark's motif rather than a stock flourish.
  */
-function HeroCoin({ className }: Readonly<{ className: string }>) {
+interface HeroCoinProps {
+  /** Its size and offset off the card's corner. */
+  className: string;
+}
+
+function HeroCoin({ className }: Readonly<HeroCoinProps>) {
   return (
     <svg
       aria-hidden="true"
