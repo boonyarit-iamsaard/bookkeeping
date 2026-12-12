@@ -28,13 +28,63 @@ const SERIES = [
   { key: "netExpenses", label: "Net expenses", series: "expense" },
 ] as const;
 
+/** The trend's length in words, such as "six". */
+export function trendSpanWords(length: number) {
+  return TREND_SPAN_WORDS[length] ?? String(length);
+}
+
+/** The trend's exact figures as a table for assistive technology. */
+export function TrendTable({ points }: Readonly<TrendChartProps>) {
+  // A table ignores the clip of its own sr-only, so a wrapper holds it.
+  return (
+    <div className="sr-only">
+      <table>
+        <caption>
+          Income and net expenses for each of the last{" "}
+          {trendSpanWords(points.length)} months
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Income</th>
+            <th scope="col">Net expenses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((point) => (
+            <tr key={point.month}>
+              <th scope="row">{formatReportMonth(point.month)}</th>
+              <td>
+                <Money
+                  amount={presentApiMoney({
+                    amountInMinorUnits: point.income,
+                    currency: CURRENCY,
+                  })}
+                />
+              </td>
+              <td>
+                <Money
+                  amount={presentApiMoney({
+                    amountInMinorUnits: point.netExpenses,
+                    currency: CURRENCY,
+                  })}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * The level 2 chart: Income and Net expenses for the months given, ending at
  * the chosen one, as paired columns from one zero line. A month's exact figures
  * are the readout beneath it, and a table for assistive technology.
  */
 export function TrendChart({ points }: Readonly<TrendChartProps>) {
-  const span = TREND_SPAN_WORDS[points.length] ?? String(points.length);
+  const span = trendSpanWords(points.length);
   const [chosen, setChosen] = useState(points.length - 1);
   const everyMonthEmpty = points.every((point) => point.empty);
   const selected = points[chosen] ?? points.at(-1);
@@ -52,44 +102,7 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A table ignores the clip of its own sr-only, so a wrapper holds it. */}
-      <div className="sr-only">
-        <table>
-          <caption>
-            Income and net expenses for each of the last {span} months
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col">Income</th>
-              <th scope="col">Net expenses</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((point) => (
-              <tr key={point.month}>
-                <th scope="row">{formatReportMonth(point.month)}</th>
-                <td>
-                  <Money
-                    amount={presentApiMoney({
-                      amountInMinorUnits: point.income,
-                      currency: CURRENCY,
-                    })}
-                  />
-                </td>
-                <td>
-                  <Money
-                    amount={presentApiMoney({
-                      amountInMinorUnits: point.netExpenses,
-                      currency: CURRENCY,
-                    })}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TrendTable points={points} />
       <div aria-hidden="true" className="relative flex gap-1">
         {points.map((point, index) => (
           <div

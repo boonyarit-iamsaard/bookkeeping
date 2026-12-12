@@ -58,6 +58,8 @@ export function TableCardSkeleton({
 interface HeroSkeletonProps {
   /** Width classes for the caption bar under the figure. */
   captionClassName?: string;
+  /** Matches `DisplayFigure`'s compact strip card. */
+  compact?: boolean;
 }
 
 /**
@@ -67,11 +69,24 @@ interface HeroSkeletonProps {
  */
 export function HeroSkeleton({
   captionClassName = "w-28",
+  compact = false,
 }: Readonly<HeroSkeletonProps>) {
   return (
-    <div className="bg-hero shadow-hero flex min-h-44 flex-col gap-3 rounded-3xl p-5 pt-6 sm:min-h-48 sm:p-7">
+    <div
+      className={cn(
+        "bg-hero shadow-hero flex flex-col gap-3",
+        compact
+          ? "rounded-2xl p-5"
+          : "min-h-44 rounded-3xl p-5 pt-6 sm:min-h-48 sm:p-7",
+      )}
+    >
       <Skeleton className="bg-hero-foreground/12 h-4 w-24" />
-      <Skeleton className="bg-hero-foreground/12 mt-auto h-9 w-52 max-w-full sm:h-12 sm:w-72" />
+      <Skeleton
+        className={cn(
+          "bg-hero-foreground/12 mt-auto max-w-full",
+          compact ? "h-7 w-36" : "h-9 w-52 sm:h-12 sm:w-72",
+        )}
+      />
       <Skeleton className={cn("bg-hero-foreground/12 h-4", captionClassName)} />
     </div>
   );

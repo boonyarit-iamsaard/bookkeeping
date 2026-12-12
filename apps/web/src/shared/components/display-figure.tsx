@@ -1,5 +1,6 @@
 import type { ApiMoney } from "@/core/api/money";
 import { Money } from "@/shared/components/money";
+import { cn } from "@/shared/helpers/cn";
 import { morphProps } from "@/shared/helpers/morph";
 
 interface DisplayFigureProps {
@@ -15,19 +16,21 @@ interface DisplayFigureProps {
   children?: React.ReactNode;
   /** Shared with the card that opens this screen, which grows into the hero. */
   morphName?: string;
+  /** A desktop strip's card: less padding and a figure sized to a quarter of the row. */
+  compact?: boolean;
 }
 
 /**
  * The app icon's bowl and coin, large and faint off the card's corner: the
  * hero's one ornament, and the mark's motif rather than a stock flourish.
  */
-function HeroCoin() {
+function HeroCoin({ className }: Readonly<{ className: string }>) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 240 240"
       fill="none"
-      className="pointer-events-none absolute -top-16 -right-16 -z-10 size-60 sm:-top-20 sm:size-72"
+      className={cn("pointer-events-none absolute -z-10", className)}
     >
       <circle
         cx="120"
@@ -54,19 +57,38 @@ export function DisplayFigure({
   caption,
   children,
   morphName,
+  compact = false,
 }: Readonly<DisplayFigureProps>) {
   return (
     <section
       {...(morphName && morphProps(morphName))}
       aria-labelledby={headingId}
-      className="bg-hero text-hero-foreground shadow-hero @container relative isolate flex h-full min-h-44 flex-col overflow-hidden rounded-3xl px-5 pt-6 pb-6 sm:min-h-48 sm:px-7 sm:pt-7 sm:pb-7"
+      className={cn(
+        "bg-hero text-hero-foreground shadow-hero @container relative isolate flex h-full flex-col overflow-hidden",
+        compact
+          ? "rounded-2xl p-5"
+          : "min-h-44 rounded-3xl px-5 pt-6 pb-6 sm:min-h-48 sm:px-7 sm:pt-7 sm:pb-7",
+      )}
     >
-      <HeroCoin />
+      <HeroCoin
+        className={
+          compact
+            ? "-top-14 -right-14 size-52"
+            : "-top-16 -right-16 size-60 sm:-top-20 sm:size-72"
+        }
+      />
       <h2 id={headingId} className="text-hero-muted text-sm font-medium">
         {heading}
       </h2>
       {/* The larger size needs the card's room as well as the viewport's, so a narrow desktop cell keeps the figure whole. */}
-      <p className="mt-auto pt-4 text-4xl leading-none font-bold tracking-[-0.025em] wrap-anywhere sm:@sm:text-5xl">
+      <p
+        className={cn(
+          "mt-auto leading-none font-bold tracking-[-0.025em] wrap-anywhere",
+          compact
+            ? "pt-3 text-2xl @[15rem]:text-3xl"
+            : "pt-4 text-4xl sm:@sm:text-5xl",
+        )}
+      >
         <Money
           amount={amount}
           outflow={outflow}
@@ -74,7 +96,14 @@ export function DisplayFigure({
           className="font-bold"
         />
       </p>
-      <p className="text-hero-muted mt-3 text-sm">{caption}</p>
+      <p
+        className={cn(
+          "text-hero-muted",
+          compact ? "mt-2 text-xs" : "mt-3 text-sm",
+        )}
+      >
+        {caption}
+      </p>
       {children}
     </section>
   );

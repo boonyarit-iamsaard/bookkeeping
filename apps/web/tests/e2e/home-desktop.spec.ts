@@ -92,6 +92,26 @@ test("the tiles compare this month with last, and the cash flow spans six or twe
     /\/reports\?month=\d{4}-\d{2}$/,
   );
   await expect(months.getByRole("button")).toHaveCount(6);
+  // The header reads one month: this one, then whichever is hovered, clicked or pressed.
+  const readout = cashFlow.getByRole("status");
+  const monthName = (date: string) =>
+    new Date(`${date.slice(0, 7)}-01T00:00:00Z`).toLocaleString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const thisMonth = monthName(todayIn({ timeZone: APP_TIME_ZONE }));
+  const previousMonth = monthName(lastMonth.date);
+  await expect(readout).toContainText(thisMonth);
+  await expect(readout).toContainText("Net expenses฿80.00");
+  await months.getByRole("button", { name: `Show ${previousMonth}` }).hover();
+  await expect(readout).toContainText(previousMonth);
+  await expect(readout).toContainText("Income฿300.00");
+  await months.getByRole("button", { name: `Show ${thisMonth}` }).click();
+  await expect(readout).toContainText(thisMonth);
+  await months.getByRole("button", { name: `Show ${previousMonth}` }).focus();
+  await page.keyboard.press("Enter");
+  await expect(readout).toContainText(previousMonth);
   await cashFlow.getByRole("radio", { name: "12 months" }).click();
   await expect(months.getByRole("button")).toHaveCount(12);
   await expect(
@@ -167,41 +187,57 @@ test("the desktop grid compares category spending by month, then sets the wallet
   const netExpenses = page.getByRole("region", { name: "Net expenses" });
   await expect(total).toContainText("฿9,999,940.00");
   await expect(netExpenses).toContainText("฿80.00");
-  // Row 1: Spendable beside Income and Net expenses, Net beneath them, the
-  // hero as tall as the pair and Net together.
-  const totalBox = await boxOf(total);
-  const [incomeBox, netExpensesBox, netBox] = await Promise.all(
-    ["Income", "Net expenses", "Net"].map((name) =>
-      boxOf(page.getByRole("region", { name, exact: true })),
-    ),
-  );
-  for (const box of [incomeBox, netExpensesBox]) {
-    expect(box.y).toBeCloseTo(totalBox.y, 0);
-    expect(box.x).toBeGreaterThan(totalBox.x + totalBox.width - 1);
+  // Row 1: the hero and this month's three figures, four across at 1280px
+  // and two by two at 1024px.
+  const stripBoxes = () =>
+    Promise.all(
+      ["Total balance", "Income", "Net expenses", "Net"].map((name) =>
+        boxOf(page.getByRole("region", { name, exact: true })),
+      ),
+    );
+  const [totalBox, incomeBox, netExpensesBox, netBox] = await stripBoxes();
+  for (const [left, right] of [
+    [totalBox, incomeBox],
+    [incomeBox, netExpensesBox],
+    [netExpensesBox, netBox],
+  ] as const) {
+    expect(right.y).toBeCloseTo(left.y, 0);
+    expect(right.x).toBeGreaterThan(left.x + left.width - 1);
   }
-  expect(netBox.y).toBeGreaterThan(incomeBox.y + incomeBox.height);
-  expect(netBox.width).toBeGreaterThan(incomeBox.width * 2);
-  expect(netBox.y + netBox.height).toBeCloseTo(totalBox.y + totalBox.height, 0);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const narrow = await stripBoxes();
+  const [narrowTotal, narrowIncome, narrowNetExpenses, narrowNet] = narrow;
+  expect(narrowIncome.y).toBeCloseTo(narrowTotal.y, 0);
+  expect(narrowNetExpenses.y).toBeGreaterThan(
+    narrowTotal.y + narrowTotal.height,
+  );
+  expect(narrowNetExpenses.x).toBeCloseTo(narrowTotal.x, 0);
+  expect(narrowNet.y).toBeCloseTo(narrowNetExpenses.y, 0);
+  await expectNoClippedMoney(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
   const cashFlowBox = await boxOf(
     page.getByRole("region", { name: "Cash flow" }),
   );
   expect(cashFlowBox.y).toBeGreaterThan(totalBox.y + totalBox.height);
 
-  // Row 2: this month's spending beside last month's, across the grid.
+  // Row 2: the cash flow beside this month's spending, keyed against last month's.
   const categories = page.getByRole("region", { name: "Spending by category" });
+  await expect(categories).toContainText(thisMonthName);
+  await expect(categories).toContainText(lastMonth.name);
   const comparison = categories.getByRole("table");
   await expect(comparison.getByRole("columnheader")).toHaveText([
     "Category",
-    thisMonthName,
-    lastMonth.name,
-    `Change from ${lastMonth.name}`,
+    "This month",
+    "Change",
   ]);
   await expect(
     comparison.getByRole("row", { name: /Uncategorized/ }).getByRole("cell"),
-  ).toHaveText(["Uncategorized", "฿80.00", "฿30.00", "↑ ฿50.00"]);
+  ).toHaveText(["Uncategorized", "฿80.00", "↑ ฿50.00"]);
   const categoriesBox = await boxOf(categories);
-  expect(categoriesBox.y).toBeGreaterThan(cashFlowBox.y + cashFlowBox.height);
-  expect(categoriesBox.width).toBeCloseTo(cashFlowBox.width, 0);
+  expect(categoriesBox.y).toBeCloseTo(cashFlowBox.y, 0);
+  expect(categoriesBox.height).toBeCloseTo(cashFlowBox.height, 0);
+  expect(categoriesBox.x).toBeGreaterThan(cashFlowBox.x + cashFlowBox.width);
+  expect(categoriesBox.width).toBeLessThan(cashFlowBox.width);
 
   // Row 3: the Wallets table beside the recent records.
   const wallets = page.getByRole("region", { name: "Wallets" });
@@ -258,6 +294,36 @@ test("the desktop grid compares category spending by month, then sets the wallet
 
   await page.getByRole("link", { name: "View all transactions" }).click();
   await expect(page).toHaveURL(/\/transactions$/);
+});
+
+test("the desktop hero leads with Spendable, Set aside and Total beneath, when a Savings wallet exists", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its own hero");
+  await signUpFreshUser(page);
+  await seedWallets(page, [
+    {
+      name: "Everyday",
+      type: "cash",
+      openingAmount: "1000.00",
+      openingDate: "2026-09-01",
+    },
+    {
+      name: "Rainy day",
+      type: "bank_account",
+      openingAmount: "250.00",
+      openingDate: "2026-09-01",
+      savings: true,
+    },
+  ]);
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: "Spendable", exact: true });
+  await expect(hero).toContainText("฿1,000.00");
+  await expect(hero.getByRole("term")).toHaveText(["Set aside", "Total"]);
+  await expect(hero.getByRole("definition")).toHaveText([
+    "฿250.00",
+    "฿1,250.00",
+  ]);
 });
 
 test("a long category name leaves the recent records' Wallet visible", {

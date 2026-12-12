@@ -88,7 +88,7 @@ export function MonthFigureTile({
   return (
     <section
       aria-labelledby={headingId}
-      className="bg-card shadow-card @container flex flex-col rounded-2xl p-6"
+      className="bg-card shadow-card @container flex flex-col rounded-2xl p-5"
     >
       <h3
         id={headingId}
