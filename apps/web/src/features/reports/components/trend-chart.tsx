@@ -15,7 +15,7 @@ interface TrendChartProps {
   points: readonly TrendPoint[];
 }
 
-const CURRENCY = "THB";
+export const TREND_CURRENCY = "THB";
 
 /** The trend lengths Home and Reports show, in words. */
 const TREND_SPAN_WORDS: Partial<Record<number, string>> = {
@@ -23,10 +23,65 @@ const TREND_SPAN_WORDS: Partial<Record<number, string>> = {
   12: "twelve",
 };
 
-const SERIES = [
+/** The trend's two series, in the order each month draws them. */
+export const TREND_SERIES = [
   { key: "income", label: "Income", series: "income" },
   { key: "netExpenses", label: "Net expenses", series: "expense" },
 ] as const;
+
+/** The trend's length in words, such as "six". */
+export function trendSpanWords(length: number) {
+  return TREND_SPAN_WORDS[length] ?? String(length);
+}
+
+/** The trend's exact figures as a table for assistive technology. */
+interface TrendTableProps {
+  points: readonly TrendPoint[];
+}
+
+export function TrendTable({ points }: Readonly<TrendTableProps>) {
+  // A table ignores the clip of its own sr-only, so a wrapper holds it.
+  return (
+    <div className="sr-only">
+      <table>
+        <caption>
+          Income and net expenses for each of the last{" "}
+          {trendSpanWords(points.length)} months
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Income</th>
+            <th scope="col">Net expenses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((point) => (
+            <tr key={point.month}>
+              <th scope="row">{formatReportMonth(point.month)}</th>
+              <td>
+                <Money
+                  amount={presentApiMoney({
+                    amountInMinorUnits: point.income,
+                    currency: TREND_CURRENCY,
+                  })}
+                />
+              </td>
+              <td>
+                <Money
+                  amount={presentApiMoney({
+                    amountInMinorUnits: point.netExpenses,
+                    currency: TREND_CURRENCY,
+                  })}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /**
  * The level 2 chart: Income and Net expenses for the months given, ending at
@@ -34,7 +89,7 @@ const SERIES = [
  * are the readout beneath it, and a table for assistive technology.
  */
 export function TrendChart({ points }: Readonly<TrendChartProps>) {
-  const span = TREND_SPAN_WORDS[points.length] ?? String(points.length);
+  const span = trendSpanWords(points.length);
   const [chosen, setChosen] = useState(points.length - 1);
   const everyMonthEmpty = points.every((point) => point.empty);
   const selected = points[chosen] ?? points.at(-1);
@@ -52,44 +107,7 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A table ignores the clip of its own sr-only, so a wrapper holds it. */}
-      <div className="sr-only">
-        <table>
-          <caption>
-            Income and net expenses for each of the last {span} months
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col">Income</th>
-              <th scope="col">Net expenses</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((point) => (
-              <tr key={point.month}>
-                <th scope="row">{formatReportMonth(point.month)}</th>
-                <td>
-                  <Money
-                    amount={presentApiMoney({
-                      amountInMinorUnits: point.income,
-                      currency: CURRENCY,
-                    })}
-                  />
-                </td>
-                <td>
-                  <Money
-                    amount={presentApiMoney({
-                      amountInMinorUnits: point.netExpenses,
-                      currency: CURRENCY,
-                    })}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TrendTable points={points} />
       <div aria-hidden="true" className="relative flex gap-1">
         {points.map((point, index) => (
           <div
@@ -99,8 +117,8 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
               index === chosen && "bg-accent",
             )}
           >
-            {SERIES.map((series, seriesIndex) => {
-              const bar = bars[index * SERIES.length + seriesIndex];
+            {TREND_SERIES.map((series, seriesIndex) => {
+              const bar = bars[index * TREND_SERIES.length + seriesIndex];
               return (
                 bar.length > 0 && (
                   <div
@@ -156,7 +174,7 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
           </p>
         ) : (
           <dl className="flex flex-col gap-2">
-            {SERIES.map((series) => (
+            {TREND_SERIES.map((series) => (
               <div
                 key={series.key}
                 className="flex items-baseline justify-between gap-3"
@@ -169,7 +187,7 @@ export function TrendChart({ points }: Readonly<TrendChartProps>) {
                   <Money
                     amount={presentApiMoney({
                       amountInMinorUnits: selected[series.key],
-                      currency: CURRENCY,
+                      currency: TREND_CURRENCY,
                     })}
                   />
                 </dd>

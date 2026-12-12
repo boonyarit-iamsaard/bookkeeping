@@ -9,6 +9,8 @@ type WalletBalanceName = Exclude<keyof TotalBalanceSplit, `${string}Count`>;
 interface WalletsTotalProps {
   balance: Readonly<TotalBalanceSplit>;
   lead: "spendable" | "total";
+  /** Desktop Home's strip hero: the other balances as one hairline footer line. */
+  compact?: boolean;
 }
 
 interface HeroBalances {
@@ -37,7 +39,11 @@ const HERO_BALANCES: Record<WalletsTotalProps["lead"], HeroBalances> = {
 };
 
 /** Current holdings across every wallet, with Set aside split out when present. */
-export function WalletsTotal({ balance, lead }: Readonly<WalletsTotalProps>) {
+export function WalletsTotal({
+  balance,
+  lead,
+  compact = false,
+}: Readonly<WalletsTotalProps>) {
   const split = balance.savingsWalletCount > 0;
   // Without a Spendable wallet there is no Spendable to lead with.
   const figure = split && balance.spendable !== null ? lead : "total";
@@ -59,8 +65,24 @@ export function WalletsTotal({ balance, lead }: Readonly<WalletsTotalProps>) {
       heading={BALANCE_LABELS[figure]}
       headingId={headingId}
       caption={`Across ${walletCountLabel(countOf(balance))}`}
+      compact={compact}
     >
-      {rows.length > 0 && (
+      {compact && rows.length > 0 && (
+        <dl className="border-hero-foreground/15 mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-2.5 text-xs">
+          {rows.map(({ name, value }) => (
+            <div key={name} className="flex items-baseline gap-1.5">
+              {/* Beside Spendable, "Total" is plainly the total balance. */}
+              <dt className="text-hero-muted">
+                {name === "total" ? "Total" : BALANCE_LABELS[name]}
+              </dt>
+              <dd>
+                <Money amount={value} className="font-semibold" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {!compact && rows.length > 0 && (
         <dl className="mt-5 space-y-2">
           {rows.map(({ name, value }) => (
             <div

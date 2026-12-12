@@ -26,7 +26,7 @@ export function DashboardCard({
       aria-labelledby={headingId}
       className="bg-card shadow-card @container flex flex-col gap-4 rounded-2xl p-6"
     >
-      <div className="flex min-h-11 items-center justify-between gap-3">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <h2 id={headingId} className="text-lg font-bold tracking-tight">
           {heading}
         </h2>

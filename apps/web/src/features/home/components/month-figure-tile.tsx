@@ -88,11 +88,11 @@ export function MonthFigureTile({
   return (
     <section
       aria-labelledby={headingId}
-      className="bg-card shadow-card @container flex flex-col rounded-2xl p-6"
+      className="bg-card shadow-card @container flex flex-col rounded-2xl p-5"
     >
       <h3
         id={headingId}
-        className="text-muted-foreground flex items-center gap-2 text-sm font-medium"
+        className="text-muted-foreground flex min-h-7 items-center gap-2 text-sm font-medium"
       >
         {flow && (
           <span

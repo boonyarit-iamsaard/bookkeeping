@@ -49,11 +49,11 @@ interface MonthKeyProps {
 
 function MonthKey({ label, mark }: Readonly<MonthKeyProps>) {
   return (
-    <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
+    <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
       <span
         aria-hidden="true"
         data-hue="neutral"
-        className={cn("h-3 w-4 rounded-[4px]", mark)}
+        className={cn("h-2.5 w-3.5 rounded-[3px]", mark)}
       />
       {label}
     </span>
@@ -68,7 +68,7 @@ interface ComparisonBarsProps {
 
 function ComparisonBars({ row, hasPrevious }: Readonly<ComparisonBarsProps>) {
   return (
-    <span aria-hidden="true" className="mt-2 flex flex-col gap-1">
+    <span aria-hidden="true" className="mt-1.5 flex flex-col gap-1">
       {(hasPrevious
         ? (["current", "previous"] as const)
         : (["current"] as const)
@@ -76,11 +76,17 @@ function ComparisonBars({ row, hasPrevious }: Readonly<ComparisonBarsProps>) {
         const share =
           month === "current" ? row.currentShare : row.previousShare;
         return (
-          <span key={month} className="bg-border/50 block h-3 rounded-[4px]">
+          <span
+            key={month}
+            className={cn(
+              "bg-border/45 block rounded-full",
+              month === "current" ? "h-2" : "h-1.5",
+            )}
+          >
             {share > 0 && (
               <span
                 className={cn(
-                  "block h-full min-w-1 rounded-[4px]",
+                  "block h-full min-w-1 rounded-full",
                   MONTH_MARKS[month],
                   hueClass(row),
                 )}
@@ -107,9 +113,10 @@ function ChangeCell({ row }: Readonly<ChangeCellProps>) {
 }
 
 /**
- * This month's Category spending beside last month's, a row per parent with
- * both months' bars on one scale and the exact figures and change beside
- * them, so the marks themselves are decorative.
+ * This month's Category spending against last month's, a row per parent with
+ * both months' slim bars on one scale beneath its name and this month's exact
+ * figure and change beside it, so the marks themselves are decorative. Last
+ * month's figure is on Reports.
  */
 export function CategoryComparisonCard({
   today,
@@ -133,7 +140,7 @@ export function CategoryComparisonCard({
       heading="Spending by category"
       action={
         rows.length > 0 && (
-          <span className="flex items-center gap-4">
+          <span className="flex items-center gap-3">
             <MonthKey label={thisMonth} mark={MONTH_MARKS.current} />
             {lastMonth && (
               <MonthKey label={lastMonth} mark={MONTH_MARKS.previous} />
@@ -148,18 +155,13 @@ export function CategoryComparisonCard({
           {previousMonth && ` or ${formatReportMonth(previousMonth)}`}.
         </p>
       ) : (
-        <Table aria-label="Spending by category, this month beside last month">
+        <Table aria-label="Spending by category, this month against last month">
           <TableHeader>
             <TableRow>
               <TableHead className="w-full">Category</TableHead>
-              <TableHead className="text-right">{thisMonth}</TableHead>
+              <TableHead className="text-right">This month</TableHead>
               {lastMonth && (
-                <TableHead className="text-right">{lastMonth}</TableHead>
-              )}
-              {lastMonth && (
-                <TableHead className="text-right">
-                  Change from {lastMonth}
-                </TableHead>
+                <TableHead className="text-right">Change</TableHead>
               )}
             </TableRow>
           </TableHeader>
@@ -171,11 +173,11 @@ export function CategoryComparisonCard({
                 data-hue={row.color}
               >
                 <TableCell className="max-w-0 align-top">
-                  <span className="flex items-center gap-2.5 font-semibold">
+                  <span className="flex items-center gap-2 text-sm font-semibold">
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "size-3 shrink-0 rounded-sm",
+                        "size-2.5 shrink-0 rounded-[3px]",
                         MONTH_MARKS.current,
                         hueClass(row),
                       )}
@@ -184,16 +186,11 @@ export function CategoryComparisonCard({
                   </span>
                   <ComparisonBars row={row} hasPrevious={Boolean(lastMonth)} />
                 </TableCell>
-                <TableCell className="text-right align-top">
+                <TableCell className="text-right align-top text-sm font-semibold">
                   <Money amount={row.current} />
                 </TableCell>
                 {lastMonth && (
-                  <TableCell className="text-right align-top">
-                    <Money amount={row.previous} />
-                  </TableCell>
-                )}
-                {lastMonth && (
-                  <TableCell className="text-right align-top">
+                  <TableCell className="text-right align-top text-xs/5">
                     <ChangeCell row={row} />
                   </TableCell>
                 )}
