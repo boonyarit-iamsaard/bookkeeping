@@ -150,8 +150,13 @@ export const RECENT_TRANSACTION_COLUMNS = TRANSACTION_COLUMNS.filter(
       ...definition,
       meta: {
         ...definition.meta,
-        grow: true as const,
         secondary: true as const,
+      },
+      cell: ({ row }: { row: { original: ApiTransaction } }) => {
+        const wallet =
+          transferOf(row.original, undefined) ??
+          walletName(row.original.wallet);
+        return <span className="block max-w-36 truncate">{wallet}</span>;
       },
     };
   }

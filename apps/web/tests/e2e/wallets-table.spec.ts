@@ -374,6 +374,22 @@ test("Wallets toggles and persists columns, sorts all 6 columns, and opens Manag
   expect(
     Math.abs((cashRowBox?.height ?? 0) - (bankRowBox?.height ?? 0)),
   ).toBeLessThanOrEqual(1);
+  // Type is a hue chip; Held as badges only Set aside, Spendable kept for screen readers.
+  const bankRow = wallets.filter({ hasText: /^Bank stash/ });
+  await expect(bankRow.locator('[data-hue="sky"]')).toHaveText("Bank account");
+  await expect(bankRow).toContainText("Set aside");
+  const cashRow = wallets.filter({ hasText: /^Cash/ });
+  await expect(cashRow.locator('[data-hue="teal"]')).toHaveText("Cash");
+  await expect(cashRow.getByText("Spendable", { exact: true })).toHaveClass(
+    /sr-only/,
+  );
+  const [typeHeader, heldAsHeader] = await Promise.all([
+    table.getByRole("button", { name: "Type", exact: true }).boundingBox(),
+    table.getByRole("button", { name: "Held as", exact: true }).boundingBox(),
+  ]);
+  expect((typeHeader?.x ?? 0) + (typeHeader?.width ?? 0)).toBeLessThanOrEqual(
+    heldAsHeader?.x ?? 0,
+  );
 
   await table
     .getByRole("button", { name: "Opening balance", exact: true })

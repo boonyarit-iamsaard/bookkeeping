@@ -1,12 +1,19 @@
+import { randomUUID } from "node:crypto";
 import { APP_TIME_ZONE, todayIn } from "@bookkeeping/domain/dates";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { z } from "zod";
 import { chooseDate } from "./helpers/choose-date";
 import { createWalletThroughForm } from "./helpers/create-wallet";
 import { expectSavedRecord } from "./helpers/expect-saved-record";
 import { expectNoClippedMoney } from "./helpers/expect-unclipped";
+import { seedWallets } from "./helpers/seed-wallets";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { isDesktop } from "./helpers/viewport";
+
+const listSchema = z.object({
+  items: z.array(z.object({ id: z.string(), name: z.string() })),
+});
 
 /** The element's box, failing the test when it has none rather than comparing nulls. */
 async function boxOf(locator: Locator) {
@@ -251,4 +258,67 @@ test("the desktop grid compares category spending by month, then sets the wallet
 
   await page.getByRole("link", { name: "View all transactions" }).click();
   await expect(page).toHaveURL(/\/transactions$/);
+});
+
+test("a long category name leaves the recent records' Wallet visible", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Phone keeps its single column");
+  await signUpFreshUser(page);
+  await seedWallets(page, [
+    {
+      name: "Everyday bank account",
+      type: "bank_account",
+      openingAmount: "1000.00",
+      openingDate: "2026-09-01",
+    },
+  ]);
+  const apiOrigin = process.env.VITE_API_ORIGIN;
+  if (!apiOrigin) {
+    throw new Error("The browser test has no API origin");
+  }
+  const headers = { origin: new URL(page.url()).origin };
+  const ids = async (path: string) =>
+    listSchema.parse(
+      await (
+        await page.request.get(`${apiOrigin}/v1/${path}`, { headers })
+      ).json(),
+    ).items;
+  const created = await page.request.post(`${apiOrigin}/v1/categories`, {
+    headers: { ...headers, "idempotency-key": randomUUID() },
+    data: {
+      kind: "expense",
+      name: "Kitchen appliances and cookware replacements",
+      iconId: "store",
+      parent: {
+        create: { name: "Household maintenance and family", iconId: "store" },
+      },
+    },
+  });
+  expect(created.ok(), await created.text()).toBe(true);
+  const category = (await ids("categories")).find((item) =>
+    item.name.startsWith("Kitchen appliances"),
+  );
+  const [wallet] = await ids("wallets");
+  const response = await page.request.post(`${apiOrigin}/v1/transactions`, {
+    headers: { ...headers, "idempotency-key": randomUUID() },
+    data: {
+      type: "expense",
+      amount: { value: "45.00", currency: "THB" },
+      walletId: wallet?.id,
+      categoryId: category?.id,
+      transactionDate: todayIn({ timeZone: APP_TIME_ZONE }),
+      note: "",
+    },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const row = page
+    .getByRole("table", { name: "Recent transactions" })
+    .getByRole("row", { name: /Kitchen appliances/ });
+  const walletCell = row.getByRole("cell").nth(2);
+  await expect(walletCell).toContainText("Everyday bank account");
+  expect((await boxOf(walletCell)).width).toBeGreaterThan(64);
 });
