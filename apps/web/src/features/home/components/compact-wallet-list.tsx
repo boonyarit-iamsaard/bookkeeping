@@ -53,27 +53,25 @@ export function CompactWalletList({
               data-wallet-row
               className="has-[a:hover]:bg-accent/70 relative py-2.5 transition-colors duration-150 first:pt-1 last:pb-1 motion-reduce:transition-none"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <Link
-                    to="/wallets/$walletId"
-                    params={{ walletId: wallet.id }}
-                    className={cn(
-                      tableRowLinkClass,
-                      "block truncate text-sm font-semibold",
-                    )}
-                  >
-                    {wallet.name}
-                  </Link>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <WalletTypeChip type={wallet.type} />
-                    <WalletHeldAsBadge savings={wallet.savings} />
-                  </div>
-                </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <Link
+                  to="/wallets/$walletId"
+                  params={{ walletId: wallet.id }}
+                  className={cn(
+                    tableRowLinkClass,
+                    "min-w-0 truncate text-sm font-semibold",
+                  )}
+                >
+                  {wallet.name}
+                </Link>
                 <Money
                   amount={wallet.balance}
                   className="shrink-0 text-sm font-semibold whitespace-nowrap"
                 />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <WalletTypeChip type={wallet.type} />
+                <WalletHeldAsBadge savings={wallet.savings} />
               </div>
             </li>
           ))}

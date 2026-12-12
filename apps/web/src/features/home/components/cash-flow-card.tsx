@@ -93,66 +93,68 @@ function MonthColumns({
     points.flatMap((point) => [point.income, point.netExpenses]),
   );
   return (
-    <fieldset className="relative m-0 flex min-h-52 min-w-0 flex-1 gap-1.5 border-0 p-0">
+    <fieldset className="m-0 my-auto min-w-0 border-0 p-0">
       <legend className="sr-only">Choose a month to read</legend>
-      <div
-        aria-hidden="true"
-        // bottom-7 leaves out the month labels: their line, the gap and the padding beneath.
-        className="pointer-events-none absolute inset-x-0 top-0 bottom-7 flex flex-col justify-between"
-      >
-        {["top", "middle", "bottom"].map((guide) => (
+      <div className="relative flex h-56 min-w-0 items-stretch gap-1.5">
+        <div
+          aria-hidden="true"
+          // top-2 / bottom-7 leave out the pill top padding and the month labels beneath.
+          className="pointer-events-none absolute inset-x-0 top-2 bottom-7 flex flex-col justify-between"
+        >
+          {["top", "middle", "bottom"].map((guide) => (
+            <span
+              key={guide}
+              className="border-chart-grid/60 border-t border-dashed"
+            />
+          ))}
           <span
-            key={guide}
-            className="border-chart-grid/60 border-t border-dashed"
+            className="bg-chart-baseline ease-out-expo absolute inset-x-0 h-px transition-[bottom] duration-300 motion-reduce:transition-none"
+            style={{ bottom: toPercent(zero) }}
           />
-        ))}
-        <span
-          className="bg-chart-baseline ease-out-expo absolute inset-x-0 h-px transition-[bottom] duration-300 motion-reduce:transition-none"
-          style={{ bottom: toPercent(zero) }}
-        />
+        </div>
+        {points.map((point, index) => {
+          const isSelected = point.month === selected.month;
+          return (
+            <button
+              key={point.month}
+              type="button"
+              aria-pressed={isSelected}
+              aria-label={`Show ${formatReportMonth(point.month)}`}
+              onClick={() => onChoose(point.month)}
+              onMouseEnter={() => onChoose(point.month)}
+              className={cn(
+                "focus-visible:ring-ring/45 flex min-w-0 flex-1 flex-col items-center gap-2 rounded-lg pt-2 pb-1.5 text-[11px] leading-tight outline-none focus-visible:ring-[3px]",
+                isSelected
+                  ? "bg-accent/70 text-foreground font-semibold"
+                  : "text-muted-foreground hover:bg-accent/40",
+              )}
+            >
+              <span aria-hidden="true" className="relative w-7 flex-1">
+                {TREND_SERIES.map((series, seriesIndex) => {
+                  const bar = bars[index * TREND_SERIES.length + seriesIndex];
+                  return (
+                    bar.length > 0 && (
+                      <span
+                        key={series.key}
+                        className={cn(
+                          "ease-out-expo absolute min-h-1 w-3 rounded-[3px] transition-[height,bottom] duration-300 motion-reduce:transition-none",
+                          seriesIndex === 0 ? "left-0.5" : "right-0.5",
+                          chartMarkClass(series.series),
+                        )}
+                        style={{
+                          bottom: toPercent(bar.start),
+                          height: toPercent(bar.length),
+                        }}
+                      />
+                    )
+                  );
+                })}
+              </span>
+              {formatReportMonthShort(point.month)}
+            </button>
+          );
+        })}
       </div>
-      {points.map((point, index) => {
-        const isSelected = point.month === selected.month;
-        return (
-          <button
-            key={point.month}
-            type="button"
-            aria-pressed={isSelected}
-            aria-label={`Show ${formatReportMonth(point.month)}`}
-            onClick={() => onChoose(point.month)}
-            onMouseEnter={() => onChoose(point.month)}
-            className={cn(
-              "focus-visible:ring-ring/45 flex min-w-0 flex-1 flex-col items-center gap-2 rounded-lg pb-1.5 text-[11px] leading-tight outline-none focus-visible:ring-[3px]",
-              isSelected
-                ? "bg-accent/70 text-foreground font-semibold"
-                : "text-muted-foreground hover:bg-accent/40",
-            )}
-          >
-            <span aria-hidden="true" className="relative w-7 flex-1">
-              {TREND_SERIES.map((series, seriesIndex) => {
-                const bar = bars[index * TREND_SERIES.length + seriesIndex];
-                return (
-                  bar.length > 0 && (
-                    <span
-                      key={series.key}
-                      className={cn(
-                        "ease-out-expo absolute min-h-1 w-3 rounded-[3px] transition-[height,bottom] duration-300 motion-reduce:transition-none",
-                        seriesIndex === 0 ? "left-0.5" : "right-0.5",
-                        chartMarkClass(series.series),
-                      )}
-                      style={{
-                        bottom: toPercent(bar.start),
-                        height: toPercent(bar.length),
-                      }}
-                    />
-                  )
-                );
-              })}
-            </span>
-            {formatReportMonthShort(point.month)}
-          </button>
-        );
-      })}
     </fieldset>
   );
 }

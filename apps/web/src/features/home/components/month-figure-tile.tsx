@@ -92,7 +92,7 @@ export function MonthFigureTile({
     >
       <h3
         id={headingId}
-        className="text-muted-foreground flex items-center gap-2 text-sm font-medium"
+        className="text-muted-foreground flex min-h-7 items-center gap-2 text-sm font-medium"
       >
         {flow && (
           <span

@@ -38,7 +38,7 @@ export function WalletTypeChip({ type }: Readonly<{ type: WalletType }>) {
   return (
     <span
       data-hue={WALLET_TYPE_HUES[type]}
-      className="hue-tile -my-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
+      className="hue-tile -my-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-[color-mix(in_oklch,var(--hue)_78%,var(--foreground))]"
     >
       <WalletTypeIcon type={type} className="size-3.5 shrink-0" />
       {WALLET_TYPE_LABELS[type]}

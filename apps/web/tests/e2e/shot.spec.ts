@@ -34,6 +34,7 @@ test("shot", { tag: "@matrix" }, async ({ page }, testInfo) => {
           route.replace(":cash", cash).replace(":expense", expense),
         );
         await page.waitForLoadState("networkidle");
+        await page.evaluate(() => window.scrollTo(0, 0));
         const path = resolve(
           `${directory}/${project}-${name}-${width}-${scheme}.png`,
         );
