@@ -45,10 +45,7 @@ interface ReadoutProps {
 /** The chosen month's exact figures, read in the card's header. */
 function Readout({ point }: Readonly<ReadoutProps>) {
   return (
-    <p
-      role="status"
-      className="text-muted-foreground -mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-    >
+    <output className="text-muted-foreground -mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <span className="text-foreground font-semibold">
         {formatReportMonth(point.month)}
       </span>
@@ -69,7 +66,7 @@ function Readout({ point }: Readonly<ReadoutProps>) {
           </span>
         ))
       )}
-    </p>
+    </output>
   );
 }
 
