@@ -76,6 +76,21 @@ interface MonthColumnsProps {
   onChoose: (month: TrendPoint["month"]) => void;
 }
 
+const BAR_STYLE = {
+  compact: {
+    columns: "gap-1",
+    track: "w-[70%] max-w-9 gap-0.5",
+    positive: "rounded-t-[3px]",
+    negative: "rounded-b-[3px]",
+  },
+  wide: {
+    columns: "gap-1.5",
+    track: "w-[56%] max-w-20 gap-1",
+    positive: "rounded-t-[4px]",
+    negative: "rounded-b-[4px]",
+  },
+} as const;
+
 /**
  * Each month as a button holding its slim Income and Net expenses bars, on
  * dashed guides from one zero line. Hovering, clicking or pressing a month
@@ -86,13 +101,19 @@ function MonthColumns({
   selected,
   onChoose,
 }: Readonly<MonthColumnsProps>) {
+  const barStyle = BAR_STYLE[points.length > 6 ? "compact" : "wide"];
   const { zero, bars } = scaleBars(
     points.flatMap((point) => [point.income, point.netExpenses]),
   );
   return (
-    <fieldset className="m-0 my-auto min-w-0 border-0 p-0">
+    <fieldset className="m-0 flex min-w-0 flex-1 flex-col border-0 p-0">
       <legend className="sr-only">Choose a month to read</legend>
-      <div className="relative flex h-56 min-w-0 items-stretch gap-1.5">
+      <div
+        className={cn(
+          "relative flex min-h-56 min-w-0 flex-1 items-stretch",
+          barStyle.columns,
+        )}
+      >
         <div
           aria-hidden="true"
           // top-2 / bottom-7 leave out the pill top padding and the month labels beneath.
@@ -120,30 +141,36 @@ function MonthColumns({
               onClick={() => onChoose(point.month)}
               onMouseEnter={() => onChoose(point.month)}
               className={cn(
-                "focus-visible:ring-ring/45 flex min-w-0 flex-1 flex-col items-center gap-2 rounded-lg pt-2 pb-1.5 text-[11px] leading-tight outline-none focus-visible:ring-[3px]",
+                "focus-visible:ring-ring/45 flex min-w-0 flex-1 flex-col items-center gap-2 rounded-lg pt-2 pb-1.5 text-[11px] leading-tight transition-colors duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none",
                 isSelected
                   ? "bg-accent/70 text-foreground font-semibold"
                   : "text-muted-foreground hover:bg-accent/40",
               )}
             >
-              <span aria-hidden="true" className="relative w-7 flex-1">
+              <span
+                aria-hidden="true"
+                className={cn("grid flex-1 grid-cols-2", barStyle.track)}
+              >
                 {TREND_SERIES.map((series, seriesIndex) => {
                   const bar = bars[index * TREND_SERIES.length + seriesIndex];
                   return (
-                    bar.length > 0 && (
-                      <span
-                        key={series.key}
-                        className={cn(
-                          "ease-out-expo absolute min-h-1 w-3 rounded-[3px] transition-[height,bottom] duration-300 motion-reduce:transition-none",
-                          seriesIndex === 0 ? "left-0.5" : "right-0.5",
-                          chartMarkClass(series.series),
-                        )}
-                        style={{
-                          bottom: toPercent(bar.start),
-                          height: toPercent(bar.length),
-                        }}
-                      />
-                    )
+                    <span key={series.key} className="relative h-full">
+                      {bar.length > 0 && (
+                        <span
+                          className={cn(
+                            "ease-out-expo absolute inset-x-0 min-h-1 transition-[height,bottom] duration-300 motion-reduce:transition-none",
+                            bar.start < zero
+                              ? barStyle.negative
+                              : barStyle.positive,
+                            chartMarkClass(series.series),
+                          )}
+                          style={{
+                            bottom: toPercent(bar.start),
+                            height: toPercent(bar.length),
+                          }}
+                        />
+                      )}
+                    </span>
                   );
                 })}
               </span>
