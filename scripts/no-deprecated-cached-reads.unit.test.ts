@@ -31,7 +31,8 @@ async function lintFixture(files: ReadonlyMap<string, string>) {
       (result) => result,
       (error: { stdout: string; stderr: string }) => error,
     );
-    return stdout + stderr;
+    // Biome prints Windows paths with backslashes.
+    return (stdout + stderr).replaceAll("\\", "/");
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
