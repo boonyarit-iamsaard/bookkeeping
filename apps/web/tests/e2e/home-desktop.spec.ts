@@ -112,6 +112,9 @@ test("the band compares this month with the same point last month, and the calen
   });
   await expect(panel).toContainText("฿80.00");
   await expect(panel.getByRole("table")).toContainText("Uncategorized");
+  await expect(
+    panel.getByRole("link", { name: /^View all transactions on / }),
+  ).toHaveAttribute("href", `/transactions?from=${today}&to=${today}`);
   await expect(panel).not.toContainText(" from ");
   const otherDay = days.locator(
     `[data-day="${thisMonth}-${today.endsWith("-01") ? "02" : "01"}"]`,
@@ -172,6 +175,11 @@ test("both columns end level, nothing is clipped, and a saved record is marked i
   await expect(
     page.getByRole("button", { name: "Unarchive wallet", exact: true }),
   ).toBeVisible();
+  // A five-figure day must fit its calendar cell at 1024.
+  await recordThroughForm(page, {
+    amount: "12345.67",
+    date: `${monthsOf(todayIn({ timeZone: APP_TIME_ZONE })).thisMonth}-01`,
+  });
   const saved = await recordThroughForm(page, { amount: "80" });
   const savedId = /\/transactions\/([0-9a-f-]+)/.exec(
     (await saved.locator("a").first().getAttribute("href")) ?? "",
@@ -214,9 +222,9 @@ test("both columns end level, nothing is clipped, and a saved record is marked i
   ).toHaveAttribute("href", "/wallets");
   const walletRows = wallets.locator("[data-wallet-row]");
   await expect(walletRows).toHaveCount(1);
-  await expect(walletRows).toContainText("฿9,999,920.00");
+  await expect(walletRows).toContainText("฿9,987,574.33");
   await expect(wallets).toContainText("Total balance");
-  await expect(wallets).toContainText("฿9,999,970.00");
+  await expect(wallets).toContainText("฿9,987,624.33");
   await expect(wallets).toContainText("1 archived wallet not shown");
 
   const recentTable = recent.getByRole("table", {
@@ -238,7 +246,7 @@ test("both columns end level, nothing is clipped, and a saved record is marked i
   await expect(editDrawer.getByLabel("Amount")).toHaveValue("80.00");
   await editDrawer.getByRole("button", { name: "Close" }).click();
   await expect(editDrawer).toHaveCount(0);
-  await page.getByRole("link", { name: "View all transactions" }).click();
+  await recent.getByRole("link", { name: "View all transactions" }).click();
   await expect(page).toHaveURL(/\/transactions$/);
 });
 

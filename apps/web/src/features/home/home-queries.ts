@@ -11,7 +11,7 @@ import { trendMonths } from "@/features/reports/trend-series";
 
 // Enough to confirm what was just recorded; history holds the rest.
 const RECENT_TRANSACTION_PAGE_SIZE = "10";
-// A day's records beside the calendar; the day's link holds the rest.
+// A day's records beside the calendar; its "View all" link holds the rest.
 const DAY_TRANSACTION_PAGE_SIZE = "25";
 
 /** Home's reads for Bangkok's `today`, shared by its loader and screen. */
@@ -39,8 +39,7 @@ export function createHomeQueryPlan(today: CalendarDate) {
     /**
      * A month's figures and Category spending, and what they are compared
      * with (ADR 0023): this month against the Same point last month, a
-     * finished month against the whole month before, which the calendar's
-     * first month lacks.
+     * finished month against the whole month before.
      */
     monthComparison(month: string) {
       const [previousMonth] = trendMonths(month, 2);
@@ -58,13 +57,12 @@ export function createHomeQueryPlan(today: CalendarDate) {
               ),
             }
           : null,
-        previousMonth:
-          isThisMonth || previousMonth === month
-            ? null
-            : {
-                report: reportQueries.monthly(previousMonth),
-                categorySpending: reportQueries.categorySpending(previousMonth),
-              },
+        previousMonth: isThisMonth
+          ? null
+          : {
+              report: reportQueries.monthly(previousMonth),
+              categorySpending: reportQueries.categorySpending(previousMonth),
+            },
       };
     },
   };

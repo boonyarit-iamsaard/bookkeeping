@@ -1,5 +1,7 @@
 import type { CalendarDate } from "@bookkeeping/domain/dates";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney } from "@/core/api/money";
 import { ChangeMark } from "@/features/home/components/change-mark";
@@ -15,6 +17,7 @@ import {
 import { RECENT_TRANSACTION_COLUMNS } from "@/features/transactions/components/transaction-columns";
 import { DashboardCard } from "@/shared/components/dashboard-card";
 import { CompactDataTable } from "@/shared/components/data-table";
+import { sectionLinkClass } from "@/shared/components/list-section";
 import { Money } from "@/shared/components/money";
 import { cn } from "@/shared/helpers/cn";
 
@@ -55,6 +58,25 @@ export function DayPanel({ today, date }: Readonly<DayPanelProps>) {
     <DashboardCard
       headingId="home-period-heading"
       heading={formatDayHeading(date)}
+      action={
+        transactions.items.length > 0 && (
+          <Link
+            to="/transactions"
+            search={{ from: date, to: date }}
+            className={sectionLinkClass}
+          >
+            View all{" "}
+            <span className="sr-only">
+              transactions on {formatDayHeading(date)}
+            </span>
+            <ArrowRight
+              aria-hidden="true"
+              strokeWidth={2}
+              className="size-3.5"
+            />
+          </Link>
+        )
+      }
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-muted-foreground text-sm">

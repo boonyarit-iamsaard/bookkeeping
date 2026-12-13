@@ -32,7 +32,6 @@ export function CashFlowChart({
   selected,
   onChoose,
 }: Readonly<CashFlowChartProps>) {
-  const barStyle = BAR_STYLE;
   const { zero, bars } = scaleBars(
     points.flatMap((point) => [point.income, point.netExpenses]),
   );
@@ -42,7 +41,7 @@ export function CashFlowChart({
       <div
         className={cn(
           "relative flex min-h-56 min-w-0 flex-1 items-stretch",
-          barStyle.columns,
+          BAR_STYLE.columns,
         )}
       >
         <div
@@ -70,7 +69,6 @@ export function CashFlowChart({
               aria-pressed={isSelected}
               aria-label={`Show ${formatReportMonth(point.month)}`}
               onClick={() => onChoose(point.month)}
-              onMouseEnter={() => onChoose(point.month)}
               className={cn(
                 "focus-visible:ring-ring/45 flex min-w-0 flex-1 flex-col items-center gap-2 rounded-lg pt-2 pb-1.5 text-xs leading-tight transition-colors duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none",
                 isSelected
@@ -90,7 +88,7 @@ export function CashFlowChart({
                 aria-hidden="true"
                 className={cn(
                   "grid flex-1 grid-cols-2",
-                  barStyle.track,
+                  BAR_STYLE.track,
                   point.empty && "hidden",
                 )}
               >
@@ -103,8 +101,8 @@ export function CashFlowChart({
                           className={cn(
                             "ease-out-expo absolute inset-x-0 min-h-1 transition-[height,bottom] duration-300 motion-reduce:transition-none",
                             bar.start < zero
-                              ? barStyle.negative
-                              : barStyle.positive,
+                              ? BAR_STYLE.negative
+                              : BAR_STYLE.positive,
                             chartMarkClass(series.series),
                           )}
                           style={{
