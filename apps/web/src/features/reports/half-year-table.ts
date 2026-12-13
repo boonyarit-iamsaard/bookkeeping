@@ -90,7 +90,7 @@ export function createHalfYearTable({
   const [first, last] = [months[0], months[5]];
   const later = shiftMonth(selectedMonth, 6);
   // Into the current half-year, no further than the month Today is in.
-  const [nextMonth] = [later, thisMonth].toSorted();
+  const [nextMonth] = [later, thisMonth].toSorted((a, b) => a.localeCompare(b));
   return {
     previous: first === FIRST_MONTH ? null : shiftMonth(selectedMonth, -6),
     next: first >= halfYearMonths(thisMonth)[0] ? null : nextMonth,
