@@ -5,6 +5,7 @@ import { expectSavedRecord } from "./helpers/expect-saved-record";
 import { expectUnclipped } from "./helpers/expect-unclipped";
 import { resumePage } from "./helpers/resume-page";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
+import { isDesktop } from "./helpers/viewport";
 
 test.setTimeout(150_000);
 
@@ -189,6 +190,7 @@ test("reviews income, expense, refund, transfer, and wallet balances for chosen 
 test("the month picker sits on the Reports title's row", {
   tag: "@matrix",
 }, async ({ page }) => {
+  test.skip(isDesktop(page), "Desktop Reports has no month picker");
   await signUpFreshUser(page);
   // September is the longest month name the trigger has to fit.
   await page.goto("/reports?month=2026-09");

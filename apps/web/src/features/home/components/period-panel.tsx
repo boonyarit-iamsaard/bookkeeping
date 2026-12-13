@@ -4,11 +4,11 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney } from "@/core/api/money";
-import { ChangeMark } from "@/features/home/components/change-mark";
-import { figureChange } from "@/features/home/figure-change";
-import { compareCategorySpending } from "@/features/home/home-category-comparison";
 import { createHomeQueryPlan } from "@/features/home/home-queries";
-import { useMonthComparison } from "@/features/home/hooks/use-month-comparison";
+import { compareCategorySpending } from "@/features/reports/category-comparison";
+import { ChangeMark } from "@/features/reports/components/change-mark";
+import { figureChange } from "@/features/reports/figure-change";
+import { useMonthComparison } from "@/features/reports/hooks/use-month-comparison";
 import { REPORT_FIGURE_LABELS } from "@/features/reports/report-labels";
 import {
   formatReportMonth,

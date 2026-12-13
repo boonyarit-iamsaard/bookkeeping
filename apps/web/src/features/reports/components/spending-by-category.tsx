@@ -13,6 +13,8 @@ interface SpendingByCategoryProps {
   breakdown: Readonly<CategoryBreakdown>;
   /** The chosen month, already formatted, such as "September 2026". */
   month: string;
+  /** Each parent's change against the previous month, in its own column; none without a comparison. */
+  changeOf?: (row: Readonly<CategoryRow>) => ReactNode;
 }
 
 /** A parent's fill: its hue, and the hatch that marks Uncategorized. */
@@ -27,6 +29,9 @@ function segmentClass(segment: Readonly<CategoryRow>): string {
  */
 const LEGEND_LIST_CLASS =
   "grid grid-cols-[minmax(0,1fr)_auto_auto_auto] divide-y divide-border/70";
+// With a change column between the amount and the disclosure.
+const COMPARED_LEGEND_LIST_CLASS =
+  "grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] divide-y divide-border/70";
 const LEGEND_SUBGRID_CLASS = "col-span-full grid grid-cols-subgrid";
 const LEGEND_ROW_CLASS = cn(
   LEGEND_SUBGRID_CLASS,
@@ -37,6 +42,8 @@ interface LegendRowProps {
   row: Readonly<CategoryRow>;
   /** The share stated beside the amount, when the row has one. */
   share?: ReactNode;
+  /** The change column's cell, when the legend has one. */
+  change?: ReactNode;
 }
 
 function lineName(line: Readonly<CategoryLine>, parentName: string): string {
@@ -48,7 +55,7 @@ function lineName(line: Readonly<CategoryLine>, parentName: string): string {
  * children is a disclosure that expands to the amount filed directly on it
  * and each child's, which add up to the parent.
  */
-function LegendRow({ row, share }: Readonly<LegendRowProps>) {
+function LegendRow({ row, share, change }: Readonly<LegendRowProps>) {
   const [expanded, setExpanded] = useState(false);
   const linesId = useId();
   const expandable = row.lines.length > 0;
@@ -67,6 +74,7 @@ function LegendRow({ row, share }: Readonly<LegendRowProps>) {
       </span>
       <span className="justify-self-end">{share}</span>
       <Money amount={row.spending} className="justify-self-end" />
+      {change}
       <span aria-hidden="true" className="size-4">
         {expandable && (
           <ChevronDown
@@ -145,8 +153,19 @@ function ShareOfSpending({ shareLabel }: Readonly<ShareOfSpendingProps>) {
 export function SpendingByCategory({
   breakdown,
   month,
+  changeOf,
 }: Readonly<SpendingByCategoryProps>) {
   const refundedHeadingId = useId();
+  const listClass = changeOf ? COMPARED_LEGEND_LIST_CLASS : LEGEND_LIST_CLASS;
+  function changeCell(row: Readonly<CategoryRow>) {
+    return (
+      changeOf && (
+        <span className="text-muted-foreground justify-self-end text-xs">
+          {changeOf(row)}
+        </span>
+      )
+    );
+  }
   if (breakdown.empty) {
     return (
       <p className="text-muted-foreground text-sm">No spending in {month}.</p>
@@ -174,7 +193,7 @@ export function SpendingByCategory({
         </div>
       )}
       {breakdown.segments.length > 0 && (
-        <ul className={cn(LEGEND_LIST_CLASS, "-my-3")}>
+        <ul className={cn(listClass, "-my-3")}>
           {breakdown.segments.map((segment) => (
             <LegendRow
               key={segment.id}
@@ -184,6 +203,7 @@ export function SpendingByCategory({
                   <ShareOfSpending shareLabel={segment.shareLabel} />
                 )
               }
+              change={changeCell(segment)}
             />
           ))}
         </ul>
@@ -196,9 +216,9 @@ export function SpendingByCategory({
           <h3 id={refundedHeadingId} className="text-sm font-semibold">
             More refunded than spent
           </h3>
-          <ul className={cn(LEGEND_LIST_CLASS, "-mb-3")}>
+          <ul className={cn(listClass, "-mb-3")}>
             {breakdown.moreRefundedThanSpent.map((row) => (
-              <LegendRow key={row.id} row={row} />
+              <LegendRow key={row.id} row={row} change={changeCell(row)} />
             ))}
           </ul>
         </section>

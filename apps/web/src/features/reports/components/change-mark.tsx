@@ -1,5 +1,5 @@
 import { Equal } from "lucide-react";
-import type { FigureChange } from "@/features/home/figure-change";
+import type { FigureChange } from "@/features/reports/figure-change";
 import { Money } from "@/shared/components/money";
 
 const CHANGE_ARROWS = {
