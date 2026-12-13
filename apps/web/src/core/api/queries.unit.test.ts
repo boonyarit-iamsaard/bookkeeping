@@ -25,6 +25,9 @@ const factoryInvocations = [
   reportQueries.daily("2026-09-10"),
   reportQueries.categorySpending("2026-09"),
   reportQueries.closingBalances("2026-09"),
+  reportQueries.range("2026-09-01", "2026-09-10"),
+  reportQueries.rangeCategorySpending("2026-09-01", "2026-09-10"),
+  reportQueries.days("2026-09"),
 ];
 
 function documentedReadPaths(): string[] {

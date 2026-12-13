@@ -57,7 +57,7 @@ apps/server/
     features/
       categories/         # /v1/categories: list, get, create, update, usage, remove, and provisioning retry
       health/             # Health check resource
-      reports/            # /v1/reports/monthly and /v1/reports/daily: server-calculated monthly and daily totals
+      reports/            # /v1/reports/monthly, daily, range and days: server-calculated totals for a month, a day, a date range and each day of a month
       sign-up/            # /sign-up: whether sign-up is open or closed
       transactions/       # /v1/transactions: list by numbered page, get, create, update, delete, refunds, entry defaults
       wallets/            # /v1/wallets: list with as-of balances, get, create, replace opening balances, archive, and delete
@@ -132,7 +132,7 @@ packages/application/
     testing/              # @bookkeeping/application/testing/*: fixtures shared by application and server tests
     transactions/         # @bookkeeping/application/transactions: createTransaction, updateTransaction, deleteTransaction
                           # @bookkeeping/application/transactions/reads: listTransactions, listTransactionPage, findTransaction, findExpenseRefunds, findLastUsedWalletId, listTransactionChanges
-                          # @bookkeeping/application/transactions/reports: report reads (getMonthlySummary, getDailySummary, getCategorySpending, getClosingBalances)
+                          # @bookkeeping/application/transactions/reports: report reads (getMonthlySummary, getDailySummary, getDateRangeSummary, getDailyBreakdown, getCategorySpending, getRangeCategorySpending, getClosingBalances)
     wallets/              # @bookkeeping/application/wallets: listWallets, findWallet, createWallet, deleteWallet, ...
 ```
 

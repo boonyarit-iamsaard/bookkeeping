@@ -12,9 +12,12 @@ import type {
   CategorySpending,
   ClosingBalanceEntry,
   ClosingBalances,
+  DailyBreakdown,
   DailySummary,
+  DateRangeSummary,
   MonthlySummary,
   ParentCategorySpending,
+  RangeCategorySpending,
   RangeSummary,
 } from "@bookkeeping/domain/transactions";
 import { and, asc, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
@@ -49,29 +52,41 @@ interface RangeSummaryOptions {
 }
 
 /** PostgreSQL numeric SUM returns decimal strings, preserving exact large totals. */
-async function getRangeSummary(
-  db: Database,
-  { ownerId, start, end }: Readonly<RangeSummaryOptions>,
-): Promise<RangeSummary> {
-  const [row] = await db
-    .select({
-      income: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${transactions.type} = 'income'), 0)`,
-      grossExpenses: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${transactions.type} = 'expense'), 0)`,
-      refunds: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${transactions.type} = 'refund'), 0)`,
-      transactionCount: sql<string>`count(*) filter (where ${transactions.type} != 'transfer')`,
-    })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.userId, ownerId),
-        isNull(transactions.deletedAt),
-        gte(transactions.transactionDate, start),
-        lte(transactions.transactionDate, end),
-      ),
-    );
-  if (!row) {
-    throw new Error("Summary aggregate returned no row");
-  }
+const summaryColumns = {
+  income: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${transactions.type} = 'income'), 0)`,
+  grossExpenses: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${transactions.type} = 'expense'), 0)`,
+  refunds: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${transactions.type} = 'refund'), 0)`,
+  transactionCount: sql<string>`count(*) filter (where ${transactions.type} != 'transfer')`,
+};
+
+function ownerTransactionsWithin({
+  ownerId,
+  start,
+  end,
+}: Readonly<RangeSummaryOptions>) {
+  return and(
+    eq(transactions.userId, ownerId),
+    isNull(transactions.deletedAt),
+    gte(transactions.transactionDate, start),
+    lte(transactions.transactionDate, end),
+  );
+}
+
+interface SummaryRow {
+  income: string;
+  grossExpenses: string;
+  refunds: string;
+  transactionCount: string;
+}
+
+const EMPTY_SUMMARY_ROW: SummaryRow = {
+  income: "0",
+  grossExpenses: "0",
+  refunds: "0",
+  transactionCount: "0",
+};
+
+function toRangeSummary(row: Readonly<SummaryRow>): RangeSummary {
   const income = BigInt(row.income);
   const grossExpenses = BigInt(row.grossExpenses);
   const refunds = BigInt(row.refunds);
@@ -84,6 +99,29 @@ async function getRangeSummary(
     net: income - netExpenses,
     transactionCount: Number(row.transactionCount),
   };
+}
+
+async function getRangeSummary(
+  db: Database,
+  options: Readonly<RangeSummaryOptions>,
+): Promise<RangeSummary> {
+  const [row] = await db
+    .select(summaryColumns)
+    .from(transactions)
+    .where(ownerTransactionsWithin(options));
+  if (!row) {
+    throw new Error("Summary aggregate returned no row");
+  }
+  return toRangeSummary(row);
+}
+
+/** Validated at the authenticated edge: `start` is on or before `end`. */
+export async function getDateRangeSummary(
+  db: Database,
+  options: Readonly<RangeSummaryOptions>,
+): Promise<DateRangeSummary> {
+  const summary = await getRangeSummary(db, options);
+  return { start: options.start, end: options.end, ...summary };
 }
 
 export async function getMonthlySummary(
@@ -113,6 +151,28 @@ export async function getDailySummary(
     end: date,
   });
   return { date, ...summary };
+}
+
+/** Every day of a month with its figures, so the days sum to the monthly summary. */
+export async function getDailyBreakdown(
+  db: Database,
+  { ownerId, month }: Readonly<MonthlySummaryOptions>,
+): Promise<DailyBreakdown> {
+  const { start, end } = monthBounds(month);
+  const rows = await db
+    .select({ date: transactions.transactionDate, ...summaryColumns })
+    .from(transactions)
+    .where(ownerTransactionsWithin({ ownerId, start, end }))
+    .groupBy(transactions.transactionDate);
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+  const days: DailySummary[] = [];
+  for (let date = start; date <= end; date = addDays(date, 1)) {
+    days.push({
+      date,
+      ...toRangeSummary(byDate.get(date) ?? EMPTY_SUMMARY_ROW),
+    });
+  }
+  return { month, days };
 }
 
 interface CategorySpendingRow {
@@ -165,16 +225,15 @@ function foldCategorySpending(rows: readonly Readonly<CategorySpendingRow>[]) {
 }
 
 /**
- * Category spending per expense parent (ADR 0012): the month's expenses less
+ * Category spending per expense parent (ADR 0012): the range's expenses less
  * its refunds, each counted under the expense's current category and rolled
  * up to its parent. Every expense and refund lands in exactly one category,
- * so the parents sum to the monthly summary's Net expenses by construction.
+ * so the parents sum to the range summary's Net expenses by construction.
  */
-export async function getCategorySpending(
+export async function getRangeCategorySpending(
   db: Database,
-  { ownerId, month }: Readonly<MonthlySummaryOptions>,
-): Promise<CategorySpending> {
-  const { start, end } = monthBounds(month);
+  { ownerId, start, end }: Readonly<RangeSummaryOptions>,
+): Promise<RangeCategorySpending> {
   const refundedExpenses = alias(transactions, "refunded_expenses");
   const parents = alias(categories, "parent_categories");
   const rows = await db
@@ -225,7 +284,8 @@ export async function getCategorySpending(
     );
   const parentSpending = foldCategorySpending(rows);
   return {
-    month,
+    start,
+    end,
     netExpenses: parentSpending.reduce(
       (total, parent) => total + parent.spending,
       0n,
@@ -237,6 +297,17 @@ export async function getCategorySpending(
     ),
     parents: parentSpending,
   };
+}
+
+export async function getCategorySpending(
+  db: Database,
+  { ownerId, month }: Readonly<MonthlySummaryOptions>,
+): Promise<CategorySpending> {
+  const { netExpenses, shareBase, parents } = await getRangeCategorySpending(
+    db,
+    { ownerId, ...monthBounds(month) },
+  );
+  return { month, netExpenses, shareBase, parents };
 }
 
 interface ClosingBalancesOptions extends MonthlySummaryOptions {

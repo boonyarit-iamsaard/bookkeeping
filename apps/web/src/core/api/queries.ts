@@ -190,6 +190,36 @@ export const reportQueries = {
         apiClient.GET("/v1/reports/category-spending", { params, signal }),
     });
   },
+  /** The figures of an inclusive range of Bangkok dates. */
+  range(start: string, end: string) {
+    return createReadQuery({
+      path: "/v1/reports/range",
+      params: { query: { start, end } },
+      read: (params, signal) =>
+        apiClient.GET("/v1/reports/range", { params, signal }),
+    });
+  },
+  /** Category spending over an inclusive range of Bangkok dates. */
+  rangeCategorySpending(start: string, end: string) {
+    return createReadQuery({
+      path: "/v1/reports/category-spending/range",
+      params: { query: { start, end } },
+      read: (params, signal) =>
+        apiClient.GET("/v1/reports/category-spending/range", {
+          params,
+          signal,
+        }),
+    });
+  },
+  /** Every day of a month with its figures. */
+  days(month: string) {
+    return createReadQuery({
+      path: "/v1/reports/days",
+      params: { query: { month } },
+      read: (params, signal) =>
+        apiClient.GET("/v1/reports/days", { params, signal }),
+    });
+  },
   /** The month's daily totals, with one wallet's figures when `walletId` is given. */
   closingBalances(month: string, walletId?: string) {
     return createReadQuery({

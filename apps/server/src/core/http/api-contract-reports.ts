@@ -5,6 +5,11 @@ import {
   dailyReportResponseSchema,
   monthlyReportResponseSchema,
 } from "../../features/reports/report.routes.js";
+import {
+  dailyBreakdownResponseSchema,
+  rangeCategorySpendingResponseSchema,
+  rangeReportResponseSchema,
+} from "../../features/reports/report-range.routes.js";
 
 interface ReportExchange {
   operationId: string;
@@ -51,6 +56,31 @@ export async function recordReportExchanges({
     response: await call({
       path: `/v1/reports/category-spending?month=${month}`,
     }),
+  });
+  record({
+    operationId: "getRangeReport",
+    method: "get",
+    path: "/v1/reports/range",
+    schema: rangeReportResponseSchema,
+    response: await call({
+      path: `/v1/reports/range?start=${month}-01&end=${month}-02`,
+    }),
+  });
+  record({
+    operationId: "getRangeCategorySpending",
+    method: "get",
+    path: "/v1/reports/category-spending/range",
+    schema: rangeCategorySpendingResponseSchema,
+    response: await call({
+      path: `/v1/reports/category-spending/range?start=${month}-01&end=${month}-02`,
+    }),
+  });
+  record({
+    operationId: "getDailyBreakdown",
+    method: "get",
+    path: "/v1/reports/days",
+    schema: dailyBreakdownResponseSchema,
+    response: await call({ path: `/v1/reports/days?month=${month}` }),
   });
   record({
     operationId: "getClosingBalances",

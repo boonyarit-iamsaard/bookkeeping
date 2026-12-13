@@ -168,6 +168,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/category-spending/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a date range's spending by category
+         * @description The signed-in owner's Category spending for an inclusive range of Bangkok calendar dates, `start` through `end` in YYYY-MM-DD form, with the same rules and shape as the month's Category spending: expenses dated in the range less refunds dated in the range, each counted under its expense's current category and rolled up to the parent, summing to netExpenses, the date-range report's Net expenses for the same range. A missing, malformed or impossible date, or a start after the end, is a bad request.
+         */
+        get: operations["getRangeCategorySpending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/closing-balances": {
         parameters: {
             query?: never;
@@ -208,6 +228,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a month's figures day by day
+         * @description The signed-in owner's daily report for every day of one month in YYYY-MM form, oldest first, in one response. Each day follows the daily report's rules, a day with no counted transactions reports zeros, and the days' figures sum to the monthly report's. A malformed or impossible month is a bad request.
+         */
+        get: operations["getDailyBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/monthly": {
         parameters: {
             query?: never;
@@ -220,6 +260,26 @@ export interface paths {
          * @description The signed-in owner's server-calculated totals for one month in YYYY-MM form: income, gross expenses, refunds, net expenses, and net as exact Money objects beside the number of counted transactions. Totals follow Bangkok calendar dates, so a refund counts in the month of its own transaction date, while transfers and opening balances never count. A month with no counted transactions reports every amount as zero with a transaction count of zero; aggregates stay exact beyond JavaScript's safe integers. A malformed or impossible month is a bad request.
          */
         get: operations["getMonthlyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a date-range report
+         * @description The signed-in owner's server-calculated totals for an inclusive range of Bangkok calendar dates, `start` through `end` in YYYY-MM-DD form, with the same figures and rules as the monthly and daily reports: income, gross expenses, refunds, net expenses, and net as exact Money objects beside the number of counted transactions. A range may span months. A refund counts on its own transaction date, while transfers and opening balances never count. A range with no counted transactions reports every amount as zero with a transaction count of zero; aggregates stay exact beyond JavaScript's safe integers. A missing, malformed or impossible date, or a start after the end, is a bad request.
+         */
+        get: operations["getRangeReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -585,6 +645,10 @@ export interface components {
         };
         /** @enum {string} */
         Currency: "THB";
+        DailyBreakdown: {
+            days: components["schemas"]["DailyReport"][];
+            month: string;
+        };
         DailyReport: {
             /** Format: date */
             date: string;
@@ -660,6 +724,27 @@ export interface components {
         };
         ProvisioningOutcome: {
             seededKinds: ("income" | "expense")[];
+        };
+        RangeCategorySpending: {
+            /** Format: date */
+            end: string;
+            netExpenses: components["schemas"]["Money"];
+            parents: components["schemas"]["ParentCategorySpending"][];
+            shareBase: components["schemas"]["Money"];
+            /** Format: date */
+            start: string;
+        };
+        RangeReport: {
+            /** Format: date */
+            end: string;
+            grossExpenses: components["schemas"]["Money"];
+            income: components["schemas"]["Money"];
+            net: components["schemas"]["Money"];
+            netExpenses: components["schemas"]["Money"];
+            refunds: components["schemas"]["Money"];
+            /** Format: date */
+            start: string;
+            transactionCount: number;
         };
         RefundsExistProblem: {
             /** @constant */
@@ -1455,6 +1540,56 @@ export interface operations {
             };
         };
     };
+    getRangeCategorySpending: {
+        parameters: {
+            query: {
+                end: string;
+                start: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner's spending by parent category */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RangeCategorySpending"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     getClosingBalances: {
         parameters: {
             query: {
@@ -1563,6 +1698,55 @@ export interface operations {
             };
         };
     };
+    getDailyBreakdown: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner's figures for each day of the month */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyBreakdown"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     getMonthlyReport: {
         parameters: {
             query: {
@@ -1581,6 +1765,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthlyReport"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getRangeReport: {
+        parameters: {
+            query: {
+                end: string;
+                start: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner's report for the date range */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RangeReport"];
                 };
             };
             /** @description Bad request */

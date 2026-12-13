@@ -225,6 +225,18 @@ export interface DailySummary extends RangeSummary {
   date: string;
 }
 
+/** The figures of an inclusive range of Bangkok calendar dates. */
+export interface DateRangeSummary extends RangeSummary {
+  start: string;
+  end: string;
+}
+
+/** Every day of a month with its figures, oldest first. */
+export interface DailyBreakdown {
+  month: string;
+  days: readonly DailySummary[];
+}
+
 /** One child category's Category spending for a month; it may be negative. */
 export interface ChildCategorySpending {
   id: string;
@@ -247,9 +259,18 @@ export interface ParentCategorySpending {
   children: readonly ChildCategorySpending[];
 }
 
-export interface CategorySpending {
+export interface CategorySpending extends CategorySpendingFigures {
   month: string;
-  /** The sum of every parent's spending: the month's Net expenses. */
+}
+
+/** Category spending for an inclusive range of Bangkok calendar dates. */
+export interface RangeCategorySpending extends CategorySpendingFigures {
+  start: string;
+  end: string;
+}
+
+export interface CategorySpendingFigures {
+  /** The sum of every parent's spending: the period's Net expenses. */
   netExpenses: bigint;
   /**
    * The Category share base: the sum of the parents whose spending is above
