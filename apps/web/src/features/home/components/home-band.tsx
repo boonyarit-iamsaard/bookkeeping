@@ -4,15 +4,15 @@ import { useId } from "react";
 import type { ApiMoney } from "@/core/api/money";
 import { parseApiMoney, presentApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
-import { ChangeMark } from "@/features/home/components/change-mark";
-import { figureChange } from "@/features/home/figure-change";
 import { createHomeQueryPlan } from "@/features/home/home-queries";
-import { useMonthComparison } from "@/features/home/hooks/use-month-comparison";
 import {
   SPARKLINE_HEIGHT,
   SPARKLINE_WIDTH,
   sparklinePaths,
 } from "@/features/home/sparkline";
+import { ChangeMark } from "@/features/reports/components/change-mark";
+import { figureChange } from "@/features/reports/figure-change";
+import { useMonthComparison } from "@/features/reports/hooks/use-month-comparison";
 import { REPORT_FIGURE_LABELS } from "@/features/reports/report-labels";
 import {
   formatReportMonthShort,

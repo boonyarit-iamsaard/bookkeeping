@@ -1,13 +1,15 @@
 import type { CalendarDate } from "@bookkeeping/domain/dates";
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import type { ApiMoney } from "@/core/api/money";
-import { createHomeQueryPlan } from "@/features/home/home-queries";
-import { formatComparisonRange } from "@/features/home/same-point-last-month";
 import type { CategorySpending } from "@/features/reports/category-breakdown";
+import { createMonthComparisonQueries } from "@/features/reports/month-comparison-queries";
 import { formatReportMonthShort } from "@/features/reports/report-month";
+import { formatComparisonRange } from "@/features/reports/same-point-last-month";
 
 interface ComparedFigures {
   income: ApiMoney;
+  grossExpenses: ApiMoney;
+  refunds: ApiMoney;
   netExpenses: ApiMoney;
   net: ApiMoney;
   transactionCount: number;
@@ -26,7 +28,7 @@ export interface MonthComparisonPeriod {
  * so the comparison is hidden rather than shown against nothing.
  */
 export function useMonthComparison(today: CalendarDate, month: string) {
-  const plan = createHomeQueryPlan(today).monthComparison(month);
+  const plan = createMonthComparisonQueries(today, month);
   const { data: report } = useSuspenseQuery(plan.report);
   const { data: categorySpending } = useSuspenseQuery(plan.categorySpending);
   // A list of one or none per read, empty when its comparison does not apply.

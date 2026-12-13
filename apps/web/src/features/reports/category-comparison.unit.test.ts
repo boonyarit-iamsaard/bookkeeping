@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { CategorySpending } from "@/features/reports/category-breakdown";
-import { compareCategorySpending } from "./home-category-comparison";
+import { compareCategorySpending } from "./category-comparison";
 
 function spendingOf(
   month: string,

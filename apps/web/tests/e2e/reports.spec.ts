@@ -186,9 +186,7 @@ test("reviews income, expense, refund, transfer, and wallet balances for chosen 
   );
 });
 
-test("the month picker sits on the Reports title's row", {
-  tag: "@matrix",
-}, async ({ page }) => {
+test("the month picker sits on the Reports title's row", async ({ page }) => {
   await signUpFreshUser(page);
   // September is the longest month name the trigger has to fit.
   await page.goto("/reports?month=2026-09");
