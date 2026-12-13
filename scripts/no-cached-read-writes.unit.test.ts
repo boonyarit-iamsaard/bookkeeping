@@ -87,7 +87,8 @@ it("reports cached-read writes in the web app except refresh-after-write and tes
       (result) => result,
       (error: { stdout: string; stderr: string }) => error,
     );
-    const report = stdout + stderr;
+    // Biome prints Windows paths with backslashes.
+    const report = (stdout + stderr).replaceAll("\\", "/");
 
     for (const method of forbidden) {
       expect(report, report).toContain(`${method}.ts:1:`);
