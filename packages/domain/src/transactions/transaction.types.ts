@@ -225,7 +225,19 @@ export interface DailySummary extends RangeSummary {
   date: string;
 }
 
-/** One child category's Category spending for a month; it may be negative. */
+/** The figures of an inclusive range of Bangkok calendar dates. */
+export interface DateRangeSummary extends RangeSummary {
+  start: string;
+  end: string;
+}
+
+/** Every day of a month with its figures, oldest first. */
+export interface DailyBreakdown {
+  month: string;
+  days: readonly DailySummary[];
+}
+
+/** One child category's Category spending for a month or date range; it may be negative. */
 export interface ChildCategorySpending {
   id: string;
   name: string;
@@ -233,7 +245,7 @@ export interface ChildCategorySpending {
   spending: bigint;
 }
 
-/** One expense parent's Category spending for a month; it may be negative. */
+/** One expense parent's Category spending for a month or date range; it may be negative. */
 export interface ParentCategorySpending {
   id: string;
   name: string;
@@ -243,13 +255,22 @@ export interface ParentCategorySpending {
   spending: bigint;
   /** The amount filed directly on the parent rather than a child. */
   directSpending: bigint;
-  /** Children with activity in the month, in category order. */
+  /** Children with activity in the period, in category order. */
   children: readonly ChildCategorySpending[];
 }
 
-export interface CategorySpending {
+export interface CategorySpending extends CategorySpendingFigures {
   month: string;
-  /** The sum of every parent's spending: the month's Net expenses. */
+}
+
+/** Category spending for an inclusive range of Bangkok calendar dates. */
+export interface RangeCategorySpending extends CategorySpendingFigures {
+  start: string;
+  end: string;
+}
+
+export interface CategorySpendingFigures {
+  /** The sum of every parent's spending: the period's Net expenses. */
   netExpenses: bigint;
   /**
    * The Category share base: the sum of the parents whose spending is above
@@ -257,7 +278,7 @@ export interface CategorySpending {
    * and is zero when no parent is positive.
    */
   shareBase: bigint;
-  /** Parents with activity in the month, in category order, Uncategorized last. */
+  /** Parents with activity in the period, in category order, Uncategorized last. */
   parents: readonly ParentCategorySpending[];
 }
 

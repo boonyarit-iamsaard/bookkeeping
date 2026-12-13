@@ -12,6 +12,7 @@ import {
 } from "@bookkeeping/domain/dates";
 import type {
   CategorySpending,
+  CategorySpendingFigures,
   ClosingBalances,
   DailySummary,
   MonthlySummary,
@@ -32,8 +33,8 @@ import type { QueryValidatedInput } from "../../core/http/request-validation.js"
 import { createQueryMiddleware } from "../../core/http/request-validation.js";
 import { answerRead } from "../../core/http/resource-answers.js";
 
-/** The figures a month and a day report alike. */
-const reportFiguresShape = {
+/** The figures a month, a day and a date range report alike. */
+export const reportFiguresShape = {
   income: moneySchema,
   grossExpenses: moneySchema,
   refunds: moneySchema,
@@ -64,11 +65,14 @@ const monthlyReportQueryMiddleware = createQueryMiddleware(
   monthlyReportQuerySchema,
 );
 
+/** A real Bangkok calendar date in YYYY-MM-DD form, as every report query takes it. */
+export const reportDateSchema = z
+  .string()
+  .regex(DATE_PATTERN)
+  .refine((value) => value >= "0001-01-01" && parseCalendarDate(value).ok);
+
 export const dailyReportQuerySchema = z.strictObject({
-  date: z
-    .string()
-    .regex(DATE_PATTERN)
-    .refine((value) => value >= "0001-01-01" && parseCalendarDate(value).ok),
+  date: reportDateSchema,
 });
 
 const dailyReportQueryMiddleware = createQueryMiddleware(
@@ -83,11 +87,11 @@ const closingBalancesQueryMiddleware = createQueryMiddleware(
   closingBalancesQuerySchema,
 );
 
-function presentThb(amountInMinorUnits: bigint) {
+export function presentThb(amountInMinorUnits: bigint) {
   return presentMoney({ amountInMinorUnits, currency: "THB" });
 }
 
-function presentReportFigures(summary: Readonly<RangeSummary>) {
+export function presentReportFigures(summary: Readonly<RangeSummary>) {
   // The schema constrains every transaction to THB, so the totals carry it.
   return {
     income: presentThb(summary.income),
@@ -117,33 +121,38 @@ export function presentDailyReport(
   return { date: summary.date, ...presentReportFigures(summary) };
 }
 
+/** What Category spending reports for a month and for a date range alike. */
+export const categorySpendingFiguresShape = {
+  netExpenses: moneySchema,
+  shareBase: moneySchema,
+  parents: z.array(
+    z
+      .object({
+        id: z.uuid(),
+        name: z.string(),
+        sortOrder: z.number().int(),
+        isUncategorized: z.boolean(),
+        spending: moneySchema,
+        directSpending: moneySchema,
+        children: z.array(
+          z
+            .object({
+              id: z.uuid(),
+              name: z.string(),
+              sortOrder: z.number().int(),
+              spending: moneySchema,
+            })
+            .meta({ id: "ChildCategorySpending" }),
+        ),
+      })
+      .meta({ id: "ParentCategorySpending" }),
+  ),
+};
+
 export const categorySpendingResponseSchema = z
   .object({
     month: z.string().regex(/^\d{4}-\d{2}$/),
-    netExpenses: moneySchema,
-    shareBase: moneySchema,
-    parents: z.array(
-      z
-        .object({
-          id: z.uuid(),
-          name: z.string(),
-          sortOrder: z.number().int(),
-          isUncategorized: z.boolean(),
-          spending: moneySchema,
-          directSpending: moneySchema,
-          children: z.array(
-            z
-              .object({
-                id: z.uuid(),
-                name: z.string(),
-                sortOrder: z.number().int(),
-                spending: moneySchema,
-              })
-              .meta({ id: "ChildCategorySpending" }),
-          ),
-        })
-        .meta({ id: "ParentCategorySpending" }),
-    ),
+    ...categorySpendingFiguresShape,
   })
   .meta({ id: "CategorySpending" });
 
@@ -151,12 +160,11 @@ export type CategorySpendingResponse = z.infer<
   typeof categorySpendingResponseSchema
 >;
 
-export function presentCategorySpending(
-  spending: Readonly<CategorySpending>,
-): CategorySpendingResponse {
+export function presentCategorySpendingFigures(
+  spending: Readonly<CategorySpendingFigures>,
+) {
   // The schema constrains every transaction to THB, so the totals carry it.
   return {
-    month: spending.month,
     netExpenses: presentThb(spending.netExpenses),
     shareBase: presentThb(spending.shareBase),
     parents: spending.parents.map((parent) => ({
@@ -173,6 +181,15 @@ export function presentCategorySpending(
         spending: presentThb(child.spending),
       })),
     })),
+  };
+}
+
+export function presentCategorySpending(
+  spending: Readonly<CategorySpending>,
+): CategorySpendingResponse {
+  return {
+    month: spending.month,
+    ...presentCategorySpendingFigures(spending),
   };
 }
 

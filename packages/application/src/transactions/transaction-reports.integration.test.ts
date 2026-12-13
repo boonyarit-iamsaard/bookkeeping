@@ -3,6 +3,7 @@ import { setupTestDatabase } from "@bookkeeping/database/testing";
 import { describe, expect, test } from "vitest";
 import { listCategories } from "../categories/category-reads";
 import { insertTransaction } from "../testing/transaction-fixture";
+import type { OwnerFixture } from "../testing/transaction-suite-fixture";
 import {
   recordExpense,
   setupOwner,
@@ -15,8 +16,11 @@ import {
 } from "./transaction";
 import {
   getCategorySpending,
+  getDailyBreakdown,
   getDailySummary,
+  getDateRangeSummary,
   getMonthlySummary,
+  getRangeCategorySpending,
 } from "./transaction-reports";
 
 const { withRollback } = setupTestDatabase();
@@ -426,6 +430,189 @@ describe("getCategorySpending share base", () => {
 
       expect(spending.parents).toEqual([]);
       expect(spending.shareBase).toBe(0n);
+    });
+  });
+});
+
+/**
+ * An income on Sep 30, an expense on Oct 2 refunded on Oct 3, a transfer on
+ * Oct 2, and expenses either side of Sep 30 – Oct 2.
+ */
+async function recordAcrossMonths(db: Database, owner: Readonly<OwnerFixture>) {
+  interface Row {
+    type: "income" | "expense";
+    amount: bigint;
+    transactionDate: string;
+  }
+  const row = ({ type, amount, transactionDate }: Row) => ({
+    ownerId: owner.ownerId,
+    type,
+    walletId: owner.cashId,
+    categoryId: type === "income" ? owner.incomeId : owner.childId,
+    amount,
+    transactionDate,
+  });
+  await insertTransaction(
+    db,
+    row({ type: "income", amount: 100_000n, transactionDate: "2026-09-30" }),
+  );
+  const expense = await insertTransaction(
+    db,
+    row({ type: "expense", amount: 30_000n, transactionDate: "2026-10-02" }),
+  );
+  await insertTransaction(db, {
+    ownerId: owner.ownerId,
+    type: "refund",
+    walletId: owner.bankId,
+    refundOfTransactionId: expense,
+    amount: 1_000n,
+    transactionDate: "2026-10-03",
+  });
+  await insertTransaction(db, {
+    ownerId: owner.ownerId,
+    type: "transfer",
+    walletId: owner.cashId,
+    destinationWalletId: owner.bankId,
+    amount: 50_000n,
+    transactionDate: "2026-10-02",
+  });
+  await insertTransaction(
+    db,
+    row({ type: "expense", amount: 7_000n, transactionDate: "2026-09-29" }),
+  );
+  await insertTransaction(
+    db,
+    row({ type: "expense", amount: 9_000n, transactionDate: "2026-10-31" }),
+  );
+}
+
+describe("getDateRangeSummary", () => {
+  test("includes both ends across a month boundary, a refund on its own date, and never a transfer", async () => {
+    await withRollback(async (db) => {
+      const owner = await setupOwner(db);
+      await recordAcrossMonths(db, owner);
+
+      expect(
+        await getDateRangeSummary(db, {
+          ownerId: owner.ownerId,
+          start: "2026-09-30",
+          end: "2026-10-02",
+        }),
+      ).toEqual({
+        start: "2026-09-30",
+        end: "2026-10-02",
+        income: 100_000n,
+        grossExpenses: 30_000n,
+        refunds: 0n,
+        netExpenses: 30_000n,
+        net: 70_000n,
+        transactionCount: 2,
+      });
+      expect(
+        await getDateRangeSummary(db, {
+          ownerId: owner.ownerId,
+          start: "2026-10-03",
+          end: "2026-10-03",
+        }),
+      ).toMatchObject({ refunds: 1_000n, netExpenses: -1_000n });
+    });
+  });
+
+  test("reports an empty range as zeros", async () => {
+    await withRollback(async (db) => {
+      const owner = await setupOwner(db);
+
+      expect(
+        await getDateRangeSummary(db, {
+          ownerId: owner.ownerId,
+          start: "2026-09-10",
+          end: "2026-09-20",
+        }),
+      ).toEqual({
+        start: "2026-09-10",
+        end: "2026-09-20",
+        income: 0n,
+        grossExpenses: 0n,
+        refunds: 0n,
+        netExpenses: 0n,
+        net: 0n,
+        transactionCount: 0,
+      });
+    });
+  });
+});
+
+describe("getDailyBreakdown", () => {
+  test("covers every day of the month, and the days sum to the monthly summary", async () => {
+    await withRollback(async (db) => {
+      const owner = await setupOwner(db);
+      await recordAcrossMonths(db, owner);
+
+      const { month, days } = await getDailyBreakdown(db, {
+        ownerId: owner.ownerId,
+        month: "2026-10",
+      });
+      const monthly = await getMonthlySummary(db, {
+        ownerId: owner.ownerId,
+        month: "2026-10",
+      });
+
+      expect(month).toBe("2026-10");
+      expect(days).toHaveLength(31);
+      expect(days[0]?.date).toBe("2026-10-01");
+      expect(days.at(-1)?.date).toBe("2026-10-31");
+      expect(days[2]).toMatchObject({
+        date: "2026-10-03",
+        netExpenses: -1_000n,
+        transactionCount: 1,
+      });
+      expect(days[3]).toMatchObject({ netExpenses: 0n, transactionCount: 0 });
+      expect(monthly.netExpenses).toBe(38_000n);
+      expect(days.reduce((total, day) => total + day.netExpenses, 0n)).toBe(
+        38_000n,
+      );
+    });
+  });
+});
+
+describe("getRangeCategorySpending", () => {
+  test("over a whole month equals the month's Category spending", async () => {
+    await withRollback(async (db) => {
+      const owner = await setupOwner(db);
+      await recordAcrossMonths(db, owner);
+
+      const { month, ...monthFigures } = await getCategorySpending(db, {
+        ownerId: owner.ownerId,
+        month: "2026-10",
+      });
+
+      expect(month).toBe("2026-10");
+      expect(monthFigures.netExpenses).toBe(38_000n);
+      expect(
+        await getRangeCategorySpending(db, {
+          ownerId: owner.ownerId,
+          start: "2026-10-01",
+          end: "2026-10-31",
+        }),
+      ).toEqual({ start: "2026-10-01", end: "2026-10-31", ...monthFigures });
+    });
+  });
+
+  test("counts only the range's own days, a refund on its own date", async () => {
+    await withRollback(async (db) => {
+      const owner = await setupOwner(db);
+      await recordAcrossMonths(db, owner);
+
+      const spending = await getRangeCategorySpending(db, {
+        ownerId: owner.ownerId,
+        start: "2026-09-29",
+        end: "2026-10-02",
+      });
+
+      expect(spending.netExpenses).toBe(37_000n);
+      expect(spending.parents).toEqual([
+        expect.objectContaining({ id: owner.parentId, spending: 37_000n }),
+      ]);
     });
   });
 });

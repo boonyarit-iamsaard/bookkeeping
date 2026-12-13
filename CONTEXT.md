@@ -88,12 +88,20 @@ _Avoid_: Profit, savings
 The calendar month a report covers, written `YYYY-MM`, from `0001-01` onward. Each report month's figures cover the Transaction dates inside it.
 _Avoid_: Reporting period
 
+**Month to date**:
+The current Report month's figures from its first day through Today.
+_Avoid_: This month, when it means the month to date
+
+**Same point last month**:
+The previous Report month's figures from its first day through the same day of the month as Today, or through its last day when it is shorter. Month-to-date figures are compared against it, never against the whole previous month.
+_Avoid_: Last month, when it means only part of it
+
 **Category spending**:
-A month's net expenses for one expense category, with an expense and its refunds counted under the expense's current category.
+A month's, or any date range's, net expenses for one expense category, with an expense and its refunds counted under the expense's current category.
 _Avoid_: Category expenses, budget usage
 
 **Category share base**:
-A month's positive Category spending summed across expense parent categories; each parent's share of the month's spending is measured against it. Parents whose refunds outran their spending are left out, so it may exceed Net expenses, and it is zero when no parent has positive spending.
+A month's or date range's positive Category spending summed across expense parent categories; each parent's share of that period's spending is measured against it. Parents whose refunds outran their spending are left out, so it may exceed Net expenses, and it is zero when no parent has positive spending.
 _Avoid_: Positive spending, gross category spending
 
 **Transfer**:

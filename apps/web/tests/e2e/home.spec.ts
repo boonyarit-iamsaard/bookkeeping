@@ -183,6 +183,10 @@ test("moving between summary cards shifts nothing around them", async ({
 test("with no wallets Home offers only wallet creation", {
   tag: "@matrix",
 }, async ({ page }) => {
+  test.skip(
+    isDesktop(page),
+    "Desktop keeps its layout with an empty state per card (home-desktop.spec.ts)",
+  );
   await signUpFreshUser(page);
   await page.goto("/");
 
@@ -222,11 +226,11 @@ test("loads without sample money, then reads an empty ledger as empty", {
     page.getByRole("main", { name: "Loading" }).getByText(/฿/),
   ).toHaveCount(0);
 
-  // Phone reads the day's card; desktop reads this month's tiles instead.
+  // Phone reads the day's card; desktop reads this month's Net in the band.
   const figures = isDesktop(page)
     ? page.getByRole("region", { name: "Net", exact: true })
     : page.getByRole("region", { name: "Today" });
-  await expect(figures).toContainText(/Net\s*฿0\.00/);
+  await expect(figures).toContainText(/Net[^฿]*฿0\.00/);
   const recent = page.getByRole("region", { name: "Recent transactions" });
   await expect(recent).toContainText("No transactions yet");
   await expect(recent.getByRole("listitem")).toHaveCount(0);

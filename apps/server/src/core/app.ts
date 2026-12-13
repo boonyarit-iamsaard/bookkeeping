@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { createCategoryRoutes } from "../features/categories/category.routes.js";
 import { healthRoutes } from "../features/health/health.routes.js";
 import { createReportRoutes } from "../features/reports/report.routes.js";
+import { createRangeReportRoutes } from "../features/reports/report-range.routes.js";
 import { createSignUpRoutes } from "../features/sign-up/sign-up.routes.js";
 import { createTagRoutes } from "../features/tags/tag.routes.js";
 import { createTransactionRoutes } from "../features/transactions/transaction.routes.js";
@@ -58,6 +59,7 @@ export function createApp({
   app.route("/v1", createTagRoutes(db));
   app.route("/v1", createTransactionRoutes(db));
   app.route("/v1", createReportRoutes(db));
+  app.route("/v1", createRangeReportRoutes(db));
   registerOpenApiDocument(app);
 
   return app;

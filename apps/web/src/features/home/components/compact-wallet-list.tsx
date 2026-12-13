@@ -45,6 +45,12 @@ export function CompactWalletList({
         </Link>
       }
     >
+      {wallets.length === 0 && archivedCount === 0 && (
+        <Link to="/wallets/new" className={cn(sectionLinkClass, "self-start")}>
+          Add your first wallet
+          <ArrowRight aria-hidden="true" strokeWidth={2} className="size-3.5" />
+        </Link>
+      )}
       {wallets.length > 0 && (
         <ul className="divide-border/70 divide-y">
           {wallets.map((wallet) => (
