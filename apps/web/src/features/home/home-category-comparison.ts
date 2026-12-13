@@ -28,6 +28,7 @@ export interface CategoryComparison {
   hiddenCount: number;
 }
 
+type SpendingParents = Pick<CategorySpending, "netExpenses" | "parents">;
 type Parent = CategorySpending["parents"][number];
 
 function compareDescending(first: bigint, second: bigint) {
@@ -39,8 +40,8 @@ function compareDescending(first: bigint, second: bigint) {
 
 /** This month's Category spending beside last month's, parent by parent. */
 export function compareCategorySpending(
-  current: Readonly<CategorySpending>,
-  previous: Readonly<CategorySpending>,
+  current: Readonly<SpendingParents>,
+  previous: Readonly<SpendingParents>,
 ): CategoryComparison {
   const zero = presentApiMoney({
     amountInMinorUnits: 0n,
