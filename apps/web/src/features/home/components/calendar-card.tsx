@@ -83,9 +83,9 @@ function DaysCalendar({
   const leading = (new Date(`${data.month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
   return (
     <>
-      <fieldset className="@container m-0 min-w-0 border-0 p-0">
+      <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="sr-only">Choose a day to read</legend>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((weekday) => (
             <span
               key={weekday}
@@ -122,7 +122,7 @@ function DaysCalendar({
                 aria-label={label}
                 onClick={() => onChoose(date)}
                 className={cn(
-                  "focus-visible:ring-ring/45 flex h-13 min-w-0 flex-col justify-between rounded-[10px] px-1.5 py-2 text-left transition-shadow duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none @[30rem]:px-2.25",
+                  "focus-visible:ring-ring/45 flex h-13 min-w-0 flex-col justify-between rounded-[10px] px-1 py-2 text-left transition-shadow duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none",
                   isFuture
                     ? "border-border border border-dashed"
                     : HEAT_CLASSES[heatLevel(amount, largest)],
@@ -141,7 +141,7 @@ function DaysCalendar({
                   {Number(date.slice(8))}
                 </span>
                 {amount !== 0n && (
-                  // shortcut: a single day of ฿1,000,000 or more can still truncate in the narrowest card; its label and the day panel keep the exact figure.
+                  // shortcut: a day of ฿100,000 or more truncates at 1024; its label and the day panel keep the exact figure. Upgrade if six-figure days are common.
                   <span
                     aria-hidden="true"
                     className="money truncate text-xs font-semibold"
