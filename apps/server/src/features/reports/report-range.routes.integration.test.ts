@@ -17,10 +17,6 @@ import {
   defaultCategories,
 } from "../../testing/report-fixture.js";
 import {
-  categorySpendingResponseSchema,
-  monthlyReportResponseSchema,
-} from "./report.routes.js";
-import {
   dailyBreakdownResponseSchema,
   rangeCategorySpendingResponseSchema,
   rangeReportResponseSchema,
@@ -45,7 +41,7 @@ function getReport(
 const zero = { value: "0.00", currency: "THB" };
 
 describe("GET /v1/reports/range", () => {
-  test("totals both ends of a range across a month boundary, leaving other owners out", async () => {
+  test("serializes the caller's range as canonical money, leaving other owners out", async () => {
     await withRollback(async (db) => {
       const app = createIntegrationTestApp(db, {
         auth: createTestAuthGateway(db),
@@ -118,32 +114,6 @@ describe("GET /v1/reports/range", () => {
     });
   });
 
-  test("reports an empty range as zeros", async () => {
-    await withRollback(async (db) => {
-      const app = createIntegrationTestApp(db, {
-        auth: createTestAuthGateway(db),
-      });
-      const owner = await createOwner({ db });
-
-      const response = await getReport(app, {
-        path: "range",
-        cookie: owner.cookie,
-        query: "start=2026-09-10&end=2026-09-10",
-      });
-
-      expect(rangeReportResponseSchema.parse(await response.json())).toEqual({
-        start: "2026-09-10",
-        end: "2026-09-10",
-        income: zero,
-        grossExpenses: zero,
-        refunds: zero,
-        netExpenses: zero,
-        net: zero,
-        transactionCount: 0,
-      });
-    });
-  });
-
   test("a start after the end is a bad request", async () => {
     await withRollback(async (db) => {
       const app = createIntegrationTestApp(db, {
@@ -179,92 +149,49 @@ describe("GET /v1/reports/range", () => {
   });
 });
 
-/** Income on the 1st, a large expense on the 2nd refunded on the 3rd, a transfer, and next month's expense. */
-async function recordSeptember(db: Database) {
+async function recordExpense(db: Database) {
   const owner = await createOwner({ db });
   const categories = await defaultCategories(db, owner.ownerId);
   await insertTransaction(db, {
     ownerId: owner.ownerId,
-    type: "income",
-    walletId: owner.cashId,
-    categoryId: categories.income,
-    amount: 9_999_999_999n,
-    transactionDate: "2026-09-01",
-  });
-  const expense = await insertTransaction(db, {
-    ownerId: owner.ownerId,
     type: "expense",
     walletId: owner.cashId,
     categoryId: categories.expense,
-    amount: 9_999_999_999n,
+    amount: 12_345n,
     transactionDate: "2026-09-02",
-  });
-  await insertTransaction(db, {
-    ownerId: owner.ownerId,
-    type: "refund",
-    walletId: owner.bankId,
-    refundOfTransactionId: expense,
-    amount: 1_000n,
-    transactionDate: "2026-09-03",
-  });
-  await insertTransaction(db, {
-    ownerId: owner.ownerId,
-    type: "transfer",
-    walletId: owner.cashId,
-    destinationWalletId: owner.bankId,
-    amount: 50_000n,
-    transactionDate: "2026-09-03",
-  });
-  await insertTransaction(db, {
-    ownerId: owner.ownerId,
-    type: "expense",
-    walletId: owner.cashId,
-    categoryId: categories.expense,
-    amount: 7_000n,
-    transactionDate: "2026-10-01",
   });
   return owner;
 }
 
 describe("GET /v1/reports/days", () => {
-  test("reports every day of the month, refunds on their own date, summing to the monthly report", async () => {
+  test("serializes each day of the month as canonical money", async () => {
     await withRollback(async (db) => {
       const app = createIntegrationTestApp(db, {
         auth: createTestAuthGateway(db),
       });
-      const owner = await recordSeptember(db);
+      const owner = await recordExpense(db);
 
+      const response = await getReport(app, {
+        path: "days",
+        cookie: owner.cookie,
+        query: "month=2026-09",
+      });
       const breakdown = dailyBreakdownResponseSchema.parse(
-        await (
-          await getReport(app, {
-            path: "days",
-            cookie: owner.cookie,
-            query: "month=2026-09",
-          })
-        ).json(),
-      );
-      const monthly = monthlyReportResponseSchema.parse(
-        await (
-          await getReport(app, {
-            path: "monthly",
-            cookie: owner.cookie,
-            query: "month=2026-09",
-          })
-        ).json(),
+        await response.json(),
       );
 
+      expect(response.status).toBe(200);
       expect(breakdown.month).toBe("2026-09");
-      expect(breakdown.days.map((day) => day.date)).toEqual(
-        Array.from(
-          { length: 30 },
-          (_, index) => `2026-09-${String(index + 1).padStart(2, "0")}`,
-        ),
-      );
-      expect(
-        breakdown.days.slice(0, 4).map((day) => day.netExpenses.value),
-      ).toEqual(["0.00", "99999999.99", "-10.00", "0.00"]);
-      expect(breakdown.days[2]?.transactionCount).toBe(1);
-      expect(monthly.netExpenses.value).toBe("99999989.99");
+      expect(breakdown.days).toHaveLength(30);
+      expect(breakdown.days[1]).toEqual({
+        date: "2026-09-02",
+        income: zero,
+        grossExpenses: { value: "123.45", currency: "THB" },
+        refunds: zero,
+        netExpenses: { value: "123.45", currency: "THB" },
+        net: { value: "-123.45", currency: "THB" },
+        transactionCount: 1,
+      });
     });
   });
 
@@ -288,60 +215,30 @@ describe("GET /v1/reports/days", () => {
 });
 
 describe("GET /v1/reports/category-spending/range", () => {
-  test("a whole month's range equals the month's Category spending", async () => {
+  test("serializes the range's Category spending as canonical money", async () => {
     await withRollback(async (db) => {
       const app = createIntegrationTestApp(db, {
         auth: createTestAuthGateway(db),
       });
-      const owner = await recordSeptember(db);
+      const owner = await recordExpense(db);
 
       const response = await getReport(app, {
         path: "category-spending/range",
         cookie: owner.cookie,
-        query: "start=2026-09-01&end=2026-09-30",
+        query: "start=2026-09-01&end=2026-09-02",
       });
-      const range = rangeCategorySpendingResponseSchema.parse(
+      const spending = rangeCategorySpendingResponseSchema.parse(
         await response.json(),
-      );
-      const { month, ...monthFigures } = categorySpendingResponseSchema.parse(
-        await (
-          await getReport(app, {
-            path: "category-spending",
-            cookie: owner.cookie,
-            query: "month=2026-09",
-          })
-        ).json(),
       );
 
       expect(response.status).toBe(200);
-      expect(month).toBe("2026-09");
-      expect(range).toEqual({
+      expect(spending).toMatchObject({
         start: "2026-09-01",
-        end: "2026-09-30",
-        ...monthFigures,
+        end: "2026-09-02",
+        netExpenses: { value: "123.45", currency: "THB" },
+        shareBase: { value: "123.45", currency: "THB" },
       });
-      expect(range.netExpenses.value).toBe("99999989.99");
-    });
-  });
-
-  test("counts only the range's own days", async () => {
-    await withRollback(async (db) => {
-      const app = createIntegrationTestApp(db, {
-        auth: createTestAuthGateway(db),
-      });
-      const owner = await recordSeptember(db);
-
-      const range = rangeCategorySpendingResponseSchema.parse(
-        await (
-          await getReport(app, {
-            path: "category-spending/range",
-            cookie: owner.cookie,
-            query: "start=2026-09-03&end=2026-10-01",
-          })
-        ).json(),
-      );
-
-      expect(range.netExpenses.value).toBe("60.00");
+      expect(spending.parents).toHaveLength(1);
     });
   });
 

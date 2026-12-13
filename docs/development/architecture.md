@@ -57,7 +57,7 @@ apps/server/
     features/
       categories/         # /v1/categories: list, get, create, update, usage, remove, and provisioning retry
       health/             # Health check resource
-      reports/            # /v1/reports/monthly, daily, range and days: server-calculated totals for a month, a day, a date range and each day of a month
+      reports/            # /v1/reports/*: totals for a month, a day, a date range and each day of a month; Category spending by month or date range; closing balances
       sign-up/            # /sign-up: whether sign-up is open or closed
       transactions/       # /v1/transactions: list by numbered page, get, create, update, delete, refunds, entry defaults
       wallets/            # /v1/wallets: list with as-of balances, get, create, replace opening balances, archive, and delete

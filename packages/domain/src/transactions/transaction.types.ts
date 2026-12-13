@@ -237,7 +237,7 @@ export interface DailyBreakdown {
   days: readonly DailySummary[];
 }
 
-/** One child category's Category spending for a month; it may be negative. */
+/** One child category's Category spending for a month or date range; it may be negative. */
 export interface ChildCategorySpending {
   id: string;
   name: string;
@@ -245,7 +245,7 @@ export interface ChildCategorySpending {
   spending: bigint;
 }
 
-/** One expense parent's Category spending for a month; it may be negative. */
+/** One expense parent's Category spending for a month or date range; it may be negative. */
 export interface ParentCategorySpending {
   id: string;
   name: string;
@@ -255,7 +255,7 @@ export interface ParentCategorySpending {
   spending: bigint;
   /** The amount filed directly on the parent rather than a child. */
   directSpending: bigint;
-  /** Children with activity in the month, in category order. */
+  /** Children with activity in the period, in category order. */
   children: readonly ChildCategorySpending[];
 }
 
@@ -278,7 +278,7 @@ export interface CategorySpendingFigures {
    * and is zero when no parent is positive.
    */
   shareBase: bigint;
-  /** Parents with activity in the month, in category order, Uncategorized last. */
+  /** Parents with activity in the period, in category order, Uncategorized last. */
   parents: readonly ParentCategorySpending[];
 }
 
