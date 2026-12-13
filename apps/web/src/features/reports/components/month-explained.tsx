@@ -19,6 +19,7 @@ import { WalletShareChart } from "@/shared/components/chart/wallet-share-chart";
 import { DashboardCard } from "@/shared/components/dashboard-card";
 import { Money } from "@/shared/components/money";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { cn } from "@/shared/helpers/cn";
 
 const BREAKDOWN_FIGURES = ["grossExpenses", "refunds", "netExpenses"] as const;
 
@@ -116,10 +117,18 @@ export function MonthExplained({
     amountInMinorUnits: 0n,
     currency: categorySpending.netExpenses.currency,
   });
+  const currentIds = new Set(
+    categorySpending.parents.map((parent) => parent.id),
+  );
+  // Parents spent on last month but not this one: often why the month is lower.
+  const dropped =
+    previous?.categorySpending.parents.filter(
+      (parent) => !currentIds.has(parent.id),
+    ) ?? [];
   const since = previous && (
     <span className="text-muted-foreground text-sm">vs {previous.label}</span>
   );
-  function changeFrom(amount: ApiMoney, before: ApiMoney) {
+  function changeFrom(amount: Readonly<ApiMoney>, before: Readonly<ApiMoney>) {
     return <ChangeMark change={figureChange(amount, before)} />;
   }
   return (
@@ -139,6 +148,32 @@ export function MonthExplained({
               : undefined
           }
         />
+        {dropped.length > 0 && (
+          <section
+            aria-labelledby="month-dropped-heading"
+            className="border-border/70 mt-4 border-t pt-3"
+          >
+            <h3
+              id="month-dropped-heading"
+              className="text-muted-foreground text-xs font-medium"
+            >
+              No spending this month
+            </h3>
+            <ul className="mt-1">
+              {dropped.map((parent) => (
+                <li
+                  key={parent.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-1 text-sm"
+                >
+                  <span className="truncate">{parent.name}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {changeFrom(zero, parent.spending)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </DashboardCard>
       <div className="flex min-w-0 flex-col gap-5">
         <DashboardCard
@@ -146,25 +181,34 @@ export function MonthExplained({
           heading={monthName}
           action={since}
         >
-          <dl className="divide-border/70 divide-y">
-            {BREAKDOWN_FIGURES.map((key) => (
-              <div
-                key={key}
-                data-summary={key}
-                className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-3 first:pt-0 last:pb-0 ${key === "netExpenses" ? "font-semibold" : ""}`}
-              >
-                <dt>{REPORT_FIGURE_LABELS[key]}</dt>
-                <dd className="flex flex-col items-end gap-0.5">
-                  <Money amount={report[key]} className="whitespace-nowrap" />
-                  {previous && (
-                    <span className="text-muted-foreground flex items-center gap-1 text-xs font-normal">
-                      {changeFrom(report[key], previous.report[key])}
-                    </span>
+          {report.transactionCount === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No income, expenses or refunds recorded in {monthName}.
+            </p>
+          ) : (
+            <dl className="divide-border/70 divide-y">
+              {BREAKDOWN_FIGURES.map((key) => (
+                <div
+                  key={key}
+                  data-summary={key}
+                  className={cn(
+                    "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-3 first:pt-0 last:pb-0",
+                    key === "netExpenses" && "font-semibold",
                   )}
-                </dd>
-              </div>
-            ))}
-          </dl>
+                >
+                  <dt>{REPORT_FIGURE_LABELS[key]}</dt>
+                  <dd className="flex flex-col items-end gap-0.5">
+                    <Money amount={report[key]} className="whitespace-nowrap" />
+                    {previous && (
+                      <span className="text-muted-foreground flex items-center gap-1 text-xs font-normal">
+                        {changeFrom(report[key], previous.report[key])}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </DashboardCard>
         <MonthBalancesCard
           date={balanceDateOf(month, today)}

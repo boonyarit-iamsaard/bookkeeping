@@ -70,6 +70,9 @@ test("loads without sample money, then shows the month's figures and an empty st
 
   await expect(page.getByText(/^No spending in /)).toBeVisible();
   await expect(
+    page.getByText(/^No income, expenses or refunds recorded in /),
+  ).toBeVisible();
+  await expect(
     page.getByText("Add a wallet to begin tracking balances."),
   ).toBeVisible();
   await page.unroute("**/v1/reports/monthly?*");
