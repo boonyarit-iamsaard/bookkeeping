@@ -76,6 +76,10 @@ Money returned for an expense, reducing expenses and increasing the balance of t
 The amount of an expense not yet returned by its current refunds; a refund may not exceed it, and an expense may not be corrected below what its refunds already return.
 _Avoid_: Remaining, refundable balance
 
+**Gross expenses**:
+A period's expenses before any refunds, debt payments included.
+_Avoid_: Total expenses
+
 **Net expenses**:
 A period's expenses less the refunds dated in that period, whichever expense each refund returns. It includes debt payments and may be negative.
 _Avoid_: Spending, total expenses
