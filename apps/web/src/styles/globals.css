@@ -214,24 +214,12 @@
     @apply bg-background font-sans;
     /* An installed app neither rubber-bands nor pulls to refresh. */
     overscroll-behavior-y: none;
-    /* Short and long screens keep one column position; nothing jumps sideways between them. */
+    /* Short and long screens keep one column position; nothing jumps sideways between them. On non-scrolling Windows Chromium, the sticky desktop header stops at the gutter (#460). */
     scrollbar-gutter: stable;
     scrollbar-color: var(--border) transparent;
     accent-color: var(--primary);
     caret-color: var(--primary);
     -webkit-tap-highlight-color: transparent;
-  }
-  /* Continue the 64px desktop top bar and its bottom hairline across the reserved scrollbar gutter. */
-  html:has([data-shell="header"]) {
-    background-image: linear-gradient(
-      to bottom,
-      color-mix(in oklch, var(--chrome) 90%, var(--background)) 0,
-      color-mix(in oklch, var(--chrome) 90%, var(--background)) calc(4rem - 1px),
-      var(--border) calc(4rem - 1px),
-      var(--border) 4rem,
-      transparent 4rem
-    );
-    background-attachment: fixed;
   }
   ::selection {
     background: color-mix(in oklch, var(--primary) 22%, transparent);
