@@ -297,7 +297,7 @@ export interface paths {
         };
         /**
          * List tags
-         * @description Returns the signed-in owner's tags in suggestion order: most recently put on a current transaction first, then most used, then by name, with unused tags last. Each carries how many current income and expense transactions hold it and when it was last put on one; refunds and deleted transactions never count. The collection is unpaginated; `nextCursor` is always null.
+         * @description Returns the signed-in owner's tags in suggestion order: most recently put on a current transaction first, then most used, then by name, with unused tags last. Each carries how many current transactions the Transactions tag filter lists for it (income and expenses holding it, plus refunds of those expenses), the latest transaction date among them, and when it was last put on a current transaction; deleted transactions never count. The collection is unpaginated; `nextCursor` is always null.
          */
         get: operations["listTags"];
         put?: never;
@@ -799,6 +799,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             lastUsedAt: string | null;
+            lastUsedOn: string | null;
             name: string;
             transactionCount: number;
         };

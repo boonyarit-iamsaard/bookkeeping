@@ -5,6 +5,7 @@ import {
   chosenTags,
   sameTagName,
   searchTags,
+  tagCountLabel,
   tagCreation,
   tagLimitNote,
   tagUsageLabel,
@@ -12,7 +13,13 @@ import {
 } from "@/features/tags/tag-search";
 
 function tag(name: string, transactionCount = 0): TagSummary {
-  return { id: `id-${name}`, name, transactionCount, lastUsedAt: null };
+  return {
+    id: `id-${name}`,
+    name,
+    transactionCount,
+    lastUsedAt: null,
+    lastUsedOn: null,
+  };
 }
 
 // Suggestion order as the API sends it: recent and most used first.
@@ -67,6 +74,13 @@ describe("tagUsageLabel", () => {
     expect(tagUsageLabel(0)).toBe("Not on any transaction");
     expect(tagUsageLabel(1)).toBe("1 transaction");
     expect(tagUsageLabel(12)).toBe("12 transactions");
+  });
+});
+
+describe("tagCountLabel", () => {
+  test("counts the owner's tags", () => {
+    expect(tagCountLabel(1)).toBe("1 tag");
+    expect(tagCountLabel(12)).toBe("12 tags");
   });
 });
 

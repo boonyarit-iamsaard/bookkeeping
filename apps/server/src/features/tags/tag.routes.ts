@@ -44,6 +44,7 @@ export const tagSummarySchema = z
     name: z.string(),
     transactionCount: z.number().int(),
     lastUsedAt: z.iso.datetime().nullable(),
+    lastUsedOn: z.iso.date().nullable(),
   })
   .meta({ id: "TagSummary" });
 
@@ -64,6 +65,7 @@ function presentTagSummary(tag: Readonly<TagSummary>): TagSummaryResponse {
     name: tag.name,
     transactionCount: tag.transactionCount,
     lastUsedAt: tag.lastUsedAt?.toISOString() ?? null,
+    lastUsedOn: tag.lastUsedOn,
   };
 }
 
@@ -129,8 +131,10 @@ export function createTagRoutes(db: Database) {
           "Returns the signed-in owner's tags in suggestion order: most " +
           "recently put on a current transaction first, then most used, " +
           "then by name, with unused tags last. Each carries how many " +
-          "current income and expense transactions hold it and when it was " +
-          "last put on one; refunds and deleted transactions never count. " +
+          "current transactions the Transactions tag filter lists for it " +
+          "(income and expenses holding it, plus refunds of those expenses), " +
+          "the latest transaction date among them, and when it was last put " +
+          "on a current transaction; deleted transactions never count. " +
           "The collection is unpaginated; `nextCursor` is always null.",
         tags: ["Tags"],
         responses: { 401: describeProblemResponse(401) },

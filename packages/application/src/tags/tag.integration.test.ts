@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@bookkeeping/database/connection";
+import { transactionTags } from "@bookkeeping/database/tags";
 import { setupTestDatabase } from "@bookkeeping/database/testing";
+import { inArray } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { createTagForTest } from "../testing/tag-fixture";
 import type { OwnerFixture } from "../testing/transaction-suite-fixture";
@@ -65,6 +67,7 @@ describe("createTag", () => {
           name: "7-Eleven",
           transactionCount: 0,
           lastUsedAt: null,
+          lastUsedOn: null,
         },
       ]);
     });
@@ -221,6 +224,50 @@ describe("listTags", () => {
         ["Apple", 0, null],
         ["Dropped", 0, null],
         ["zebra", 0, null],
+      ]);
+    });
+  });
+
+  test("a refund adds to a tag's count but not to how much it was used for suggestions", async () => {
+    await withRollback(async (db) => {
+      const owner = await setupOwner(db);
+      const refunded = await createTagForTest(db, {
+        ownerId: owner.ownerId,
+        name: "Alpha",
+      });
+      const repeated = await createTagForTest(db, {
+        ownerId: owner.ownerId,
+        name: "Beta",
+      });
+      const expenseId = await recordTagged(db, { owner, tagIds: [refunded] });
+      const refund = await createTransaction(db, {
+        ownerId: owner.ownerId,
+        idempotencyKey: randomUUID(),
+        type: "refund",
+        walletId: owner.cashId,
+        categoryId: null,
+        refundOfTransactionId: expenseId,
+        amount: 1_000n,
+        transactionDate: "2026-09-03",
+        note: "",
+      });
+      expect(refund.ok).toBe(true);
+      await recordTagged(db, { owner, tagIds: [repeated] });
+      await recordTagged(db, { owner, tagIds: [repeated] });
+      // Links stamp clock_timestamp(), so no write path ties two tags' last
+      // use; pin one instant to reach the most-used tie-break directly.
+      await db
+        .update(transactionTags)
+        .set({ createdAt: new Date("2026-09-04T00:00:00Z") })
+        .where(inArray(transactionTags.tagId, [refunded, repeated]));
+
+      const listed = await listTags(db, owner.ownerId);
+
+      expect(
+        listed.map(({ name, transactionCount }) => [name, transactionCount]),
+      ).toEqual([
+        ["Beta", 2],
+        ["Alpha", 2],
       ]);
     });
   });

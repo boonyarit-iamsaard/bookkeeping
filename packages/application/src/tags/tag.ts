@@ -6,6 +6,7 @@ import {
   transactionTags,
 } from "@bookkeeping/database/tags";
 import { transactions } from "@bookkeeping/database/transactions";
+import type { CalendarDate } from "@bookkeeping/domain/dates";
 import type { Result } from "@bookkeeping/domain/result";
 import { err, ok } from "@bookkeeping/domain/result";
 import type { TagSummary, TransactionTag } from "@bookkeeping/domain/tags";
@@ -64,20 +65,31 @@ export async function listTags(
   db: Database,
   ownerId: string,
 ): Promise<readonly TagSummary[]> {
-  // Only current transactions count; a deleted one's links stay until the tag goes.
+  // Only current transactions count; a deleted one's links stay until the tag
+  // goes. Each link joins its transaction and that expense's refunds, the set
+  // the Transactions tag filter lists; when the tag was put on, and how often
+  // for suggestions, count only the transaction itself.
   const lastUsedAt =
-    sql<Date | null>`max(case when ${transactions.id} is not null then ${transactionTags.createdAt} end)`.mapWith(
+    sql<Date | null>`max(case when ${transactions.id} = ${transactionTags.transactionId} then ${transactionTags.createdAt} end)`.mapWith(
       transactionTags.createdAt,
     );
   const transactionCount = sql<number>`count(${transactions.id})::int`;
+  const ownUseCount = sql<number>`count(case when ${transactions.id} = ${transactionTags.transactionId} then 1 end)`;
+  const lastUsedOn =
+    sql<CalendarDate | null>`max(${transactions.transactionDate})`.mapWith(
+      transactions.transactionDate,
+    );
   const rows = await db
-    .select({ ...tagColumns, transactionCount, lastUsedAt })
+    .select({ ...tagColumns, transactionCount, lastUsedAt, lastUsedOn })
     .from(tags)
     .leftJoin(transactionTags, eq(transactionTags.tagId, tags.id))
     .leftJoin(
       transactions,
       and(
-        eq(transactions.id, transactionTags.transactionId),
+        or(
+          eq(transactions.id, transactionTags.transactionId),
+          eq(transactions.refundOfTransactionId, transactionTags.transactionId),
+        ),
         isNull(transactions.deletedAt),
       ),
     )
@@ -85,7 +97,7 @@ export async function listTags(
     .groupBy(tags.id)
     .orderBy(
       sql`${lastUsedAt} desc nulls last`,
-      desc(transactionCount),
+      desc(ownUseCount),
       asc(sql`lower(${tags.name})`),
       asc(tags.id),
     );

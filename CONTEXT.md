@@ -144,6 +144,10 @@ A category's transactions, including its children's for a parent.
 A named label an Account reuses across its income and expense transactions to mark something that repeats but is not a category, such as a shop or a game. An income or expense carries up to five tags; a refund carries its expense's tags and a transfer carries none. Names are unique per Account, ignoring case and surrounding whitespace.
 _Avoid_: Label, payee, merchant
 
+**Last used**:
+A tag's latest transaction date among the current transactions that carry it, refunds included. When the tag was added to a transaction does not count. A tag that no current transaction carries has no last-used date.
+_Avoid_: Last tagged, recently added
+
 **Note**:
 Optional free text on a transaction for one-off detail that no tag or category captures.
 _Avoid_: Description, memo

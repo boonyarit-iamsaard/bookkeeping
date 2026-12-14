@@ -4,6 +4,7 @@ import {
   normalizeTagName,
 } from "@bookkeeping/domain/tags";
 import type { components } from "@/core/api/openapi.gen";
+import { pluralize } from "@/shared/helpers/pluralize";
 
 export type TagSummary = components["schemas"]["TagSummary"];
 
@@ -142,5 +143,10 @@ export function tagUsageLabel(count: number): string {
   if (count === 0) {
     return "Not on any transaction";
   }
-  return count === 1 ? "1 transaction" : `${count} transactions`;
+  return pluralize(count, "transaction");
+}
+
+/** "1 tag", "12 tags". */
+export function tagCountLabel(count: number): string {
+  return pluralize(count, "tag");
 }
