@@ -109,13 +109,7 @@ TS 7.0.2 completed cleanly with no heap exhaustion:
 - **Supply-chain gates (`pnpm-workspace.yaml`):** `typescript-7@npm:typescript@^7`
   (`7.0.2`) installed cleanly with zero overrides (`minimumReleaseAge: 4320`,
   `trustPolicy: no-downgrade`, `strictDepBuilds: true` all passed).
-- **Binary collision note:** Installing `typescript-7@npm:typescript@^7` at the
-  root overwrites root `node_modules/.bin/tsc` with 7.0.2, while workspace
-  `node_modules/.bin/tsc` remains 5.9.3 (because each workspace declares
-  `"typescript": "^5"`). Pointing `types:check` / `types:check:scripts`
-  explicitly at `node ../../node_modules/typescript-7/bin/tsc --noEmit` (and
-  `node node_modules/typescript-7/bin/tsc --noEmit` at root) avoids relying on
-  `.bin/tsc` resolution order.
+- **Binary collision note:** Installing `typescript-7@npm:typescript@^7` alongside `typescript@^5` creates a `.bin/tsc` name collision in any package where both are declared. Declaring `"typescript-7": "npm:typescript@^7"` in each workspace's `devDependencies` (per `docs/code-conventions.md` "Scripts and environment") and pointing `types:check` / `types:check:scripts` at `node ./node_modules/typescript-7/bin/tsc --noEmit` preserves workspace dependency ownership and avoids relying on `.bin/tsc` resolution order.
 
 ## Library users and lockfile audit
 
@@ -164,19 +158,20 @@ and `code --list-extensions`:
 
 ## Friction ledger
 
-| Item                                                   | Rating         | Details / Workaround                                                                            | Upstream tracking                                       |
-| ------------------------------------------------------ | -------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `openapi-typescript@7.13.0` fails under `ts@7.0.2`     | **Blocker**    | Uses `ts.factory` from root `typescript` export. Keep `typescript@^5` alongside `typescript-7`. | [TypeScript 7.0 announcement][ts70] / [TS 7.1 RC][ts71] |
-| `scripts/declaration-order` fails under `ts@7.0.2`     | **Blocker**    | Uses `ts.ScriptTarget` / `ts.createProgram`. Keep `typescript@^5` or port to TS 7.1 API.        | [microsoft/typescript-go][tsgo] / [TS 7.1 RC][ts71]     |
-| Root `.bin/tsc` collision when aliasing `typescript-7` | **Workaround** | Call `node ../../node_modules/typescript-7/bin/tsc --noEmit` explicitly in scripts.             | pnpm bin-linking behavior                               |
-| `apps/web` peak RAM +22% (1,591 MB vs 1,303 MB)        | **Cosmetic**   | Expected from parallel Go checking; still within single-run memory budget.                      | [TypeScript 7.0 announcement][ts70]                     |
+| Item                                                        | Rating         | Details / Workaround                                                                            | Upstream tracking                                       |
+| ----------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `openapi-typescript@7.13.0` fails under `ts@7.0.2`          | **Blocker**    | Uses `ts.factory` from root `typescript` export. Keep `typescript@^5` alongside `typescript-7`. | [TypeScript 7.0 announcement][ts70] / [TS 7.1 RC][ts71] |
+| `scripts/declaration-order` fails under `ts@7.0.2`          | **Blocker**    | Uses `ts.ScriptTarget` / `ts.createProgram`. Keep `typescript@^5` or port to TS 7.1 API.        | [microsoft/typescript-go][tsgo] / [TS 7.1 RC][ts71]     |
+| Workspace `.bin/tsc` collision when aliasing `typescript-7` | **Workaround** | Call `node ./node_modules/typescript-7/bin/tsc --noEmit` explicitly per workspace.              | [pnpm `node_modules` layout][pnpm-nm]                   |
+| `apps/web` peak RAM +22% (1,591 MB vs 1,303 MB)             | **Cosmetic**   | Expected from parallel Go checking; still within single-run memory budget.                      | [TypeScript 7.0 announcement][ts70]                     |
 
 ## Proposed follow-up tickets
 
 1. **Adopt `typescript-7` side-by-side for `types:check` and
-   `types:check:scripts`:** Add `typescript-7@npm:typescript@^7` to root
-   `devDependencies`, point the eight type-check scripts at `typescript-7/bin/tsc`,
-   and re-enable `"incremental": true` in `apps/server/tsconfig.json`.
+   `types:check:scripts`:** Add `typescript-7@npm:typescript@^7` to root and
+   each workspace's `devDependencies`, point the eight type-check scripts at
+   `node ./node_modules/typescript-7/bin/tsc --noEmit`, and re-enable
+   `"incremental": true` in `apps/server/tsconfig.json`.
 2. **Port `scripts/declaration-order` off TS 5.x compiler API:** Rewrite
    `find-declaration-order-violations.ts` onto the TypeScript 7.1+ AST/program
    API once 7.1 reaches GA.
@@ -193,3 +188,4 @@ and `code --list-extensions`:
 [ts70]: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
 [ts71]: https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/
 [tsgo]: https://github.com/microsoft/typescript-go
+[pnpm-nm]: https://pnpm.io/npmrc#node-linker
