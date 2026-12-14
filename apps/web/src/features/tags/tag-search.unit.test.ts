@@ -5,6 +5,7 @@ import {
   chosenTags,
   sameTagName,
   searchTags,
+  tagCountLabel,
   tagCreation,
   tagLimitNote,
   tagUsageLabel,
@@ -73,6 +74,13 @@ describe("tagUsageLabel", () => {
     expect(tagUsageLabel(0)).toBe("Not on any transaction");
     expect(tagUsageLabel(1)).toBe("1 transaction");
     expect(tagUsageLabel(12)).toBe("12 transactions");
+  });
+});
+
+describe("tagCountLabel", () => {
+  test("counts the owner's tags", () => {
+    expect(tagCountLabel(1)).toBe("1 tag");
+    expect(tagCountLabel(12)).toBe("12 tags");
   });
 });
 

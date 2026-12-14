@@ -67,13 +67,14 @@ export async function listTags(
 ): Promise<readonly TagSummary[]> {
   // Only current transactions count; a deleted one's links stay until the tag
   // goes. Each link joins its transaction and that expense's refunds, the set
-  // the Transactions tag filter lists; when the tag was put on counts only
-  // for the transaction itself.
+  // the Transactions tag filter lists; when the tag was put on, and how often
+  // for suggestions, count only the transaction itself.
   const lastUsedAt =
     sql<Date | null>`max(case when ${transactions.id} = ${transactionTags.transactionId} then ${transactionTags.createdAt} end)`.mapWith(
       transactionTags.createdAt,
     );
   const transactionCount = sql<number>`count(${transactions.id})::int`;
+  const ownUseCount = sql<number>`count(case when ${transactions.id} = ${transactionTags.transactionId} then 1 end)`;
   const lastUsedOn =
     sql<CalendarDate | null>`max(${transactions.transactionDate})`.mapWith(
       transactions.transactionDate,
@@ -96,7 +97,7 @@ export async function listTags(
     .groupBy(tags.id)
     .orderBy(
       sql`${lastUsedAt} desc nulls last`,
-      desc(transactionCount),
+      desc(ownUseCount),
       asc(sql`lower(${tags.name})`),
       asc(tags.id),
     );

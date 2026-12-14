@@ -7,7 +7,11 @@ import { useRef, useState } from "react";
 import type { EditTagOutcome } from "@/features/tags/hooks/use-edit-tag-form";
 import { EditTagFormDesktop } from "@/features/tags/screens/edit-tag-form.desktop";
 import type { TagSummary } from "@/features/tags/tag-search";
-import { searchTags, tagUsageLabel } from "@/features/tags/tag-search";
+import {
+  searchTags,
+  tagCountLabel,
+  tagUsageLabel,
+} from "@/features/tags/tag-search";
 import { ClientDataTable } from "@/shared/components/client-data-table";
 import type { DataTableColumn } from "@/shared/components/data-table";
 import { dataTableColumns } from "@/shared/components/data-table";
@@ -86,7 +90,7 @@ function tagColumns(
           <Link
             to="/transactions"
             search={{ tagId: [id] }}
-            aria-label={`${transactionCount} ${transactionCount === 1 ? "transaction" : "transactions"} tagged ${name}`}
+            aria-label={`${tagUsageLabel(transactionCount)} tagged ${name}`}
             className="focus-visible:ring-ring/45 relative z-1 -mx-2 -my-1 rounded-md px-2 py-1 font-semibold tabular-nums underline-offset-3 outline-none hover:underline focus-visible:ring-[3px]"
           >
             {transactionCount}
@@ -97,19 +101,22 @@ function tagColumns(
   ];
 }
 
+/** The row control that opened the drawer: the tag's name or its menu button. */
+type Opener = "name" | "menu";
+
+const OPENER_SELECTOR: Readonly<Record<Opener, string>> = {
+  name: "[data-tag-row]",
+  menu: "[aria-haspopup]",
+};
+
 /** The opener in a tag's row, if the row is still on screen. */
-function returnTarget(tagId: string, opener: string): HTMLElement | null {
+function returnTarget(tagId: string, opener: Opener): HTMLElement | null {
   return (
     document
       .querySelector(`[data-tag-row="${CSS.escape(tagId)}"]`)
       ?.closest("tr")
-      ?.querySelector<HTMLElement>(opener) ?? null
+      ?.querySelector<HTMLElement>(OPENER_SELECTOR[opener]) ?? null
   );
-}
-
-/** "1 tag", "12 tags". */
-function tagCountLabel(count: number): string {
-  return count === 1 ? "1 tag" : `${count} tags`;
 }
 
 interface NoMatchingTagsProps {
@@ -151,15 +158,14 @@ export function TagTable({ tags, onDone }: Readonly<TagTableProps>) {
   const [savedId, setSavedId] = useState<string>();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  // The row control the drawer opened from: its name or its menu button.
-  const openedFrom = useRef("[data-tag-row]");
+  const openedFrom = useRef<Opener>("name");
   const tag = editing.row;
   return (
     <>
       <ClientDataTable
         label="Tags"
         columns={tagColumns((row) => {
-          openedFrom.current = "[data-tag-row]";
+          openedFrom.current = "name";
           editing.edit(row);
         })}
         initialSorting={[{ id: "lastUsed", desc: true }]}
@@ -206,7 +212,7 @@ export function TagTable({ tags, onDone }: Readonly<TagTableProps>) {
           <RowActionsMenu record={row.name}>
             <DropdownMenuItem
               onClick={() => {
-                openedFrom.current = "[aria-haspopup]";
+                openedFrom.current = "menu";
                 editing.edit(row);
               }}
             >
