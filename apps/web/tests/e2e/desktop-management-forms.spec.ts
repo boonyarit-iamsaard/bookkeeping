@@ -273,7 +273,7 @@ test("the Edit category drawer pins Cancel and Save and saves on Enter", {
   await expect(dialog).toBeHidden();
 });
 
-test("the Edit tag dialog pins Cancel and Save and saves on Enter", {
+test("the Edit tag drawer pins Cancel and Save and saves on Enter", {
   tag: "@matrix",
 }, async ({ page, baseURL }) => {
   test.skip(!isDesktop(page), "The desktop edit form is desktop-only");

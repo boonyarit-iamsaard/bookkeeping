@@ -22,9 +22,10 @@ export function TagsDesktop({ tags }: Readonly<TagsDesktopProps>) {
   return (
     <Page layout="wide">
       <TitleBar title="Tags" />
+      {/* Capped with the card, so the notice reads as the table's own. */}
       <SavedNotice
         takeFocusOn={notice.takesFocus ? notice : undefined}
-        className={cn(!notice.message && "sr-only")}
+        className={notice.message ? CARD_WIDTH : "sr-only"}
       >
         {notice.message}
       </SavedNotice>

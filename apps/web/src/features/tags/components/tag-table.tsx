@@ -4,19 +4,20 @@ import { Link } from "@tanstack/react-router";
 import { sortFn_basic, sortFn_text } from "@tanstack/react-table";
 import { Search } from "lucide-react";
 import { useRef, useState } from "react";
-import { EditTagSheet } from "@/features/tags/components/edit-tag-sheet";
 import type { EditTagOutcome } from "@/features/tags/hooks/use-edit-tag-form";
 import { EditTagFormDesktop } from "@/features/tags/screens/edit-tag-form.desktop";
 import type { TagSummary } from "@/features/tags/tag-search";
-import { searchTags } from "@/features/tags/tag-search";
+import { searchTags, tagUsageLabel } from "@/features/tags/tag-search";
 import { ClientDataTable } from "@/shared/components/client-data-table";
 import type { DataTableColumn } from "@/shared/components/data-table";
 import { dataTableColumns } from "@/shared/components/data-table";
 import { RowActionsMenu } from "@/shared/components/row-actions-menu";
 import { Button } from "@/shared/components/ui/button";
+import { DrawerHeader, DrawerPortal } from "@/shared/components/ui/drawer";
 import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
+import { ARRIVAL_CLASS } from "@/shared/helpers/arrival";
 import { cn } from "@/shared/helpers/cn";
 import { useEditingRow } from "@/shared/hooks/use-editing-row";
 
@@ -96,6 +97,16 @@ function tagColumns(
   ];
 }
 
+/** The opener in a tag's row, if the row is still on screen. */
+function returnTarget(tagId: string, opener: string): HTMLElement | null {
+  return (
+    document
+      .querySelector(`[data-tag-row="${CSS.escape(tagId)}"]`)
+      ?.closest("tr")
+      ?.querySelector<HTMLElement>(opener) ?? null
+  );
+}
+
 /** "1 tag", "12 tags". */
 function tagCountLabel(count: number): string {
   return count === 1 ? "1 tag" : `${count} tags`;
@@ -131,21 +142,33 @@ function NoMatchingTags({ onClear }: Readonly<NoMatchingTagsProps>) {
 
 /**
  * Tags newest Last used first, searchable by name, each count a link to its
- * transactions; a row's name or menu opens its edit dialog.
+ * transactions; a row's name or menu opens Edit tag in the right-hand drawer
+ * (ADR 0021), and the tag it saved to is highlighted.
  */
 export function TagTable({ tags, onDone }: Readonly<TagTableProps>) {
   const editing = useEditingRow<TagSummary>();
+  const [dirty, setDirty] = useState(false);
+  const [savedId, setSavedId] = useState<string>();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  // The row control the drawer opened from: its name or its menu button.
+  const openedFrom = useRef("[data-tag-row]");
   const tag = editing.row;
   return (
     <>
       <ClientDataTable
         label="Tags"
-        columns={tagColumns(editing.edit)}
+        columns={tagColumns((row) => {
+          openedFrom.current = "[data-tag-row]";
+          editing.edit(row);
+        })}
         initialSorting={[{ id: "lastUsed", desc: true }]}
         rows={searchTags(tags, query).matches}
         rowId={(row) => row.id}
+        rowProps={(row) => ({
+          "data-saved": row.id === savedId || undefined,
+          className: cn(row.id === savedId && [ARRIVAL_CLASS, "bg-primary/7"]),
+        })}
         stickyHeader
         toolbarStart={
           <div className="relative w-70 max-w-full">
@@ -181,24 +204,42 @@ export function TagTable({ tags, onDone }: Readonly<TagTableProps>) {
         }
         renderRowActions={(row) => (
           <RowActionsMenu record={row.name}>
-            <DropdownMenuItem onClick={() => editing.edit(row)}>
+            <DropdownMenuItem
+              onClick={() => {
+                openedFrom.current = "[aria-haspopup]";
+                editing.edit(row);
+              }}
+            >
               Edit
             </DropdownMenuItem>
           </RowActionsMenu>
         )}
       />
-      <Dialog.Root {...editing.rootProps}>
+      {/* A changed name ignores the dimmed page; ✕, Cancel and Escape still close. */}
+      <Dialog.Root {...editing.rootProps} disablePointerDismissal={dirty}>
         {tag && (
-          <EditTagSheet
-            formComponent={EditTagFormDesktop}
-            tag={tag}
-            others={tags.filter((other) => other.id !== tag.id)}
-            onDone={(outcome) => {
-              editing.close();
-              onDone(tag, outcome);
-            }}
-            onCancel={editing.close}
-          />
+          <DrawerPortal
+            finalFocus={() => returnTarget(tag.id, openedFrom.current)}
+          >
+            <DrawerHeader
+              subtitle={`${tag.name} · ${tagUsageLabel(tag.transactionCount)}`}
+            >
+              Edit tag
+            </DrawerHeader>
+            <EditTagFormDesktop
+              tag={tag}
+              others={tags.filter((other) => other.id !== tag.id)}
+              onDirtyChange={setDirty}
+              onDone={(outcome) => {
+                editing.close();
+                setSavedId(
+                  outcome.operation === "rename" ? outcome.tag.id : undefined,
+                );
+                onDone(tag, outcome);
+              }}
+              onCancel={editing.close}
+            />
+          </DrawerPortal>
         )}
       </Dialog.Root>
     </>

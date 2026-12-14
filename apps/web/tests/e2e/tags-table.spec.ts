@@ -163,3 +163,106 @@ test("Tags is a capped table, newest Last used first, with a name search and cou
   );
   await expect(page.locator("[data-transaction-row]")).toHaveCount(2);
 });
+
+test("Edit tag opens in the right-hand drawer, renames, merges with the survivor highlighted, and deletes with a notice", {
+  tag: "@matrix",
+}, async ({ page, baseURL }) => {
+  test.skip(!isDesktop(page), "Phone keeps its sheet");
+  if (!baseURL) {
+    throw new Error("The browser test has no client origin");
+  }
+  await signUpFreshUser(page);
+  await createWalletThroughForm(page, {
+    name: "Cash",
+    openingAmount: "1000",
+    openingDate: "2026-08-01",
+  });
+  await seedTags(page, baseURL);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/tags");
+
+  const table = page.getByRole("table", { name: "Tags" });
+  const names = table.locator("[data-tag-row]");
+  const drawer = page.getByRole("dialog", { name: "Edit tag" });
+  const nameField = drawer.getByLabel("Name", { exact: true });
+  const save = drawer.getByRole("button", { name: /^(Save|Merge)/ });
+
+  // The name opens the drawer: 30rem, flush right, headed by the tag and its count.
+  const newestName = table.getByRole("button", { name: "Newest", exact: true });
+  await newestName.click();
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Newest · 2 transactions");
+  const box = await drawer.boundingBox();
+  expect(box?.width).toBeCloseTo(480, 0);
+  expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(
+    await page.evaluate(() =>
+      Math.round(document.body.getBoundingClientRect().right),
+    ),
+  );
+  await expect(save).toBeDisabled();
+
+  // A changed name ignores the dimmed page; Escape closes and returns focus.
+  await nameField.fill("Newer");
+  await page.mouse.click(200, 400);
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(newestName).toBeFocused();
+
+  // ✕ and Cancel close it too.
+  await newestName.click();
+  await drawer.getByRole("button", { name: "Close" }).click();
+  await expect(drawer).toHaveCount(0);
+  await table.getByRole("button", { name: "Actions for Older" }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(drawer).toContainText("Older · 1 transaction");
+  await drawer.getByRole("button", { name: "Cancel" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(
+    table.getByRole("button", { name: "Actions for Older" }),
+  ).toBeFocused();
+
+  // A refused rename keeps the drawer, the text, and the reason.
+  const search = page.getByRole("searchbox", { name: "Search tags" });
+  await search.fill("e");
+  await table.getByRole("button", { name: "Older", exact: true }).click();
+  await nameField.fill("   ");
+  await nameField.press("Enter");
+  await expect(drawer.getByText("Enter a name for the tag.")).toBeVisible();
+  await expect(nameField).toHaveValue("   ");
+
+  // Enter saves; the table keeps its search and highlights the renamed row.
+  await nameField.fill("Oldest");
+  await nameField.press("Enter");
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText("Older is now Oldest.")).toBeVisible();
+  await expect(search).toHaveValue("e");
+  await expect(table.getByRole("row", { name: /Oldest/ })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
+
+  // Another tag's name warns before it merges; the survivor is highlighted.
+  await table.getByRole("button", { name: "Oldest", exact: true }).click();
+  await nameField.fill("Newest");
+  await expect(drawer).toContainText("Newest already exists");
+  await drawer.getByRole("button", { name: "Merge tags" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText("Oldest merged into Newest.")).toBeVisible();
+  await expect(names).toHaveText(["Newest", "Idle"]);
+  await expect(table.getByRole("row", { name: /Newest/ })).toHaveAttribute(
+    "data-saved",
+    "true",
+  );
+
+  // Delete says the transactions stay, then closes the drawer with its notice.
+  await table.getByRole("button", { name: "Newest", exact: true }).click();
+  await drawer.getByRole("button", { name: "Delete…" }).click();
+  await expect(drawer).toContainText("They stay, otherwise unchanged.");
+  await drawer.getByRole("button", { name: "Delete Newest" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(
+    page.getByText("Newest deleted and taken off its 3 transactions."),
+  ).toBeVisible();
+  await expect(names).toHaveText(["Idle"]);
+});

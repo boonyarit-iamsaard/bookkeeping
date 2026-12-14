@@ -10,7 +10,7 @@ import { ErrorNotice } from "@/shared/components/error-notice";
 import { Button } from "@/shared/components/ui/button";
 
 /**
- * The dialog behind a tag row from 1024px: the rename and the deletion
+ * The drawer form behind a tag row from 1024px: the rename and the deletion
  * scroll, and Cancel and Save stay pinned at the foot. Enter saves.
  */
 export function EditTagFormDesktop(props: Readonly<EditTagFormProps>) {
@@ -20,7 +20,7 @@ export function EditTagFormDesktop(props: Readonly<EditTagFormProps>) {
 
   return (
     <form noValidate className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
-      <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-6 overflow-y-auto border-t px-6 py-6 *:shrink-0">
+      <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-6 overflow-y-auto px-6 py-6 *:shrink-0">
         {serverError && <ErrorNotice>{serverError}</ErrorNotice>}
         <TagNameSection entryForm={entryForm} />
         <TagDeleteSection entryForm={entryForm} />

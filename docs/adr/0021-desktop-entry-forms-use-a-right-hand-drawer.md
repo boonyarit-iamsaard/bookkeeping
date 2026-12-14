@@ -50,7 +50,9 @@ and Edit tag following in later work.
   transaction in the drawer) when it lands outside the current page or filter.
 - **Scope and boundaries**: Transaction entry migrates first; New wallet, Edit
   category, and Edit tag remain on their current centered dialogs until
-  follow-up work migrates them to this drawer. Destructive confirmation alerts
+  follow-up work migrates them to this drawer. Edit tag has since moved: a tag
+  name or its row menu's Edit on the desktop Tags table opens it in this
+  drawer, with no address of its own. Destructive confirmation alerts
   (`AlertDialog`) and sub-task pickers/create dialogs stay centered; multi-panel
   settings screens (Wallet management) remain full pages. Phone (below 1024px)
   is unchanged.

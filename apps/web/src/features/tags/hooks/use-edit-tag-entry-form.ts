@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { EditTagOutcome } from "@/features/tags/hooks/use-edit-tag-form";
 import { useEditTagForm } from "@/features/tags/hooks/use-edit-tag-form";
 import type { TagSummary } from "@/features/tags/tag-search";
@@ -9,6 +9,8 @@ export interface EditTagFormProps {
   tag: TagSummary;
   /** The owner's other tags, so a rename onto one says it will merge. */
   others: readonly TagSummary[];
+  /** Told whether the name differs from the tag's, so a drawer can guard it. */
+  onDirtyChange?: (dirty: boolean) => void;
   onDone: (outcome: EditTagOutcome) => void;
   onCancel: () => void;
 }
@@ -21,6 +23,7 @@ export interface EditTagFormProps {
 export function useEditTagEntryForm({
   tag,
   others,
+  onDirtyChange,
   onDone,
 }: Readonly<EditTagFormProps>) {
   const prefix = useId();
@@ -29,6 +32,8 @@ export function useEditTagEntryForm({
   const state = useEditTagForm({ tag, onDone });
   const survivor = others.find((other) => sameTagName(other.name, state.name));
   const nameError = state.nameError;
+  const unchanged = state.name === tag.name;
+  useEffect(() => onDirtyChange?.(!unchanged), [onDirtyChange, unchanged]);
   return {
     ...state,
     tag,
@@ -37,7 +42,7 @@ export function useEditTagEntryForm({
     confirming,
     setConfirming,
     survivor,
-    unchanged: state.name === tag.name,
+    unchanged,
     saveLabel: survivor ? "Merge tags" : "Save name",
     describedBy: [
       survivor ? `${nameId}-merge` : `${nameId}-description`,
