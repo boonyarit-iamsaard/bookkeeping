@@ -8,22 +8,27 @@ path. No migration was merged to `main`.
 
 ## Verdict
 
-**Adopt partially (checker only, side-by-side with `typescript@5.9.3`).**
+**Wait (revisit once TypeScript 7.1 reaches GA and `openapi-typescript` supports it).**
 
 - `typescript@7.0.2` passes all eight type-check targets (`types:check` across
   all seven workspaces plus root `types:check:scripts`) with zero diagnostics
   and passes `pnpm run ci` end-to-end.
 - Cold `turbo run types:check types:check:scripts --force` drops from
-  **14,958 ms** to **6,574 ms** (**2.28x** faster end-to-end); individual
-  cold workspace checks run **3.7x–6.2x** faster (`apps/web` drops from
-  **10,257 ms** to **2,587 ms**).
+  **14,958 ms** to **6,574 ms** (**2.28x** faster end-to-end, ~8.4s saved;
+  `apps/web` drops from **10,257 ms** to **2,587 ms**), while warm Turbo
+  cache-hits are already ~0.7s and the dev loop (Vite, `tsx`, Vitest, Biome)
+  is unaffected.
 - `apps/server` can re-enable `"incremental": true` under 7.0.2 without the
   Hono `c.json` heap exhaustion seen in 5.9.3 (**309 ms** warm, **262.4 MB**
   peak working set).
-- **Condition to switch `typescript` itself to 7.x:** `openapi-typescript` and
-  `scripts/declaration-order/find-declaration-order-violations.ts` must move off
-  the removed 5.x root `typescript` compiler API (onto TypeScript 7.1+'s new
-  split APIs once 7.1 reaches GA).
+- **Why wait instead of adopting partially now:** Maintaining dual TypeScript
+  installs (`typescript@^5` + `typescript-7@npm:typescript@^7`) across eight
+  `package.json` files with explicit `./node_modules/typescript-7/bin/tsc`
+  invocations outweighs an ~8.4s cold check gain when TypeScript 7.1 is
+  already at RC (`7.1.1-rc`).
+- **Condition to switch `typescript` itself to 7.x:** TypeScript 7.1 reaches
+  GA and `openapi-typescript` plus `scripts/declaration-order/find-declaration-order-violations.ts`
+  move off the removed 5.x root `typescript` compiler API.
 
 ## Measured performance and memory
 
