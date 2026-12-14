@@ -12,6 +12,14 @@ import {
 } from "../../testing/create-test-auth-gateway.js";
 import { TEST_CLIENT_ORIGIN } from "../../testing/create-unit-test-app.js";
 import { expectProblem } from "../../testing/expect-problem.js";
+import type { OwnerFixture } from "../../testing/transaction-route-fixture.js";
+import {
+  createOwner,
+  expenseBody,
+  postTransaction,
+  refundBody,
+  TRANSACTIONS_URL,
+} from "../../testing/transaction-route-fixture.js";
 import {
   tagCollectionResponseSchema,
   tagResponseSchema,
@@ -71,6 +79,30 @@ async function createTag(
   return tagResponseSchema.parse(await response.json());
 }
 
+interface RecordTransactionRequest {
+  owner: OwnerFixture;
+  body: Record<string, unknown>;
+}
+
+/** Records a transaction through the API and returns its id. */
+async function recordTransaction(
+  app: Hono<AppEnv>,
+  { owner, body }: Readonly<RecordTransactionRequest>,
+): Promise<string> {
+  const response = await postTransaction(app, {
+    cookie: owner.cookie,
+    idempotencyKey: crypto.randomUUID(),
+    body,
+  });
+  expect(response.status).toBe(201);
+  return tagResponseSchema.pick({ id: true }).parse(await response.json()).id;
+}
+
+async function listTagsOf(app: Readonly<Hono<AppEnv>>, cookie: string) {
+  const response = await request(app, { cookie });
+  return tagCollectionResponseSchema.parse(await response.json()).items;
+}
+
 function createApp(db: Parameters<typeof createIntegrationTestApp>[0]) {
   return createIntegrationTestApp(db, { auth: createTestAuthGateway(db) });
 }
@@ -98,7 +130,13 @@ describe("tag routes", () => {
       );
       expect(listed).toEqual({
         items: [
-          { id: tag.id, name: "Coffee", transactionCount: 0, lastUsedAt: null },
+          {
+            id: tag.id,
+            name: "Coffee",
+            transactionCount: 0,
+            lastUsedAt: null,
+            lastUsedOn: null,
+          },
         ],
         page: { nextCursor: null },
       });
@@ -258,6 +296,86 @@ describe("tag routes", () => {
         await request(app, { method: "DELETE", path: `/${coffee.id}`, cookie }),
         { status: 404, code: "not-found" },
       );
+    });
+  });
+
+  test("counts refunds of tagged expenses and dates a tag by its latest current transaction", async () => {
+    await withRollback(async (db) => {
+      const app = createApp(db);
+      const owner = await createOwner({ db });
+      const trip = await createTag(app, { cookie: owner.cookie, name: "Trip" });
+      const idle = await createTag(app, { cookie: owner.cookie, name: "Idle" });
+      const expenseId = await recordTransaction(app, {
+        owner,
+        body: {
+          ...expenseBody(owner),
+          transactionDate: "2026-09-02",
+          tagIds: [trip.id],
+        },
+      });
+      await recordTransaction(app, {
+        owner,
+        body: {
+          ...refundBody(owner, expenseId),
+          transactionDate: "2026-09-12",
+        },
+      });
+      const deletedId = await recordTransaction(app, {
+        owner,
+        body: {
+          ...expenseBody(owner),
+          transactionDate: "2026-09-25",
+          tagIds: [trip.id, idle.id],
+        },
+      });
+      const deleted = await app.request(`${TRANSACTIONS_URL}/${deletedId}`, {
+        method: "DELETE",
+        headers: { origin: TEST_CLIENT_ORIGIN, cookie: owner.cookie },
+      });
+      expect(deleted.status).toBe(204);
+
+      const listed = await listTagsOf(app, owner.cookie);
+
+      expect(
+        listed.map(({ name, transactionCount, lastUsedOn }) => ({
+          name,
+          transactionCount,
+          lastUsedOn,
+        })),
+      ).toEqual([
+        { name: "Trip", transactionCount: 2, lastUsedOn: "2026-09-12" },
+        { name: "Idle", transactionCount: 0, lastUsedOn: null },
+      ]);
+    });
+  });
+
+  test("tagging an old-dated expense today keeps Last used but moves the tag up the suggestions", async () => {
+    await withRollback(async (db) => {
+      const app = createApp(db);
+      const owner = await createOwner({ db });
+      const recent = await createTag(app, {
+        cookie: owner.cookie,
+        name: "Recent",
+      });
+      const backdated = await createTag(app, {
+        cookie: owner.cookie,
+        name: "Backdated",
+      });
+      const tagged = (transactionDate: string, tagId: string) =>
+        recordTransaction(app, {
+          owner,
+          body: { ...expenseBody(owner), transactionDate, tagIds: [tagId] },
+        });
+      await tagged("2026-09-20", recent.id);
+      await tagged("2026-09-02", recent.id);
+      await tagged("2026-09-01", backdated.id);
+
+      const listed = await listTagsOf(app, owner.cookie);
+
+      expect(listed.map(({ name, lastUsedOn }) => [name, lastUsedOn])).toEqual([
+        ["Backdated", "2026-09-01"],
+        ["Recent", "2026-09-20"],
+      ]);
     });
   });
 });

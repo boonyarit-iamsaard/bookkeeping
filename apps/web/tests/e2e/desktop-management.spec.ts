@@ -146,12 +146,13 @@ test("desktop Categories shows one unified table and Tags one table", {
   const tags = page.getByRole("table", { name: "Tags", exact: true });
   await expect(tags.getByRole("columnheader")).toHaveText([
     "Name",
+    "Last used",
     "Transactions",
     "Actions",
   ]);
   await expect(tags.getByRole("row", { name: /Coffee/ })).toContainText("1");
-  const width = page.viewportSize()?.width ?? 0;
-  expect((await boxOf(tags)).width).toBeLessThan(width / 2);
+  // The card is capped at 48rem.
+  expect((await boxOf(tags)).width).toBeLessThanOrEqual(768);
   await tags.getByRole("button", { name: "Coffee", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Edit tag", exact: true });
   await editor.getByLabel("Name", { exact: true }).fill("Espresso");

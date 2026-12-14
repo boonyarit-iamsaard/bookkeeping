@@ -1,3 +1,5 @@
+import type { CalendarDate } from "../dates/dates";
+
 /** The shared defensive bound for tag names. */
 export const MAX_TAG_NAME_LENGTH = 40;
 
@@ -47,8 +49,13 @@ export interface TransactionTag {
 
 /** A tag with what entry suggestions are ranked by. */
 export interface TagSummary extends TransactionTag {
-  /** Current income and expense transactions carrying the tag; refunds never count. */
+  /**
+   * Current income and expense transactions carrying the tag, plus current
+   * refunds of those expenses: the set the Transactions tag filter lists.
+   */
   transactionCount: number;
   /** When the tag was last put on a current transaction; null when none carries it. */
   lastUsedAt: Date | null;
+  /** Last used: the latest transaction date in the counted set; null when it is empty. */
+  lastUsedOn: CalendarDate | null;
 }

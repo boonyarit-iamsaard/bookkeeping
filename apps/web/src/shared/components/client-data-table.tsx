@@ -27,6 +27,8 @@ interface ClientDataTableProps<TData extends RowData> {
   label: string;
   /** Sortable columns opt in with `enableSorting` and a `sortFn`. */
   columns: readonly DataTableColumn<TData>[];
+  /** The sort the table opens in; unsorted when absent. */
+  initialSorting?: SortingState;
   rows: readonly TData[];
   rowId: (row: TData) => string;
   /** Attributes for one row's `tr`, such as a data hook. */
@@ -92,6 +94,7 @@ function useClientPagination(
 
 interface UseClientTableOptions<TData extends RowData> {
   columns: readonly DataTableColumn<TData>[];
+  initialSorting?: SortingState;
   rows: readonly TData[];
   rowId: (row: TData) => string;
   columnsStorageKey?: string;
@@ -102,6 +105,7 @@ interface UseClientTableOptions<TData extends RowData> {
 
 function useClientTable<TData extends RowData>({
   columns,
+  initialSorting,
   rows,
   rowId,
   columnsStorageKey,
@@ -109,7 +113,7 @@ function useClientTable<TData extends RowData>({
   defaultPageSize,
   revealRowId,
 }: Readonly<UseClientTableOptions<TData>>) {
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>(initialSorting ?? []);
   const { pagination, setPagination, resetPageIndex } = useClientPagination(
     rows,
     defaultPageSize ?? pageSizes?.[0] ?? 10,
@@ -173,6 +177,7 @@ function useClientTable<TData extends RowData>({
 export function ClientDataTable<TData extends RowData>({
   label,
   columns,
+  initialSorting,
   rows,
   rowId,
   rowProps,
@@ -191,6 +196,7 @@ export function ClientDataTable<TData extends RowData>({
 }: Readonly<ClientDataTableProps<TData>>) {
   const { table, pagination } = useClientTable({
     columns,
+    initialSorting,
     rows,
     rowId,
     columnsStorageKey,

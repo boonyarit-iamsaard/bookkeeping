@@ -1103,13 +1103,26 @@
                 "type": "null"
               }
             ]
+          },
+          "lastUsedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "name",
           "transactionCount",
-          "lastUsedAt"
+          "lastUsedAt",
+          "lastUsedOn"
         ],
         "additionalProperties": false
       },
@@ -3491,7 +3504,7 @@
           }
         },
         "summary": "List tags",
-        "description": "Returns the signed-in owner's tags in suggestion order: most recently put on a current transaction first, then most used, then by name, with unused tags last. Each carries how many current income and expense transactions hold it and when it was last put on one; refunds and deleted transactions never count. The collection is unpaginated; `nextCursor` is always null.",
+        "description": "Returns the signed-in owner's tags in suggestion order: most recently put on a current transaction first, then most used, then by name, with unused tags last. Each carries how many current transactions the Transactions tag filter lists for it (income and expenses holding it, plus refunds of those expenses), the latest transaction date among them, and when it was last put on a current transaction; deleted transactions never count. The collection is unpaginated; `nextCursor` is always null.",
         "tags": [
           "Tags"
         ]

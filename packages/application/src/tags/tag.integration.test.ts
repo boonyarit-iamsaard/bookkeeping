@@ -65,6 +65,7 @@ describe("createTag", () => {
           name: "7-Eleven",
           transactionCount: 0,
           lastUsedAt: null,
+          lastUsedOn: null,
         },
       ]);
     });

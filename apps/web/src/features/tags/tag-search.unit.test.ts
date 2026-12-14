@@ -12,7 +12,13 @@ import {
 } from "@/features/tags/tag-search";
 
 function tag(name: string, transactionCount = 0): TagSummary {
-  return { id: `id-${name}`, name, transactionCount, lastUsedAt: null };
+  return {
+    id: `id-${name}`,
+    name,
+    transactionCount,
+    lastUsedAt: null,
+    lastUsedOn: null,
+  };
 }
 
 // Suggestion order as the API sends it: recent and most used first.
