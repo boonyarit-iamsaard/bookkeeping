@@ -19,13 +19,14 @@ test("sign-up lands on Home, whose account control reaches Categories", {
     const menu = page.getByRole("menu");
     await expect(menu.getByText("Signed in as")).toBeVisible();
     await expect(menu.getByText(email)).toBeVisible();
-    // Management pages sit above Sign out.
-    await expect(menu.getByRole("menuitem")).toHaveText([
-      "Categories",
-      "Tags",
-      "Sign out",
-    ]);
-    await menu.getByRole("menuitem", { name: "Categories" }).click();
+    await expect(menu.getByRole("group", { name: "Appearance" })).toBeVisible();
+    await expect(menu.getByRole("menuitem")).toHaveText(["Sign out"]);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Categories", exact: true })
+      .click();
   } else {
     const sheet = page.getByRole("dialog", { name: "Account" });
     await expect(sheet).toHaveAccessibleDescription(email);

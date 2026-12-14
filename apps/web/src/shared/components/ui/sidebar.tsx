@@ -284,6 +284,38 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+function SidebarGroupLabel({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>) {
+  return (
+    <div
+      data-slot="sidebar-group-label"
+      data-sidebar="group-label"
+      className={cn(
+        "text-muted-foreground flex h-7 shrink-0 items-center px-3 text-xs font-medium tracking-wide group-data-[collapsible=icon]:hidden",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function SidebarSeparator({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>) {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="sidebar-separator"
+      data-sidebar="separator"
+      className={cn("bg-border mx-3 h-px shrink-0", className)}
+      {...props}
+    />
+  );
+}
+
 function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
@@ -353,12 +385,14 @@ export {
   Sidebar,
   SidebarContent,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
+  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 };

@@ -1,23 +1,23 @@
 import { formatCalendarDate } from "@bookkeeping/domain/dates";
 import { createLink, Link } from "@tanstack/react-router";
+import { Fragment, useId } from "react";
 import { AppMark } from "@/core/shell/app-mark";
 import type { Destination } from "@/core/shell/destinations";
-import {
-  DESTINATIONS,
-  MANAGEMENT_DESTINATIONS,
-} from "@/core/shell/destinations";
+import { DESKTOP_DESTINATION_GROUPS } from "@/core/shell/destinations";
 import { NewTransactionLink } from "@/core/shell/new-transaction-link";
 import { useIsWide } from "@/core/shell/use-is-wide";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
+  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 } from "@/shared/components/ui/sidebar";
@@ -51,19 +51,25 @@ function SidebarWordmark() {
 }
 
 interface SidebarGroupLinksProps {
+  label: string;
   destinations: readonly Destination[];
 }
 
-function SidebarGroupLinks({ destinations }: Readonly<SidebarGroupLinksProps>) {
+function SidebarGroupLinks({
+  label,
+  destinations,
+}: Readonly<SidebarGroupLinksProps>) {
   // Choosing a destination ends a peek over the page.
   const { closePeek } = useSidebar();
+  const labelId = useId();
   return (
-    <SidebarGroup>
+    <SidebarGroup role="group" aria-labelledby={labelId}>
+      <SidebarGroupLabel id={labelId}>{label}</SidebarGroupLabel>
       <SidebarMenu>
-        {destinations.map(({ to, label, icon: Icon }) => (
+        {destinations.map(({ to, label: itemLabel, icon: Icon }) => (
           <SidebarMenuItem key={to}>
             <SidebarMenuButton
-              tooltip={label}
+              tooltip={itemLabel}
               render={
                 <Link
                   to={to}
@@ -73,7 +79,7 @@ function SidebarGroupLinks({ destinations }: Readonly<SidebarGroupLinksProps>) {
               }
             >
               <Icon aria-hidden="true" strokeWidth={1.75} />
-              <span>{label}</span>
+              <span>{itemLabel}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}
@@ -119,8 +125,17 @@ export function DesktopShell({
         </SidebarHeader>
         <SidebarContent>
           <nav aria-label="Primary">
-            <SidebarGroupLinks destinations={DESTINATIONS} />
-            <SidebarGroupLinks destinations={MANAGEMENT_DESTINATIONS} />
+            {DESKTOP_DESTINATION_GROUPS.map((group, index) => (
+              <Fragment key={group.label}>
+                {index > 0 && (
+                  <SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />
+                )}
+                <SidebarGroupLinks
+                  label={group.label}
+                  destinations={group.destinations}
+                />
+              </Fragment>
+            ))}
           </nav>
         </SidebarContent>
         <SidebarRail />

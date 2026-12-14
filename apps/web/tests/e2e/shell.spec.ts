@@ -1,10 +1,29 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { createWalletThroughForm } from "./helpers/create-wallet";
+import { expectInOrder } from "./helpers/expect-in-order";
 import { expectSavedRecord } from "./helpers/expect-saved-record";
 import { signUpFreshUser } from "./helpers/sign-up-fresh-user";
 import { expectNoOverlappingTouchTargets } from "./helpers/touch-targets";
 import { isDesktop } from "./helpers/viewport";
+
+async function expectSidebarGroupPresentation(
+  nav: Locator,
+  state: "expanded" | "collapsed",
+) {
+  const overviewLabel = nav.getByText("Overview", { exact: true });
+  const manageLabel = nav.getByText("Manage", { exact: true });
+  const divider = nav.locator('[data-slot="sidebar-separator"]');
+  if (state === "expanded") {
+    await expect(overviewLabel).toBeVisible();
+    await expect(manageLabel).toBeVisible();
+    await expect(divider).toBeHidden();
+    return;
+  }
+  await expect(overviewLabel).toBeHidden();
+  await expect(manageLabel).toBeHidden();
+  await expect(divider).toBeVisible();
+}
 
 test("the tab bar navigates on phone and the sidebar from 1024px", {
   tag: "@matrix",
@@ -51,25 +70,61 @@ test("the tab bar navigates on phone and the sidebar from 1024px", {
   if (isDesktop(page)) {
     const header = page.getByRole("banner");
     await expectNoOverlappingTouchTargets(header);
-    const destinations = [
-      "Home",
+
+    const overview = nav.getByRole("group", { name: "Overview" });
+    const manage = nav.getByRole("group", { name: "Manage" });
+    const divider = nav.locator('[data-slot="sidebar-separator"]');
+
+    await expectSidebarGroupPresentation(nav, "expanded");
+    await expect(overview.getByRole("link")).toHaveText(["Home", "Reports"]);
+    await expect(manage.getByRole("link")).toHaveText([
       "Transactions",
       "Wallets",
-      "Reports",
       "Categories",
       "Tags",
-    ];
-    for (const name of destinations) {
-      await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
-    }
+    ]);
+    await expectInOrder([overview, manage]);
+    await expectInOrder([
+      overview.getByRole("link", { name: "Home", exact: true }),
+      overview.getByRole("link", { name: "Reports", exact: true }),
+      manage.getByRole("link", { name: "Transactions", exact: true }),
+      manage.getByRole("link", { name: "Wallets", exact: true }),
+      manage.getByRole("link", { name: "Categories", exact: true }),
+      manage.getByRole("link", { name: "Tags", exact: true }),
+    ]);
 
-    // Collapsed, the sidebar keeps its icons as links, and the device
-    // remembers the choice.
+    // Collapsed, the sidebar hides group labels, shows a hairline divider,
+    // keeps its icons as links with tooltips, and remembers the choice.
     const expandedWidth = (await nav.boundingBox())?.width ?? 0;
     await header.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect
       .poll(async () => (await nav.boundingBox())?.width ?? 0)
       .toBeLessThan(expandedWidth / 2);
+    await expectSidebarGroupPresentation(nav, "collapsed");
+    await expectInOrder([
+      overview.getByRole("link", { name: "Reports", exact: true }),
+      divider,
+      manage.getByRole("link", { name: "Transactions", exact: true }),
+    ]);
+
+    // Base UI tooltips open on keyboard focus (:focus-visible).
+    await page.getByRole("link", { name: "Bookkeeping" }).focus();
+    for (const label of [
+      "Home",
+      "Reports",
+      "Transactions",
+      "Wallets",
+      "Categories",
+      "Tags",
+    ]) {
+      await page.keyboard.press("Tab");
+      await expect(
+        page
+          .locator('[data-slot="tooltip-content"]')
+          .filter({ hasText: label }),
+      ).toBeVisible();
+    }
+
     await page.reload();
     await expect(
       header.getByRole("button", { name: "Expand sidebar" }),
@@ -79,6 +134,7 @@ test("the tab bar navigates on phone and the sidebar from 1024px", {
     await expect(
       header.getByRole("button", { name: "Collapse sidebar" }),
     ).toBeVisible();
+    await expectSidebarGroupPresentation(nav, "expanded");
 
     // From 1024px the top bar carries New wallet on Wallets and New transaction on other screens.
     await expect(
@@ -86,6 +142,13 @@ test("the tab bar navigates on phone and the sidebar from 1024px", {
     ).toBeVisible();
     await nav.getByRole("link", { name: "Reports", exact: true }).click();
     await expect(page).toHaveURL(/\/reports$/);
+    await expect(
+      nav.getByRole("link", { name: "Reports", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(wallets).not.toHaveAttribute("aria-current");
+    await expect(
+      page.getByRole("link", { name: "Bookkeeping" }),
+    ).not.toHaveAttribute("aria-current");
     await header.getByRole("link", { name: "New transaction" }).click();
     await expect(
       page.getByRole("dialog", { name: "New transaction" }),
@@ -137,12 +200,14 @@ test("below 1280px the sidebar rests on the rail and expands over the page", {
   const expand = header.getByRole("button", { name: "Expand sidebar" });
   await expect(expand).toBeVisible();
   expect(await width()).toBeLessThan(100);
+  await expectSidebarGroupPresentation(nav, "collapsed");
   const left = await mainLeft();
 
   // Expanding covers the page; the content stays where it was.
   await expand.click();
   await expect.poll(width).toBeGreaterThan(200);
   expect(await mainLeft()).toBe(left);
+  await expectSidebarGroupPresentation(nav, "expanded");
 
   // A click on the scrim beside the panel closes it.
   await page.mouse.click(800, 400);
@@ -159,6 +224,7 @@ test("below 1280px the sidebar rests on the rail and expands over the page", {
   await nav.getByRole("link", { name: "Wallets", exact: true }).click();
   await expect(page).toHaveURL(/\/wallets$/);
   await expect.poll(width).toBeLessThan(100);
+  await expectSidebarGroupPresentation(nav, "collapsed");
 
   // A peek is never saved: a reload starts on the rail again, and from
   // 1280px the saved expanded choice still applies.

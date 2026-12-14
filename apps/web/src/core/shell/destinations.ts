@@ -14,19 +14,43 @@ export interface Destination {
   icon: LucideIcon;
 }
 
-/** The four places the tab bar and the desktop sidebar both lead to. */
+export interface DestinationGroup {
+  label: string;
+  destinations: readonly Destination[];
+}
+
+const HOME: Destination = { to: "/", label: "Home", icon: House };
+const TRANSACTIONS: Destination = {
+  to: "/transactions",
+  label: "Transactions",
+  icon: ReceiptText,
+};
+const WALLETS: Destination = { to: "/wallets", label: "Wallets", icon: Wallet };
+const REPORTS: Destination = {
+  to: "/reports",
+  label: "Reports",
+  icon: ChartPie,
+};
+const CATEGORIES: Destination = {
+  to: "/categories",
+  label: "Categories",
+  icon: FolderTree,
+};
+const TAGS: Destination = { to: "/tags", label: "Tags", icon: Hash };
+
+/** The four places the phone tab bar leads to, flanking the centre capture button. */
 export const DESTINATIONS = [
-  { to: "/", label: "Home", icon: House },
-  { to: "/transactions", label: "Transactions", icon: ReceiptText },
-  { to: "/wallets", label: "Wallets", icon: Wallet },
-  { to: "/reports", label: "Reports", icon: ChartPie },
+  HOME,
+  TRANSACTIONS,
+  WALLETS,
+  REPORTS,
 ] as const satisfies readonly Destination[];
 
-/**
- * Set up rarely, so the desktop sidebar keeps them apart from the daily
- * places; on phone the account sheet reaches them.
- */
-export const MANAGEMENT_DESTINATIONS = [
-  { to: "/categories", label: "Categories", icon: FolderTree },
-  { to: "/tags", label: "Tags", icon: Hash },
-] as const satisfies readonly Destination[];
+/** The two labeled navigation groups in the desktop sidebar. */
+export const DESKTOP_DESTINATION_GROUPS = [
+  { label: "Overview", destinations: [HOME, REPORTS] },
+  {
+    label: "Manage",
+    destinations: [TRANSACTIONS, WALLETS, CATEGORIES, TAGS],
+  },
+] as const satisfies readonly DestinationGroup[];
