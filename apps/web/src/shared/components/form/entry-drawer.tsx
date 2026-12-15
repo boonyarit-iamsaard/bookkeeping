@@ -415,12 +415,11 @@ export function EntryDrawer({
   );
 }
 
-const DEFAULT_NOTICE_AUTO_DISMISS_MS = 5500;
+const NOTICE_AUTO_DISMISS_MS = 5500;
 
 interface EntrySavedNoticeProps {
   onDismiss: () => void;
   autoDismiss?: boolean;
-  autoDismissMs?: number;
   children: ReactNode;
 }
 
@@ -432,20 +431,15 @@ interface EntrySavedNoticeProps {
 export function EntrySavedNotice({
   onDismiss,
   autoDismiss = false,
-  autoDismissMs = DEFAULT_NOTICE_AUTO_DISMISS_MS,
   children,
 }: Readonly<EntrySavedNoticeProps>) {
   const noticeSlot = useContext(EntryNoticeSlot);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const remainingRef = useRef(autoDismissMs);
+  const remainingRef = useRef(NOTICE_AUTO_DISMISS_MS);
   const startedAtRef = useRef<number | null>(null);
   const paused = hovered || focused;
-
-  useEffect(() => {
-    remainingRef.current = autoDismissMs;
-  }, [autoDismissMs]);
 
   useEffect(() => {
     const node = wrapperRef.current;

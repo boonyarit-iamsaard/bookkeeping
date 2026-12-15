@@ -137,17 +137,20 @@ export function TagTable({ tags }: Readonly<TagTableProps>) {
   const savedId = useDrawerSavedTagId();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+
+  function editTag(row: Readonly<TagSummary>, opener: "name" | "menu") {
+    openEditTag?.({
+      tagId: row.id,
+      tagName: row.name,
+      transactionCount: row.transactionCount,
+      opener,
+    });
+  }
+
   return (
     <ClientDataTable
       label="Tags"
-      columns={tagColumns((row) =>
-        openEditTag?.({
-          tagId: row.id,
-          tagName: row.name,
-          transactionCount: row.transactionCount,
-          opener: "name",
-        }),
-      )}
+      columns={tagColumns((row) => editTag(row, "name"))}
       initialSorting={[{ id: "lastUsed", desc: true }]}
       rows={searchTags(tags, query).matches}
       rowId={(row) => row.id}
@@ -190,16 +193,7 @@ export function TagTable({ tags }: Readonly<TagTableProps>) {
       }
       renderRowActions={(row) => (
         <RowActionsMenu record={row.name}>
-          <DropdownMenuItem
-            onClick={() =>
-              openEditTag?.({
-                tagId: row.id,
-                tagName: row.name,
-                transactionCount: row.transactionCount,
-                opener: "menu",
-              })
-            }
-          >
+          <DropdownMenuItem onClick={() => editTag(row, "menu")}>
             Edit
           </DropdownMenuItem>
         </RowActionsMenu>

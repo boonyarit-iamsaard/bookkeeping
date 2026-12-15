@@ -222,6 +222,9 @@ test("desktop New transaction drawer refreshes in place and shows floating Saved
     .getByRole("status")
     .filter({ hasText: "Saved." });
   await expect(offFilterNotice).toBeVisible();
+  // Notices with a reopen/view action stay visible past the 5.5s auto-dismiss window.
+  await page.waitForTimeout(5800);
+  await expect(offFilterNotice).toBeVisible();
   await offFilterNotice.getByRole("link", { name: "View transaction" }).click();
   const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
   await expect(editDrawer).toBeVisible();

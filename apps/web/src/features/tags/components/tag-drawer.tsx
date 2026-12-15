@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { createContext, useCallback, useContext, useState } from "react";
 import { tagQueries } from "@/core/api/queries";
 import { EditTagFormDesktop } from "@/features/tags/screens/edit-tag-form.desktop";
@@ -56,10 +57,7 @@ const OPENER_SELECTOR: Readonly<Record<TagDrawerOpener, string>> = {
 };
 
 /** The opener in a tag's row, if the row is still on screen. */
-function returnTarget(
-  tagId: string,
-  opener: TagDrawerOpener,
-): HTMLElement | null {
+function returnTarget(tagId: string, opener: TagDrawerOpener) {
   return (
     document
       .querySelector(`[data-tag-row="${CSS.escape(tagId)}"]`)
@@ -68,7 +66,7 @@ function returnTarget(
   );
 }
 
-function drawerSubtitle(view: TagDrawerView | null): string | undefined {
+function drawerSubtitle(view: Readonly<TagDrawerView> | null) {
   if (!view) {
     return undefined;
   }
@@ -76,9 +74,9 @@ function drawerSubtitle(view: TagDrawerView | null): string | undefined {
 }
 
 function drawerViewKey(
-  view: TagDrawerView | null,
+  view: Readonly<TagDrawerView> | null,
   generation: number,
-): string | undefined {
+) {
   return view ? `edit:${view.tagId}:${generation}` : undefined;
 }
 
@@ -140,6 +138,7 @@ interface TagDrawerProps {
  * rename, merge, and deletion notices through `EntrySavedNotice`.
  */
 export function TagDrawer({ children }: Readonly<TagDrawerProps>) {
+  const { href } = useLocation();
   const {
     activeView,
     generation,
@@ -153,18 +152,36 @@ export function TagDrawer({ children }: Readonly<TagDrawerProps>) {
     host,
   } = useEntryDrawer<TagDrawerView, TagDrawerSaved>();
   const [deletedMessage, setDeletedMessage] = useState<string | null>(null);
+  const [highlighted, setHighlighted] = useState<{
+    href: string;
+    tagId: string;
+  } | null>(null);
+
+  if (highlighted && highlighted.href !== href) {
+    setHighlighted(null);
+  }
 
   const openEditTag = useCallback<OpenEditTagFn>(
     ({ tagId, tagName, transactionCount, opener = "name" }) => {
       setDeletedMessage(null);
+      setHighlighted(null);
       open({ kind: "edit", tagId, tagName, transactionCount, opener });
     },
     [open],
   );
 
+  const handleSaved = useCallback(
+    (outcome: Readonly<TagDrawerSaved>) => {
+      setHighlighted({ href, tagId: outcome.tagId });
+      host.onSaved(outcome);
+    },
+    [href, host],
+  );
+
   const handleDeleted = useCallback(
     (message: string) => {
       setDeletedMessage(message);
+      setHighlighted(null);
       host.onDeleted?.();
     },
     [host],
@@ -177,7 +194,7 @@ export function TagDrawer({ children }: Readonly<TagDrawerProps>) {
 
   return (
     <OpenEditTagDrawer.Provider value={openEditTag}>
-      <DrawerSavedTagId.Provider value={saved?.tagId}>
+      <DrawerSavedTagId.Provider value={highlighted?.tagId}>
         {children}
         {saved !== null && (
           <EntrySavedNotice
@@ -214,7 +231,7 @@ export function TagDrawer({ children }: Readonly<TagDrawerProps>) {
               key={`${activeView.tagId}:${generation}`}
               tagId={activeView.tagId}
               onDirtyChange={host.onDirtyChange}
-              onSaved={host.onSaved}
+              onSaved={handleSaved}
               onDeleted={handleDeleted}
               onCancel={close}
             />
