@@ -25,20 +25,21 @@ test.afterEach(async ({ page }) => {
 function apiClient(page: Page) {
   const apiOrigin = process.env.VITE_API_ORIGIN;
   const headers = { origin: new URL(page.url()).origin };
-  const read = async (path: string) =>
-    itemsSchema.parse(
+  async function read(path: string) {
+    return itemsSchema.parse(
       await (
         await page.request.get(`${apiOrigin}/v1/${path}`, { headers })
       ).json(),
     ).items;
-  const post = async (path: string, data: object) => {
+  }
+  async function post(path: string, data: object) {
     const response = await page.request.post(`${apiOrigin}/v1/${path}`, {
       headers: { ...headers, "idempotency-key": randomUUID() },
       data,
     });
     expect(response.ok()).toBe(true);
     return idSchema.parse(await response.json()).id;
-  };
+  }
   return { read, post };
 }
 
