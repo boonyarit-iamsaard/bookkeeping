@@ -17,6 +17,7 @@ import { useWalletEntryForm } from "@/features/wallets/hooks/use-wallet-entry-fo
 import { ErrorNotice } from "@/shared/components/error-notice";
 import { DESKTOP_ENTRY_COLUMN } from "@/shared/components/form/entry-drawer";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { submitFormOnModEnter } from "@/shared/helpers/form-submit";
 
 /**
  * The wallet form from 1024px: one 30rem column of hairline-divided field
@@ -38,6 +39,7 @@ export function WalletFormDesktop(props: Readonly<WalletFormProps>) {
           : "bg-card shadow-card flex w-full flex-col overflow-hidden rounded-2xl"
       }
       onSubmit={submit}
+      onKeyDown={submitFormOnModEnter}
     >
       <div
         className={

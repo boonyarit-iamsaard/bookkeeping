@@ -28,6 +28,7 @@ import type {
 import { useTransactionEntryForm } from "@/features/transactions/hooks/use-transaction-entry-form";
 import { TRANSACTION_TYPE_LABELS } from "@/features/transactions/transaction-labels";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { submitFormOnModEnter } from "@/shared/helpers/form-submit";
 import { isPlainClick } from "@/shared/helpers/plain-click";
 
 interface CancelProps {
@@ -123,6 +124,7 @@ export function TransactionFormDesktop(props: Readonly<TransactionFormProps>) {
           : "bg-card shadow-card flex w-full max-w-120 flex-col overflow-hidden rounded-2xl"
       }
       onSubmit={submit}
+      onKeyDown={submitFormOnModEnter}
     >
       <div
         className={
