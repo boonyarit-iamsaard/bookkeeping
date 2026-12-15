@@ -6,6 +6,7 @@ import type { Destination } from "@/core/shell/destinations";
 import { DESKTOP_DESTINATION_GROUPS } from "@/core/shell/destinations";
 import { NewTransactionLink } from "@/core/shell/new-transaction-link";
 import { useIsWide } from "@/core/shell/use-is-wide";
+import { useEntryNoticeSlotRef } from "@/shared/components/form/entry-drawer";
 import {
   Sidebar,
   SidebarContent,
@@ -117,6 +118,7 @@ export function DesktopShell({
 }: Readonly<DesktopShellProps>) {
   const today = useToday();
   const wide = useIsWide();
+  const noticeSlotRef = useEntryNoticeSlotRef();
   return (
     <SidebarProvider overlay={!wide}>
       <Sidebar data-shell="sidebar">
@@ -166,6 +168,11 @@ export function DesktopShell({
             {accountMenu}
           </div>
         </header>
+        <div
+          ref={noticeSlotRef}
+          data-slot="entry-notice-host"
+          className="pointer-events-none sticky top-20 z-40 mx-auto flex h-0 w-full max-w-384 items-start justify-end overflow-visible px-8"
+        />
         {children}
       </div>
     </SidebarProvider>

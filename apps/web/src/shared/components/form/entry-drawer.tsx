@@ -2,6 +2,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { CatchBoundary, useLocation } from "@tanstack/react-router";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   createContext,
@@ -13,7 +14,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { ErrorNotice } from "@/shared/components/error-notice";
+import type { EntryDrawerCoordinator } from "@/shared/components/form/entry-drawer-stack";
 import {
   activeDrawerView,
   canGoBackInDrawer,
@@ -21,7 +24,9 @@ import {
   completeChildDrawerSave,
   completeDrawerDelete,
   completeDrawerSave,
+  createEntryDrawerCoordinator,
   createEntryDrawerState,
+  dismissDeletedNotice,
   dismissSavedNotice,
   isDrawerOpen,
   openDrawer,
@@ -34,6 +39,7 @@ import { SavedNotice } from "@/shared/components/saved-notice";
 import { Skeleton } from "@/shared/components/skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { DrawerHeader, DrawerPortal } from "@/shared/components/ui/drawer";
+import { cn } from "@/shared/helpers/cn";
 
 /**
  * The single-column 30rem (480px) desktop entry column, shared by direct-URL
@@ -52,26 +58,42 @@ export interface EntryDrawerHost<S = void> {
   onDeleted?: () => void;
 }
 
-const ActiveDrawerClose = createContext<React.RefObject<
-  (() => void) | null
-> | null>(null);
+const EntryDrawerCoordinatorContext =
+  createContext<EntryDrawerCoordinator | null>(null);
+const EntryNoticeSlot = createContext<HTMLElement | null>(null);
+const SetEntryNoticeSlot = createContext<
+  ((node: HTMLElement | null) => void) | null
+>(null);
+
+/** Registers the desktop content-column host element for `EntrySavedNotice`. */
+export function useEntryNoticeSlotRef():
+  | ((node: HTMLElement | null) => void)
+  | null {
+  return useContext(SetEntryNoticeSlot);
+}
 
 interface EntryDrawerGroupProps {
   children: ReactNode;
 }
 
 /**
- * Coordinates sibling entry drawers (such as transaction and wallet drawers)
- * so opening one closes any other that is open and they never stack.
+ * Coordinates sibling entry drawers (such as transaction, wallet, category, and
+ * tag drawers) so opening one closes any other that is open and they never
+ * stack, and provides the desktop content-column slot for floating notices.
  */
 export function EntryDrawerGroup({
   children,
 }: Readonly<EntryDrawerGroupProps>) {
-  const activeClose = useRef<(() => void) | null>(null);
+  const [coordinator] = useState(createEntryDrawerCoordinator);
+  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null);
   return (
-    <ActiveDrawerClose.Provider value={activeClose}>
-      {children}
-    </ActiveDrawerClose.Provider>
+    <EntryDrawerCoordinatorContext.Provider value={coordinator}>
+      <EntryNoticeSlot.Provider value={noticeSlot}>
+        <SetEntryNoticeSlot.Provider value={setNoticeSlot}>
+          {children}
+        </SetEntryNoticeSlot.Provider>
+      </EntryNoticeSlot.Provider>
+    </EntryDrawerCoordinatorContext.Provider>
   );
 }
 
@@ -81,7 +103,7 @@ export function EntryDrawerGroup({
  */
 export function useEntryDrawer<T, S = void>() {
   const { href } = useLocation();
-  const activeClose = useContext(ActiveDrawerClose);
+  const coordinator = useContext(EntryDrawerCoordinatorContext);
   const [rawState, setRawState] = useState(() =>
     createEntryDrawerState<T, S>(),
   );
@@ -98,25 +120,17 @@ export function useEntryDrawer<T, S = void>() {
   }, []);
 
   useEffect(() => {
-    if (!activeClose) {
-      return;
-    }
     return () => {
-      if (activeClose.current === close) {
-        activeClose.current = null;
-      }
+      coordinator?.release(close);
     };
-  }, [activeClose, close]);
+  }, [coordinator, close]);
 
   const open = useCallback(
     (item: T) => {
-      if (activeClose && activeClose.current !== close) {
-        activeClose.current?.();
-        activeClose.current = close;
-      }
+      coordinator?.activate(close);
       setRawState((current) => openDrawer(current, { item, href }));
     },
-    [activeClose, close, href],
+    [coordinator, close, href],
   );
 
   const push = useCallback((item: T) => {
@@ -128,14 +142,16 @@ export function useEntryDrawer<T, S = void>() {
   }, []);
 
   const handleClose = useCallback(() => {
-    if (activeClose?.current === close) {
-      activeClose.current = null;
-    }
+    coordinator?.release(close);
     close();
-  }, [activeClose, close]);
+  }, [coordinator, close]);
 
   const dismissSaved = useCallback(() => {
     setRawState((current) => dismissSavedNotice(current));
+  }, []);
+
+  const dismissDeleted = useCallback(() => {
+    setRawState((current) => dismissDeletedNotice(current));
   }, []);
 
   const onDirtyChange = useCallback((dirty: boolean) => {
@@ -186,6 +202,7 @@ export function useEntryDrawer<T, S = void>() {
     pop,
     close: handleClose,
     dismissSaved,
+    dismissDeleted,
     drawer: {
       open: isDrawerOpen(state),
       onOpenChange,
@@ -252,9 +269,14 @@ interface EntryDrawerProps {
   notice?: ReactNode;
   /** What a failed load says, with nothing saved yet. */
   loadError: ReactNode;
+  /** Where focus lands on close, for a drawer opened without a trigger. */
+  finalFocus?: Dialog.Popup.Props["finalFocus"];
   className?: string;
   children: ReactNode;
 }
+
+const BLOCKED_DISMISSAL_CUE_MS = 4000;
+const DRAWER_NUDGE_MS = 240;
 
 /**
  * Reusable desktop right-hand entry drawer: pinned header (optional ‹ Back and
@@ -272,9 +294,86 @@ export function EntryDrawer({
   viewKey,
   notice,
   loadError,
+  finalFocus,
   className,
   children,
 }: Readonly<EntryDrawerProps>) {
+  const [showBlockedCue, setShowBlockedCue] = useState(false);
+  const [nudging, setNudging] = useState(false);
+  const cueTimerRef = useRef<number | null>(null);
+  const nudgeTimerRef = useRef<number | null>(null);
+  const nudgeFrameRef = useRef<number | null>(null);
+
+  const clearBlockedFeedback = useCallback(() => {
+    if (cueTimerRef.current !== null) {
+      window.clearTimeout(cueTimerRef.current);
+      cueTimerRef.current = null;
+    }
+    if (nudgeTimerRef.current !== null) {
+      window.clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
+    }
+    if (nudgeFrameRef.current !== null) {
+      window.cancelAnimationFrame(nudgeFrameRef.current);
+      nudgeFrameRef.current = null;
+    }
+    setShowBlockedCue(false);
+    setNudging(false);
+  }, []);
+
+  useEffect(() => {
+    if (!open || !dirty) {
+      clearBlockedFeedback();
+    }
+  }, [open, dirty, clearBlockedFeedback]);
+
+  // Clear any prior blocked cue when the active view swaps.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewKey triggers cue reset on swap
+  useEffect(() => {
+    clearBlockedFeedback();
+  }, [viewKey, clearBlockedFeedback]);
+
+  useEffect(() => clearBlockedFeedback, [clearBlockedFeedback]);
+
+  const triggerBlockedFeedback = useCallback(() => {
+    setShowBlockedCue(true);
+    if (cueTimerRef.current !== null) {
+      window.clearTimeout(cueTimerRef.current);
+    }
+    cueTimerRef.current = window.setTimeout(() => {
+      setShowBlockedCue(false);
+      cueTimerRef.current = null;
+    }, BLOCKED_DISMISSAL_CUE_MS);
+
+    setNudging(false);
+    if (nudgeTimerRef.current !== null) {
+      window.clearTimeout(nudgeTimerRef.current);
+    }
+    if (nudgeFrameRef.current !== null) {
+      window.cancelAnimationFrame(nudgeFrameRef.current);
+    }
+    nudgeFrameRef.current = window.requestAnimationFrame(() => {
+      nudgeFrameRef.current = null;
+      setNudging(true);
+      nudgeTimerRef.current = window.setTimeout(() => {
+        setNudging(false);
+        nudgeTimerRef.current = null;
+      }, DRAWER_NUDGE_MS);
+    });
+  }, []);
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean, eventDetails: Dialog.Root.ChangeEventDetails) => {
+      if (!nextOpen && dirty && eventDetails.reason === "outside-press") {
+        eventDetails.cancel();
+        triggerBlockedFeedback();
+        return;
+      }
+      onOpenChange(nextOpen);
+    },
+    [dirty, onOpenChange, triggerBlockedFeedback],
+  );
+
   // Stable per message: CatchBoundary renders this as a component, so a new function remounts it.
   const errorComponent = useCallback(
     (props: ErrorComponentProps) => (
@@ -284,12 +383,12 @@ export function EntryDrawer({
   );
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={onOpenChange}
-      disablePointerDismissal={dirty}
-    >
-      <DrawerPortal className={className}>
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+      <DrawerPortal
+        className={className}
+        finalFocus={finalFocus}
+        nudging={nudging}
+      >
         <div className="flex min-h-0 flex-1 flex-col">
           <DrawerHeader
             subtitle={subtitle}
@@ -298,6 +397,11 @@ export function EntryDrawer({
           >
             {title}
           </DrawerHeader>
+          {showBlockedCue && (
+            <output className="bg-secondary text-secondary-foreground shrink-0 border-b px-6 py-2 text-xs font-medium">
+              Unsaved changes — press Escape, Cancel, or ✕ to discard.
+            </output>
+          )}
           {notice && <div className="shrink-0 px-6 pt-4">{notice}</div>}
           <CatchBoundary
             getResetKey={() => `${open}:${viewKey ?? ""}`}
@@ -311,17 +415,119 @@ export function EntryDrawer({
   );
 }
 
+const DEFAULT_NOTICE_AUTO_DISMISS_MS = 5500;
+
 interface EntrySavedNoticeProps {
+  onDismiss: () => void;
+  autoDismiss?: boolean;
+  autoDismissMs?: number;
   children: ReactNode;
 }
 
-/** The floating notice an entry drawer leaves on the screen it closed onto. */
+/**
+ * The floating notice an entry drawer leaves on the screen it closed onto.
+ * Actionless notices auto-dismiss after ~5.5 seconds (pausing on hover or
+ * focus); notices with a follow-up action stay until dismissed or navigated away.
+ */
 export function EntrySavedNotice({
+  onDismiss,
+  autoDismiss = false,
+  autoDismissMs = DEFAULT_NOTICE_AUTO_DISMISS_MS,
   children,
 }: Readonly<EntrySavedNoticeProps>) {
-  return (
-    <SavedNotice className="shadow-float fixed bottom-6 left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2">
-      {children}
-    </SavedNotice>
+  const noticeSlot = useContext(EntryNoticeSlot);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const remainingRef = useRef(autoDismissMs);
+  const startedAtRef = useRef<number | null>(null);
+  const paused = hovered || focused;
+
+  useEffect(() => {
+    remainingRef.current = autoDismissMs;
+  }, [autoDismissMs]);
+
+  useEffect(() => {
+    const node = wrapperRef.current;
+    if (!node) {
+      return;
+    }
+    function handleMouseEnter() {
+      setHovered(true);
+    }
+    function handleMouseLeave() {
+      setHovered(false);
+    }
+    function handleFocusIn() {
+      setFocused(true);
+    }
+    function handleFocusOut(event: FocusEvent) {
+      if (
+        event.relatedTarget instanceof Node &&
+        node?.contains(event.relatedTarget)
+      ) {
+        return;
+      }
+      setFocused(false);
+    }
+    node.addEventListener("mouseenter", handleMouseEnter);
+    node.addEventListener("mouseleave", handleMouseLeave);
+    node.addEventListener("focusin", handleFocusIn);
+    node.addEventListener("focusout", handleFocusOut);
+    return () => {
+      node.removeEventListener("mouseenter", handleMouseEnter);
+      node.removeEventListener("mouseleave", handleMouseLeave);
+      node.removeEventListener("focusin", handleFocusIn);
+      node.removeEventListener("focusout", handleFocusOut);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoDismiss || paused) {
+      return;
+    }
+    startedAtRef.current = Date.now();
+    const timer = window.setTimeout(() => {
+      startedAtRef.current = null;
+      onDismiss();
+    }, remainingRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      if (startedAtRef.current !== null) {
+        remainingRef.current = Math.max(
+          0,
+          remainingRef.current - (Date.now() - startedAtRef.current),
+        );
+        startedAtRef.current = null;
+      }
+    };
+  }, [autoDismiss, paused, onDismiss]);
+
+  const content = (
+    <div
+      ref={wrapperRef}
+      className={cn(
+        "pointer-events-auto",
+        !noticeSlot && "fixed top-20 right-8 z-40",
+      )}
+    >
+      <SavedNotice className="shadow-float w-max max-w-[min(32rem,calc(100vw-4rem))] items-center">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{children}</div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Dismiss notice"
+            onClick={onDismiss}
+            className="text-secondary-foreground/80 hover:text-secondary-foreground hover:bg-secondary-foreground/10 -my-1 -mr-1.5 shrink-0"
+          >
+            <X aria-hidden="true" strokeWidth={1.75} className="size-4" />
+          </Button>
+        </div>
+      </SavedNotice>
+    </div>
   );
+
+  return noticeSlot ? createPortal(content, noticeSlot) : content;
 }
