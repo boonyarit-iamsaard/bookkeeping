@@ -341,9 +341,16 @@ test("a new user sees the same layout with an empty state in each card", {
   await expect(
     page.getByRole("group", { name: "Choose a day to read" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Add your first wallet" }),
-  ).toHaveAttribute("href", "/wallets/new");
+  const addFirstWallet = page.getByRole("link", {
+    name: "Add your first wallet",
+  });
+  await expect(addFirstWallet).toHaveAttribute("href", "/wallets/new");
+  await addFirstWallet.click();
+  await expect(page).toHaveURL(/\/$/);
+  const walletDialog = page.getByRole("dialog", { name: "New wallet" });
+  await expect(walletDialog).toBeVisible();
+  await walletDialog.getByRole("button", { name: "Close" }).click();
+  await expect(walletDialog).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Recent transactions" }),
   ).toContainText("No transactions yet");
