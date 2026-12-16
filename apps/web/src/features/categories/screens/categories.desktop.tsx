@@ -10,7 +10,7 @@ import type {
   CategoryFilterValues,
 } from "@/features/categories/category-filters";
 import { buildCategoriesView } from "@/features/categories/category-filters";
-import { foldCategoryName } from "@/features/categories/category-search";
+import { hasCategoryQuery } from "@/features/categories/category-search";
 import { CategoryDataTable } from "@/features/categories/components/category-data-table";
 import { CategoryFilterPopover } from "@/features/categories/components/category-filter-popover";
 import { CategoryToolbarChips } from "@/features/categories/components/category-toolbar-chips";
@@ -121,7 +121,7 @@ export function CategoriesDesktop({
   const searchRef = useRef<HTMLInputElement>(null);
   const colorOf = useMemo(() => createCategoryColors(categories), [categories]);
   const view = useMemo(() => buildCategoriesView(search), [search]);
-  const hasQuery = foldCategoryName(query).length > 0;
+  const hasQuery = hasCategoryQuery(query);
 
   function showFilters(next: CategoryFilterValues) {
     void navigate({
@@ -136,9 +136,8 @@ export function CategoriesDesktop({
   }
 
   function clearAll() {
-    setQuery("");
+    clearSearch();
     showFilters({});
-    searchRef.current?.focus();
   }
 
   const emptyNotice =

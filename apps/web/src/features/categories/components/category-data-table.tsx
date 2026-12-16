@@ -23,7 +23,7 @@ import {
   categoryRowCountLabel,
   categorySubtitle,
 } from "@/features/categories/category-labels";
-import { foldCategoryName } from "@/features/categories/category-search";
+import { hasCategoryQuery } from "@/features/categories/category-search";
 import {
   useDrawerSavedCategoryHighlight,
   useOpenEditCategoryDrawer,
@@ -412,7 +412,7 @@ export function CategoryDataTable({
     defaultColumn: { enableSorting: false, enableHiding: false },
   });
 
-  const hasQuery = foldCategoryName(query).length > 0;
+  const hasQuery = hasCategoryQuery(query);
   const sections = useMemo(
     () =>
       buildCategorySections({

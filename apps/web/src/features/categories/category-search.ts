@@ -27,6 +27,11 @@ export function foldCategoryName(text: string): string {
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
+/** True when the search query contains at least one non-whitespace character. */
+export function hasCategoryQuery(query: string): boolean {
+  return foldCategoryName(query).length > 0;
+}
+
 /** The uniqueness rule exactly as the server applies it: trim, then case. */
 function sameName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -93,7 +98,7 @@ export interface CategoryListRow {
 export function categoryListRows(
   options: Readonly<SearchCategoriesOptions>,
 ): CategoryListRow[] {
-  const searching = foldCategoryName(options.query).length > 0;
+  const searching = hasCategoryQuery(options.query);
   return searchCategories(options).groups.flatMap((group) => [
     {
       category: group.parent,
