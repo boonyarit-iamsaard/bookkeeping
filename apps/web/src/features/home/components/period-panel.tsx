@@ -25,7 +25,7 @@ import { cn } from "@/shared/helpers/cn";
 const DAY_COLUMNS = RECENT_TRANSACTION_COLUMNS.filter(
   (definition) => definition.id !== "date",
 );
-// A category's rise this large is marked in amber: ฿1,000 in satang.
+// A category's rise this large is emphasized in Ink: ฿1,000 in satang.
 const NOTABLE_RISE = 100_000n;
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
@@ -220,10 +220,11 @@ export function MonthPanel({ today, month }: Readonly<MonthPanelProps>) {
                   />
                   {previous && (
                     <span
-                      data-hue={notable ? "amber" : undefined}
                       className={cn(
                         "flex w-28 shrink-0 items-center justify-end gap-1 text-xs",
-                        notable ? "text-(--hue)" : "text-muted-foreground",
+                        notable
+                          ? "text-foreground font-semibold"
+                          : "text-muted-foreground",
                       )}
                     >
                       <ChangeMark change={change} />

@@ -116,13 +116,13 @@ test("the band compares this month with the same point last month, and the calen
     panel.getByRole("link", { name: /^View all transactions on / }),
   ).toHaveAttribute("href", `/transactions?from=${today}&to=${today}`);
   await expect(panel).not.toContainText(" from ");
-  const otherDay = days.locator(
-    `[data-day="${thisMonth}-${today.endsWith("-01") ? "02" : "01"}"]`,
-  );
-  await otherDay.focus();
-  await page.keyboard.press("Enter");
-  await expect(otherDay).toHaveAttribute("aria-pressed", "true");
-  await expect(panel).toContainText("No transactions yet");
+  if (!today.endsWith("-01")) {
+    const otherDay = days.locator(`[data-day="${thisMonth}-01"]`);
+    await otherDay.focus();
+    await page.keyboard.press("Enter");
+    await expect(otherDay).toHaveAttribute("aria-pressed", "true");
+    await expect(panel).toContainText("No transactions yet");
+  }
 
   // Months by keyboard: the switch is a radio group, each month a button.
   await page.getByRole("radio", { name: "Days" }).focus();
@@ -196,7 +196,7 @@ test("both columns end level, nothing is clipped, and a saved record is marked i
   const panel = page.getByRole("region").filter({
     has: page.locator("#home-period-heading"),
   });
-  for (const width of [1280, 1024]) {
+  for (const width of [1280, 1180, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     const [bandBox, calendarBox, recentBox, panelBox, walletsBox] =
       await Promise.all(
@@ -216,6 +216,51 @@ test("both columns end level, nothing is clipped, and a saved record is marked i
     );
     await expectNoClippedMoney(page);
   }
+
+  // HomeBand stacks into 2 rows at 1024px–1180px and returns to 1 row at 1440px.
+  const spendableRegion = band.getByRole("region", { name: "Spendable" });
+  const incomeRegion = band.getByRole("region", {
+    name: "Income",
+    exact: true,
+  });
+  const expensesRegion = band.getByRole("region", {
+    name: "Net expenses",
+    exact: true,
+  });
+  const netRegion = band.getByRole("region", { name: "Net", exact: true });
+  for (const width of [1024, 1180]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [spendableBox, incomeBox, expensesBox, netBox] = await Promise.all(
+      [spendableRegion, incomeRegion, expensesRegion, netRegion].map((loc) =>
+        boxOf(loc),
+      ),
+    );
+    expect(incomeBox.y).toBeGreaterThanOrEqual(
+      spendableBox.y + spendableBox.height - 1,
+    );
+    expect(expensesBox.y).toBeCloseTo(incomeBox.y, 0);
+    expect(netBox.y).toBeCloseTo(incomeBox.y, 0);
+    await expectNoClippedMoney(page);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const [spendable1440, income1440] = await Promise.all([
+    boxOf(spendableRegion),
+    boxOf(incomeRegion),
+  ]);
+  expect(income1440.x).toBeGreaterThan(
+    spendable1440.x + spendable1440.width - 1,
+  );
+
+  // On >= 1600px viewports, Home aligns flush to the 96rem top bar right edge.
+  await page.setViewportSize({ width: 1680, height: 900 });
+  const [band1680, account1680] = await Promise.all([
+    boxOf(band),
+    boxOf(page.getByRole("banner").getByRole("button", { name: /^Account:/ })),
+  ]);
+  expect(
+    Math.abs(band1680.x + band1680.width - (account1680.x + account1680.width)),
+  ).toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   await expect(
     wallets.getByRole("link", { name: "All wallets" }),
@@ -365,4 +410,64 @@ test("a long category name leaves the recent records' Wallet visible", {
   const walletCell = row.getByRole("cell").nth(2);
   await expect(walletCell).toContainText("Everyday bank account");
   expect((await boxOf(walletCell)).width).toBeGreaterThan(64);
+});
+
+test("future calendar days are disabled and MonthPanel notable rises use bold Ink without amber", {
+  tag: "@matrix",
+}, async ({ page }) => {
+  test.skip(!isDesktop(page), "Desktop Home only");
+  await signUpFreshUser(page);
+  await createWalletThroughForm(page, {
+    name: "Cash",
+    openingAmount: "5000",
+    openingDate: "2025-01-01",
+  });
+  const today = todayIn({ timeZone: APP_TIME_ZONE });
+  const { lastMonth } = monthsOf(today);
+  await recordThroughForm(page, {
+    type: "Income",
+    amount: "300",
+    date: `${lastMonth}-01`,
+  });
+  await recordThroughForm(page, { amount: "1200" });
+
+  await page.goto("/");
+  const days = page.getByRole("group", { name: "Choose a day to read" });
+  const panel = page.getByRole("region").filter({
+    has: page.locator("#home-period-heading"),
+  });
+
+  // Future days in the current month are disabled and do not change DayPanel.
+  const futureDays = days.locator("button[data-day]:disabled");
+  if ((await futureDays.count()) > 0) {
+    const firstFuture = futureDays.first();
+    await expect(firstFuture).toBeDisabled();
+    await expect(firstFuture).not.toHaveAttribute("aria-pressed");
+    const headingBefore = await panel
+      .locator("#home-period-heading")
+      .textContent();
+    await firstFuture.click({ force: true });
+    await expect(panel.locator("#home-period-heading")).toHaveText(
+      headingBefore ?? "",
+    );
+  }
+
+  // Notable category rise (>= ฿1,000) renders in bold Ink with no amber hue.
+  await page.getByRole("radio", { name: "Months" }).click();
+  const categoryRow = panel.locator("[data-category-row]").first();
+  await expect(categoryRow).toContainText("Uncategorized");
+  await expect(categoryRow.locator('[data-hue="amber"]')).toHaveCount(0);
+  const changeContainer = categoryRow.locator(":scope > span").last();
+  await expect(changeContainer).toContainText("↑ ฿1,200.00");
+  const styles = await changeContainer.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    const bodyColor = getComputedStyle(document.body).color;
+    return {
+      fontWeight: Number(computed.fontWeight),
+      color: computed.color,
+      bodyColor,
+    };
+  });
+  expect(styles.fontWeight).toBeGreaterThanOrEqual(600);
+  expect(styles.color).toBe(styles.bodyColor);
 });

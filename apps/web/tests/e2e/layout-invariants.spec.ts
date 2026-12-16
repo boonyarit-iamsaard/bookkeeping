@@ -57,7 +57,7 @@ test("seeded sample ledger has no wrapped or clipped money and no horizontal ove
     "/transactions/new",
     "/wallets/new",
   ];
-  const widths = isDesktop(page) ? [1024, 1280, 1440] : [360];
+  const widths = isDesktop(page) ? [1024, 1180, 1280, 1440] : [360];
   const height = isDesktop(page) ? 800 : 780;
 
   for (const width of widths) {

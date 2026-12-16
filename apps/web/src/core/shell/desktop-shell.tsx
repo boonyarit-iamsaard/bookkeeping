@@ -13,9 +13,11 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarOverlayCloseTrigger,
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,
@@ -122,8 +124,9 @@ export function DesktopShell({
   return (
     <SidebarProvider overlay={!wide}>
       <Sidebar data-shell="sidebar">
-        <SidebarHeader className="h-16 justify-center px-3">
+        <SidebarHeader className="h-16 flex-row items-center justify-between px-3">
           <SidebarWordmark />
+          <SidebarOverlayCloseTrigger />
         </SidebarHeader>
         <SidebarContent>
           <nav aria-label="Primary">
@@ -142,7 +145,7 @@ export function DesktopShell({
         </SidebarContent>
         <SidebarRail />
       </Sidebar>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <SidebarInset>
         {/*
          * The trigger keeps the window's left edge; the rest lines up with
          * the 96rem content column inside its 32px gutters, and clears the
@@ -174,7 +177,7 @@ export function DesktopShell({
           className="pointer-events-none sticky top-20 z-40 mx-auto flex h-0 w-full max-w-384 items-start justify-end overflow-visible px-8"
         />
         {children}
-      </div>
+      </SidebarInset>
     </SidebarProvider>
   );
 }
