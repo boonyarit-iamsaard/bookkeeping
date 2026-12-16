@@ -176,8 +176,7 @@ export interface RemoveCategoryOutcome {
 class AlreadyRemoved extends Error {}
 
 type RemovalFallback =
-  | { kind: "fallback"; id: string }
-  | { kind: "has-children" };
+  { kind: "fallback"; id: string } | { kind: "has-children" };
 
 /** The parent of a child; for a childless parent, its tree's Uncategorized. */
 async function removalFallback(

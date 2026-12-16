@@ -6,11 +6,7 @@ import type { Rejected } from "../shared/rejection";
  * choice of parent (`parent`); an update carries only `name` and `iconId`.
  */
 export type CategoryField =
-  | "name"
-  | "iconId"
-  | "parentName"
-  | "parentIconId"
-  | "parent";
+  "name" | "iconId" | "parentName" | "parentIconId" | "parent";
 
 /** Every rule rejection a category command reports; each names the input it refuses. */
 export type CategoryRejection =

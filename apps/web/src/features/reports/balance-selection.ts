@@ -28,8 +28,7 @@ export interface ResolveBalanceSelectionOptions {
 }
 
 export type BalanceSelectionMovement =
-  | { type: "key"; key: string }
-  | { type: "pointer"; position: number };
+  { type: "key"; key: string } | { type: "pointer"; position: number };
 
 const KEY_STEPS = new Map([
   ["ArrowLeft", -1],

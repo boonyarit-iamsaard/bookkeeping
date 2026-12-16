@@ -33,8 +33,7 @@ type WalletDrawerView =
     };
 
 type WalletDrawerSaved =
-  | { kind: "created"; wallet: Wallet }
-  | { kind: "corrected" };
+  { kind: "created"; wallet: Wallet } | { kind: "corrected" };
 
 export interface OpenWalletManagementOptions {
   walletId: string;

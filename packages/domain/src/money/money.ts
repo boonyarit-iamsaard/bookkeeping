@@ -2,10 +2,7 @@ import type { Result } from "../result/result";
 import { err, ok } from "../result/result";
 
 export type MoneyParseError =
-  | "empty"
-  | "invalid"
-  | "too-many-decimals"
-  | "too-large";
+  "empty" | "invalid" | "too-many-decimals" | "too-large";
 
 /** Whole major-unit digits an amount may carry; keeps every stored value and sum inside PostgreSQL bigint. */
 export const MAX_WHOLE_DIGITS = 15;

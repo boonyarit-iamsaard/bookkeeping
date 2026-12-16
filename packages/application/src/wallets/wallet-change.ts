@@ -11,11 +11,7 @@ import { selectWalletSummaries } from "./wallet-balance";
 
 type WalletRow = typeof wallets.$inferSelect;
 type WalletChangeAction =
-  | "opening"
-  | "archive"
-  | "unarchive"
-  | "mark-savings"
-  | "unmark-savings";
+  "opening" | "archive" | "unarchive" | "mark-savings" | "unmark-savings";
 
 interface WalletUpdate {
   id: string;
