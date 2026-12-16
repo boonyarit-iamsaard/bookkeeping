@@ -77,8 +77,7 @@ export interface KeylessWriteOptions<Input, Output> extends DeliveryOptions {
 }
 
 export type WriteOptions<Input, Output> =
-  | KeyedWriteOptions<Input, Output>
-  | KeylessWriteOptions<Input, Output>;
+  KeyedWriteOptions<Input, Output> | KeylessWriteOptions<Input, Output>;
 
 export interface WriteSubmissionOptions {
   generateKey?: () => string;

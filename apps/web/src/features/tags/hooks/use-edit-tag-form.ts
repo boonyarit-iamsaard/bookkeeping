@@ -10,8 +10,7 @@ type TagNameRequest = components["schemas"]["TagNameRequest"];
 
 /** What the sheet finished with: the surviving tag, or the tag gone. */
 export type EditTagOutcome =
-  | { operation: "rename"; tag: Tag; merged: boolean }
-  | { operation: "delete" };
+  { operation: "rename"; tag: Tag; merged: boolean } | { operation: "delete" };
 
 interface UseEditTagFormOptions {
   tag: TagSummary;

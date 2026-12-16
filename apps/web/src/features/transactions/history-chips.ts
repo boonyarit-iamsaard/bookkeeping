@@ -27,12 +27,7 @@ interface HistoryFilterNames {
 }
 
 export type HistoryFilterField =
-  | "From"
-  | "To"
-  | "Wallet"
-  | "Category"
-  | "Type"
-  | "Tag";
+  "From" | "To" | "Wallet" | "Category" | "Type" | "Tag";
 
 export interface HistoryFilterChip {
   /** Unique per chip: the filter's key, or `tagId:<id>` for each tag. */

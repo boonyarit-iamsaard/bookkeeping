@@ -16,5 +16,4 @@ export interface RemovedCategoryOutcome {
 }
 
 export type ManageCategoryOutcome =
-  | UpdatedCategoryOutcome
-  | RemovedCategoryOutcome;
+  UpdatedCategoryOutcome | RemovedCategoryOutcome;

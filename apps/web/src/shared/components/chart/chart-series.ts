@@ -6,11 +6,7 @@ import { cn } from "@/shared/helpers/cn";
  * is solid amber and leans on its label and position.
  */
 export type ChartSeries =
-  | "income"
-  | "expense"
-  | "balance"
-  | "negative"
-  | "compared";
+  "income" | "expense" | "balance" | "negative" | "compared";
 
 const SERIES_CLASSES = {
   income: "[--hue:var(--chart-income)]",

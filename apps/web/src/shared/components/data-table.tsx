@@ -380,8 +380,7 @@ interface DataTableGridBodyProps<TData extends RowData>
 }
 
 type DataTableGridProps<TData extends RowData> =
-  | DataTableGridRowsProps<TData>
-  | DataTableGridBodyProps<TData>;
+  DataTableGridRowsProps<TData> | DataTableGridBodyProps<TData>;
 
 /** Shared table grid with fixed-column sizing, sticky-header/overflow switching, and optional footer. */
 export function DataTableGrid<TData extends RowData>(

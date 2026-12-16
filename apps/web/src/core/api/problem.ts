@@ -55,8 +55,7 @@ export function parseApiProblem(body: unknown, response: Response): ApiProblem {
 
 /** The shape every generated client call resolves to: a body or a failure. */
 export type ApiResponse<Output> =
-  | { data: Output; response: Response }
-  | { error: unknown; response: Response };
+  { data: Output; response: Response } | { error: unknown; response: Response };
 
 /** The documented representation of a success, or the failure's problem. */
 export function readApiResponse<Output>(
