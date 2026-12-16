@@ -17,6 +17,7 @@ import {
   CategoryDrawer,
   useOpenNewCategoryDrawer,
 } from "@/features/categories/components/category-drawer";
+import { TagDrawer } from "@/features/tags/components/tag-drawer";
 import { captureSearchForLocation } from "@/features/transactions/capture-origin";
 import {
   TransactionDrawer,
@@ -93,7 +94,9 @@ function DesktopDrawers({ children }: Readonly<DesktopDrawersProps>) {
     <EntryDrawerGroup>
       <TransactionDrawer>
         <WalletDrawer>
-          <CategoryDrawer>{children}</CategoryDrawer>
+          <CategoryDrawer>
+            <TagDrawer>{children}</TagDrawer>
+          </CategoryDrawer>
         </WalletDrawer>
       </TransactionDrawer>
     </EntryDrawerGroup>

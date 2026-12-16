@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   createWalletFormSchema,
   hasOpeningChanged,
+  openingBalancePreview,
 } from "./wallet-form-schema";
 
 const validInput = {
@@ -73,5 +74,106 @@ describe("hasOpeningChanged", () => {
     expect(hasOpeningChanged({ ...base, draftAmount: "" })).toBe(true);
     expect(hasOpeningChanged({ ...base, draftAmount: "abc" })).toBe(true);
     expect(hasOpeningChanged({ ...base, draftDate: "2026-09-14" })).toBe(true);
+  });
+});
+
+describe("openingBalancePreview", () => {
+  test("returns null when the draft opening amount matches the current opening amount", () => {
+    expect(
+      openingBalancePreview({
+        draftAmount: "500.00",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: 75000n,
+      }),
+    ).toBeNull();
+    expect(
+      openingBalancePreview({
+        draftAmount: "500",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: 75000n,
+      }),
+    ).toBeNull();
+  });
+
+  test("returns null when the draft amount is empty or unparseable", () => {
+    for (const draftAmount of ["", "abc", "1.234", "99999999999999999999"]) {
+      expect(
+        openingBalancePreview({
+          draftAmount,
+          currentOpeningInMinorUnits: 50000n,
+          currentBalanceInMinorUnits: 75000n,
+        }),
+      ).toBeNull();
+    }
+  });
+
+  test("shifts the current balance by the opening delta when transactions exist", () => {
+    expect(
+      openingBalancePreview({
+        draftAmount: "650.25",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: 75000n,
+      }),
+    ).toEqual({
+      now: 75000n,
+      after: 90025n,
+    });
+
+    expect(
+      openingBalancePreview({
+        draftAmount: "300",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: 75000n,
+      }),
+    ).toEqual({
+      now: 75000n,
+      after: 55000n,
+    });
+  });
+
+  test("handles negative current balances, positive-to-negative, and negative draft openings", () => {
+    expect(
+      openingBalancePreview({
+        draftAmount: "100.00",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: 25000n,
+      }),
+    ).toEqual({
+      now: 25000n,
+      after: -15000n,
+    });
+
+    expect(
+      openingBalancePreview({
+        draftAmount: "650.00",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: -20000n,
+      }),
+    ).toEqual({
+      now: -20000n,
+      after: -5000n,
+    });
+
+    expect(
+      openingBalancePreview({
+        draftAmount: "800.00",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: -20000n,
+      }),
+    ).toEqual({
+      now: -20000n,
+      after: 10000n,
+    });
+
+    expect(
+      openingBalancePreview({
+        draftAmount: "-100.00",
+        currentOpeningInMinorUnits: 50000n,
+        currentBalanceInMinorUnits: 50000n,
+      }),
+    ).toEqual({
+      now: 50000n,
+      after: -10000n,
+    });
   });
 });

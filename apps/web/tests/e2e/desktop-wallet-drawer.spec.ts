@@ -57,12 +57,32 @@ test("desktop Wallet management drawer from wallet page: load recovery, toggles,
   expect(box?.width).toBeGreaterThanOrEqual(479);
   expect(box?.width).toBeLessThanOrEqual(480.5);
   const balance = drawer.getByRole("region", { name: "Wallet balance" });
-  const amount = drawer.getByLabel("Opening balance");
+  const openingHeading = drawer.getByRole("heading", {
+    name: "Correct opening balance",
+  });
+  await expect(
+    drawer.getByText(
+      /recalculates closing balances while retaining internal change history/i,
+    ),
+  ).toBeVisible();
+  const amount = drawer.getByLabel("Opening balance", { exact: true });
   const date = drawer.getByLabel("Opening date");
   const savings = drawer.getByRole("heading", { name: "Savings wallet" });
   const archive = drawer.getByRole("heading", { name: "Archive wallet" });
   const remove = drawer.getByRole("button", { name: "Delete wallet…" });
-  await expectInOrder([balance, amount, date, savings, archive, remove]);
+  await expectInOrder([
+    balance,
+    openingHeading,
+    amount,
+    date,
+    savings,
+    archive,
+    remove,
+  ]);
+  const footer = drawer.locator("footer");
+  const preview = drawer.getByRole("region", { name: "Balance after saving" });
+  await expect(footer.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(preview).toHaveCount(0);
 
   // Savings wallet and Archive apply immediately, keep the drawer open, report in their own sections,
   // and refresh the screen behind; scrim dismissal remains allowed after toggles alone.
@@ -83,6 +103,7 @@ test("desktop Wallet management drawer from wallet page: load recovery, toggles,
     drawer.getByRole("region", { name: "Archive wallet" }).getByRole("status"),
   ).toContainText("Wallet archived.");
   await expect(balance).toContainText("Archived");
+  await expect(footer.getByRole("button", { name: "Close" })).toBeVisible();
 
   // Toggles alone do not mark the drawer dirty, so clicking the scrim closes it;
   // the wallet page behind reflects both toggles.
@@ -92,13 +113,19 @@ test("desktop Wallet management drawer from wallet page: load recovery, toggles,
     page.getByRole("region", { name: "Current balance" }),
   ).toContainText("Savings · Archived");
 
-  // Editing an opening field marks the drawer dirty: scrim click is ignored; equal value clears dirty.
+  // Editing an opening field marks the drawer dirty, switches Close to Cancel, shows live preview,
+  // and blocks scrim click; equal value clears dirty and reverts to Close.
   await manageLink.click();
   await expect(drawer).toBeVisible();
   await amount.fill("550");
+  await expect(footer.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(preview).toContainText("฿500.00");
+  await expect(preview).toContainText("฿550.00");
   await page.mouse.click(200, 400);
   await expect(drawer).toBeVisible();
   await amount.fill("500");
+  await expect(footer.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(preview).toHaveCount(0);
   await page.mouse.click(200, 400);
   await expect(drawer).toHaveCount(0);
 
@@ -121,6 +148,7 @@ test("desktop Wallet management drawer from wallet page: load recovery, toggles,
   // Opening correction refusal shows inside the drawer and keeps it open.
   await manageLink.click();
   await amount.fill("abc");
+  await expect(preview).toHaveCount(0);
   await drawer.getByRole("button", { name: "Save", exact: true }).click();
   await expect(drawer.getByRole("alert")).toBeVisible(ROUND_TRIP);
   await expect(drawer).toBeVisible();
@@ -146,7 +174,7 @@ test("desktop Wallet management drawer from wallet page: load recovery, toggles,
     ROUND_TRIP,
   );
   await expect(drawer).toBeVisible();
-  await drawer.getByRole("button", { name: "Close" }).click();
+  await footer.getByRole("button", { name: "Close" }).click();
 
   // Accepted Delete from a wallet's own page closes drawer, navigates to /wallets, and shows notice.
   await page.goto("/wallets");
@@ -215,7 +243,9 @@ test("desktop Wallet management drawer from Wallets row menu refreshes table in 
   ).toBeVisible(ROUND_TRIP);
   await page.unroute(walletDetailRoute);
   await drawer.getByRole("button", { name: "Try again" }).click();
-  await expect(drawer.getByLabel("Opening balance")).toBeVisible(ROUND_TRIP);
+  await expect(
+    drawer.getByLabel("Opening balance", { exact: true }),
+  ).toBeVisible(ROUND_TRIP);
 
   // Savings toggle updates table row and Set aside summary in place.
   await drawer

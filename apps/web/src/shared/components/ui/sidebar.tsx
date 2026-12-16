@@ -8,6 +8,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@/shared/components/ui/button";
@@ -32,8 +33,23 @@ interface SidebarContextProps {
   state: "expanded" | "collapsed";
   toggleSidebar: () => void;
   overlay: boolean;
+  covering: boolean;
   /** Ends an overlay peek; with the sidebar pushing the page it does nothing. */
   closePeek: () => void;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  closeTriggerRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+function mergeRefs<T>(...refs: readonly (React.Ref<T> | undefined)[]) {
+  return (node: T | null) => {
+    for (const ref of refs) {
+      if (typeof ref === "function") {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
+    }
+  };
 }
 
 const SidebarContext = createContext<SidebarContextProps | null>(null);
@@ -75,11 +91,24 @@ function SidebarProvider({
   ...props
 }: Readonly<SidebarProviderProps>) {
   const [open, setOpen] = useState(() => !overlay && readSidebarOpen());
+  const covering = overlay && open;
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const wasCoveringRef = useRef(false);
 
   // Entering overlay mode starts on the rail; leaving it restores the saved choice.
   useEffect(() => {
     setOpen(!overlay && readSidebarOpen());
   }, [overlay]);
+
+  useEffect(() => {
+    if (covering && !wasCoveringRef.current) {
+      closeTriggerRef.current?.focus();
+    } else if (!covering && wasCoveringRef.current && overlay) {
+      triggerRef.current?.focus();
+    }
+    wasCoveringRef.current = covering;
+  }, [covering, overlay]);
 
   const toggleSidebar = useCallback(() => {
     setOpen((wasOpen) => {
@@ -126,9 +155,12 @@ function SidebarProvider({
       state: open ? "expanded" : "collapsed",
       toggleSidebar,
       overlay,
+      covering,
       closePeek,
+      triggerRef,
+      closeTriggerRef,
     }),
-    [open, toggleSidebar, overlay, closePeek],
+    [open, toggleSidebar, overlay, covering, closePeek],
   );
 
   return (
@@ -202,29 +234,79 @@ function Sidebar({
   );
 }
 
-function SidebarTrigger({
-  className,
-  onClick,
+function SidebarToggleButton({
   ...props
-}: React.ComponentProps<typeof Button>) {
-  const { state, toggleSidebar } = useSidebar();
+}: Readonly<React.ComponentProps<typeof Button>>) {
   return (
     <Button
-      data-sidebar="trigger"
-      data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
-      aria-label={state === "expanded" ? "Collapse sidebar" : "Expand sidebar"}
       aria-keyshortcuts="Control+B Meta+B"
-      className={className}
+      {...props}
+    >
+      <PanelLeftIcon aria-hidden="true" strokeWidth={1.75} />
+    </Button>
+  );
+}
+
+function SidebarTrigger({
+  onClick,
+  ref,
+  ...props
+}: Readonly<React.ComponentProps<typeof Button>>) {
+  const { state, toggleSidebar, triggerRef } = useSidebar();
+  return (
+    <SidebarToggleButton
+      ref={mergeRefs(triggerRef, ref)}
+      data-sidebar="trigger"
+      data-slot="sidebar-trigger"
+      aria-label={state === "expanded" ? "Collapse sidebar" : "Expand sidebar"}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
       }}
       {...props}
-    >
-      <PanelLeftIcon aria-hidden="true" strokeWidth={1.75} />
-    </Button>
+    />
+  );
+}
+
+/** Collapse trigger rendered inside the expanded overlay sidebar header. */
+function SidebarOverlayCloseTrigger({
+  onClick,
+  ...props
+}: Readonly<React.ComponentProps<typeof Button>>) {
+  const { covering, closePeek, closeTriggerRef } = useSidebar();
+  if (!covering) {
+    return null;
+  }
+  return (
+    <SidebarToggleButton
+      ref={closeTriggerRef}
+      data-sidebar="overlay-close"
+      data-slot="sidebar-overlay-close"
+      aria-label="Collapse sidebar"
+      onClick={(event) => {
+        onClick?.(event);
+        closePeek();
+      }}
+      {...props}
+    />
+  );
+}
+
+/** Main shell column; becomes inert while an overlay sidebar covers the page. */
+function SidebarInset({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>) {
+  const { covering } = useSidebar();
+  return (
+    <div
+      data-slot="sidebar-inset"
+      inert={covering || undefined}
+      className={cn("flex min-w-0 flex-1 flex-col", className)}
+      {...props}
+    />
   );
 }
 
@@ -387,9 +469,11 @@ export {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarOverlayCloseTrigger,
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,

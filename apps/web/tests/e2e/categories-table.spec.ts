@@ -374,3 +374,78 @@ test("Categories families collapse with a chevron, stay closed across reloads, o
   await page.goto("/categories");
   await expect(expandFood).toHaveAttribute("aria-expanded", "false");
 });
+
+test("Categories toolbar search filters case- and accent-insensitively, auto-expands matching families, and offers Clear search on zero matches", {
+  tag: "@matrix",
+}, async ({ page, baseURL }) => {
+  test.skip(!isDesktop(page), "Phone keeps its lists");
+  await openCategories(page, baseURL);
+  const table = page.getByRole("table", { name: "Categories" });
+  const button = (name: string) =>
+    table.getByRole("button", { name, exact: true });
+  const search = page.getByRole("searchbox", { name: "Search categories" });
+  await expect(search).toBeVisible();
+
+  // Add an accented child under Food & Drink to verify accent-insensitive search.
+  await table.getByRole("button", { name: "Actions for Food & Drink" }).click();
+  await page.getByRole("menuitem", { name: "Add child category" }).click();
+  const drawer = page.getByRole("dialog", { name: "New category" });
+  await drawer.getByLabel("Name", { exact: true }).fill("Café");
+  await drawer.getByRole("button", { name: "Create category" }).click();
+  await expect(drawer).toHaveCount(0);
+
+  // Collapse Food & Drink, then search case-insensitively: URL stays clean and family auto-expands.
+  await button("Collapse Food & Drink").click();
+  await expect(button("Expand Food & Drink")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await search.fill("GROC");
+  await expect(page).toHaveURL(/\/categories$/);
+  await expect(button("Food & Drink")).toBeVisible();
+  await expect(button("Groceries")).toBeVisible();
+  await expect(button("Restaurants")).toHaveCount(0);
+  await expect(
+    table.getByRole("button", { name: /^(Collapse|Expand) / }),
+  ).toHaveCount(0);
+  await expect(page.getByText("2 of 47 categories")).toBeVisible();
+
+  // Accent-insensitive match and cross-section match.
+  await search.fill("cafe");
+  await expect(button("Food & Drink")).toBeVisible();
+  await expect(button("Café")).toBeVisible();
+
+  await search.fill("uncat");
+  await expect(table.locator("th[scope=rowgroup]")).toHaveText([
+    "Expense · 1 category",
+    "Income · 1 category",
+  ]);
+
+  // Clearing search restores Food & Drink's collapsed state.
+  await search.fill("");
+  await expect(button("Expand Food & Drink")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+
+  // Zero-match state keeps Table Card and toolbar mounted and offers Clear search.
+  await search.fill("zzz-no-match");
+  await expect(
+    page.getByRole("heading", { name: "No matching categories" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await expect(page.getByText("47 categories").last()).toBeVisible();
+
+  // Combined URL filter + non-matching search renders Clear filters and clears both.
+  await page.goto("/categories?kind=income");
+  await search.fill("groc");
+  await expect(
+    page.getByRole("heading", { name: "No matching categories" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/categories$/);
+  await expect(search).toHaveValue("");
+  await expect(page.getByText("47 categories").last()).toBeVisible();
+});

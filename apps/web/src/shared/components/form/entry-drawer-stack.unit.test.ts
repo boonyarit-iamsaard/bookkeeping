@@ -6,7 +6,9 @@ import {
   completeChildDrawerSave,
   completeDrawerDelete,
   completeDrawerSave,
+  createEntryDrawerCoordinator,
   createEntryDrawerState,
+  dismissDeletedNotice,
   dismissSavedNotice,
   isDrawerOpen,
   openDrawer,
@@ -250,5 +252,60 @@ describe("entryDrawerStack", () => {
       inDrawer: true,
     });
     expect(closeDrawer(afterChildDelete).deleted).toBeNull();
+  });
+
+  test("dismissDeletedNotice clears deleted without touching openOn or saved", () => {
+    const closed = createEntryDrawerState<View, string>();
+    expect(dismissDeletedNotice(closed)).toBe(closed);
+
+    const root = openDrawer(closed, {
+      item: { kind: "edit", id: "tx-1" },
+      href: "/transactions",
+    });
+    const deleted = completeDrawerDelete(root, {
+      generation: root.generation,
+      href: "/transactions",
+    });
+    expect(deleted.deleted).toEqual({ href: "/transactions", inDrawer: false });
+
+    const dismissed = dismissDeletedNotice(deleted);
+    expect(dismissed.deleted).toBeNull();
+    expect(dismissed.openOn).toBeNull();
+    expect(dismissed.saved).toBeNull();
+  });
+
+  test("createEntryDrawerCoordinator closes the active drawer when another activates", () => {
+    const coordinator = createEntryDrawerCoordinator();
+    let closedA = 0;
+    let closedB = 0;
+    const closeA = () => {
+      closedA += 1;
+    };
+    const closeB = () => {
+      closedB += 1;
+    };
+    const closeC = () => {};
+
+    coordinator.activate(closeA);
+    expect(closedA).toBe(0);
+
+    // Switching to B closes A.
+    coordinator.activate(closeB);
+    expect(closedA).toBe(1);
+    expect(closedB).toBe(0);
+
+    // Re-activating B does not close B.
+    coordinator.activate(closeB);
+    expect(closedB).toBe(0);
+
+    // Releasing A while B is active does not clear B.
+    coordinator.release(closeA);
+    coordinator.activate(closeC);
+    expect(closedB).toBe(1);
+
+    // Releasing C allows activating A without calling C.
+    coordinator.release(closeC);
+    coordinator.activate(closeA);
+    expect(closedA).toBe(1);
   });
 });

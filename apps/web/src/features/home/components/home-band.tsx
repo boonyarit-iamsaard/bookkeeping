@@ -63,6 +63,7 @@ interface BandFigureProps {
   monthName: string;
   values: readonly (bigint | null)[];
   previous: { amount: ApiMoney; label: string } | null;
+  first?: boolean;
 }
 
 function BandFigureCell({
@@ -71,12 +72,17 @@ function BandFigureCell({
   monthName,
   values,
   previous,
+  first = false,
 }: Readonly<BandFigureProps>) {
   const headingId = useId();
   return (
     <section
       aria-labelledby={headingId}
-      className="border-hero-foreground/12 relative min-w-0 border-l pl-6"
+      className={
+        first
+          ? "border-hero-foreground/12 relative min-w-0 @[64rem]:border-l @[64rem]:pl-6"
+          : "border-hero-foreground/12 relative min-w-0 border-l pl-6"
+      }
     >
       <Sparkline values={values} />
       <h3 id={headingId} className="text-hero-muted relative text-xs">
@@ -124,49 +130,56 @@ export function HomeBand({ today, balance }: Readonly<HomeBandProps>) {
   return (
     <section
       aria-labelledby="home-month-heading"
-      className="bg-hero text-hero-foreground shadow-hero grid grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] items-end gap-6 overflow-hidden rounded-3xl px-7 py-5.5"
+      className="bg-hero text-hero-foreground shadow-hero @container overflow-hidden rounded-3xl px-7 py-5.5"
     >
       <h2 id="home-month-heading" className="sr-only">
         Balances and this month
       </h2>
-      <section aria-labelledby="spendable-heading" className="min-w-0">
-        <h3 id="spendable-heading" className="text-hero-muted text-sm">
-          Spendable
-          <span aria-hidden="true">
-            {" "}
-            · across {walletCountLabel(balance.spendableWalletCount)}
-          </span>
-        </h3>
-        <p className="mt-1.5 text-4xl leading-none font-bold tracking-[-0.03em]">
-          <Money amount={spendable} display className="font-bold" />
-        </p>
-        {balance.savingsWalletCount > 0 && balance.setAside && (
-          <p className="text-hero-muted mt-2 text-xs">
-            Set aside{" "}
-            <Money
-              amount={balance.setAside}
-              className="text-hero-foreground font-semibold"
-            />
+      <div className="grid grid-cols-3 items-end gap-x-6 gap-y-5 @[64rem]:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+        <section
+          aria-labelledby="spendable-heading"
+          className="border-hero-foreground/12 col-span-3 min-w-0 border-b pb-5 @[64rem]:col-span-1 @[64rem]:border-b-0 @[64rem]:pb-0"
+        >
+          <h3 id="spendable-heading" className="text-hero-muted text-sm">
+            Spendable{" "}
+            <span aria-hidden="true">
+              · across {walletCountLabel(balance.spendableWalletCount)}
+            </span>
+          </h3>
+          <p className="mt-1.5 text-4xl leading-none font-bold tracking-[-0.03em]">
+            <Money amount={spendable} display className="font-bold" />
           </p>
-        )}
-      </section>
-      {BAND_FIGURES.map((figure) => (
-        <BandFigureCell
-          key={figure}
-          figure={figure}
-          amount={report[figure]}
-          monthName={monthName}
-          values={trend.map((month) =>
-            month.transactionCount === 0 ? null : parseApiMoney(month[figure]),
+          {balance.savingsWalletCount > 0 && balance.setAside && (
+            <p className="text-hero-muted mt-2 text-xs">
+              Set aside{" "}
+              <Money
+                amount={balance.setAside}
+                className="text-hero-foreground font-semibold"
+              />
+            </p>
           )}
-          previous={
-            previous && {
-              amount: previous.report[figure],
-              label: previous.label,
+        </section>
+        {BAND_FIGURES.map((figure, index) => (
+          <BandFigureCell
+            key={figure}
+            figure={figure}
+            amount={report[figure]}
+            monthName={monthName}
+            first={index === 0}
+            values={trend.map((month) =>
+              month.transactionCount === 0
+                ? null
+                : parseApiMoney(month[figure]),
+            )}
+            previous={
+              previous && {
+                amount: previous.report[figure],
+                label: previous.label,
+              }
             }
-          }
-        />
-      ))}
+          />
+        ))}
+      </div>
     </section>
   );
 }

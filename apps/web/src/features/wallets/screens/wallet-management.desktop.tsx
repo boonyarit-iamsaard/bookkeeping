@@ -1,5 +1,7 @@
+import { formatMoney } from "@bookkeeping/domain/money";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { parseApiMoney } from "@/core/api/money";
 import type { components } from "@/core/api/openapi.gen";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
@@ -12,9 +14,13 @@ import {
   WalletSavingsPanel,
 } from "@/features/wallets/components/wallet-management-panels";
 import { useWalletManagement } from "@/features/wallets/hooks/use-wallet-management";
+import type { OpeningBalancePreview } from "@/features/wallets/wallet-form-schema";
+import { openingBalancePreview } from "@/features/wallets/wallet-form-schema";
 import { DESKTOP_ENTRY_COLUMN } from "@/shared/components/form/entry-drawer";
 import { Skeleton } from "@/shared/components/skeleton";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { cn } from "@/shared/helpers/cn";
+import { bindFormModEnter } from "@/shared/helpers/form-submit";
 
 type Wallet = components["schemas"]["Wallet"];
 
@@ -25,12 +31,42 @@ interface WalletManagementDesktopProps {
 interface WalletManagementBodyProps {
   wallet: Wallet;
   /** The host's way out, pinned beside Save. */
-  cancel: React.ReactNode;
+  renderDismiss: (label: "Close" | "Cancel") => React.ReactNode;
   onOpeningCorrected: () => void;
   onDeleted?: () => Promise<void> | void;
   onDirtyChange?: (dirty: boolean) => void;
   hosted?: boolean;
   className?: string;
+}
+
+interface WalletOpeningBalancePreviewProps {
+  preview: OpeningBalancePreview;
+}
+
+function WalletOpeningBalancePreview({
+  preview,
+}: Readonly<WalletOpeningBalancePreviewProps>) {
+  return (
+    <section
+      aria-label="Balance after saving"
+      className="bg-card flex shrink-0 items-baseline justify-between gap-3 border-t px-6 py-3 text-sm"
+    >
+      <span className="text-muted-foreground min-w-0 truncate">
+        Current balance
+      </span>
+      <span className="flex flex-wrap items-baseline justify-end font-semibold">
+        <span className="text-muted-foreground font-medium">
+          <span className="money" translate="no">
+            {formatMoney({ amountInMinorUnits: preview.now, currency: "THB" })}
+          </span>
+        </span>
+        <span className="text-muted-foreground px-1"> → </span>
+        <span className="money" translate="no">
+          {formatMoney({ amountInMinorUnits: preview.after, currency: "THB" })}
+        </span>
+      </span>
+    </section>
+  );
 }
 
 /**
@@ -41,7 +77,7 @@ interface WalletManagementBodyProps {
  */
 export function WalletManagementBody({
   wallet,
-  cancel,
+  renderDismiss,
   onOpeningCorrected,
   onDeleted,
   onDirtyChange,
@@ -58,6 +94,14 @@ export function WalletManagementBody({
   useEffect(() => {
     onDirtyChange?.(openingChanged);
   }, [onDirtyChange, openingChanged]);
+
+  const preview = openingBalancePreview({
+    draftAmount: management.amount,
+    currentOpeningInMinorUnits: parseApiMoney(wallet.openingAmount),
+    currentBalanceInMinorUnits: parseApiMoney(wallet.balance),
+  });
+  const dismissLabel = openingChanged ? "Cancel" : "Close";
+
   return (
     <form
       aria-label={wallet.name}
@@ -68,6 +112,7 @@ export function WalletManagementBody({
         event.preventDefault();
         void submitOpening();
       }}
+      ref={bindFormModEnter}
     >
       <div
         className={
@@ -87,8 +132,14 @@ export function WalletManagementBody({
         <WalletArchivePanel management={management} bare />
         <WalletDeletionPanel management={management} bare />
       </div>
-      <footer className="flex shrink-0 items-center justify-end gap-3 border-t px-6 pt-4 pb-6">
-        {cancel}
+      {preview && <WalletOpeningBalancePreview preview={preview} />}
+      <footer
+        className={cn(
+          "flex shrink-0 items-center justify-end gap-3 px-6 pb-6",
+          preview ? "pt-1" : "border-t pt-4",
+        )}
+      >
+        {renderDismiss(dismissLabel)}
         <Button type="submit" size="lg" disabled={pending || !openingChanged}>
           {savingOpening ? "Saving…" : "Save"}
         </Button>
@@ -113,14 +164,14 @@ export function WalletManagementDesktop({
         <WalletManagementBody
           wallet={wallet}
           className="bg-card shadow-card flex w-full flex-col overflow-hidden rounded-2xl"
-          cancel={
+          renderDismiss={(label) => (
             <Link
               {...walletPage}
               className={buttonVariants({ variant: "ghost", size: "lg" })}
             >
-              Cancel
+              {label}
             </Link>
-          }
+          )}
           onOpeningCorrected={() =>
             void navigate({ ...walletPage, search: { corrected: 1 } })
           }

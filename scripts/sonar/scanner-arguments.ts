@@ -17,5 +17,6 @@ export function sonarScannerArguments({
     `-Dsonar.host.url=${serverUrl}`,
     `-Dsonar.projectBaseDir=${repository}`,
     `-Dsonar.projectKey=${LOCAL_PROJECT_KEY}`,
+    "-Dsonar.scm.disabled=true",
   ];
 }
