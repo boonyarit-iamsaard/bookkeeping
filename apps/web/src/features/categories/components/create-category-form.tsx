@@ -44,7 +44,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { cn } from "@/shared/helpers/cn";
-import { submitFormOnModEnter } from "@/shared/helpers/form-submit";
+import { bindFormModEnter } from "@/shared/helpers/form-submit";
 
 interface CreateCategoryFormProps {
   kind: CategoryKind;
@@ -127,7 +127,7 @@ export function CreateCategoryForm({
         event.stopPropagation();
         void form.handleSubmit();
       }}
-      onKeyDown={submitFormOnModEnter}
+      ref={bindFormModEnter}
     >
       <div
         className={cn(

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { submitFormOnModEnter } from "./form-submit";
+import type { FormModEnterTarget } from "./form-submit";
+import { bindFormModEnter, submitFormOnModEnter } from "./form-submit";
 
 class FakeNode {}
 
@@ -128,5 +129,50 @@ describe("submitFormOnModEnter", () => {
 
     expect(preventDefault).not.toHaveBeenCalled();
     expect(requestSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe("bindFormModEnter", () => {
+  test("returns undefined for null and registers/cleans up keydown listener for a form", () => {
+    expect(bindFormModEnter(null)).toBeUndefined();
+
+    type KeyDownListener = Parameters<
+      FormModEnterTarget["addEventListener"]
+    >[1];
+    const listeners = new Map<string, KeyDownListener>();
+    const requestSubmit = vi.fn();
+    const form: FormModEnterTarget = {
+      addEventListener: vi.fn((type, listener) => {
+        listeners.set(type, listener);
+      }),
+      removeEventListener: vi.fn((type) => {
+        listeners.delete(type);
+      }),
+      contains: () => true,
+      querySelector: () => null,
+      requestSubmit,
+    };
+
+    const cleanup = bindFormModEnter(form);
+    expect(listeners.has("keydown")).toBe(true);
+
+    const preventDefault = vi.fn();
+    listeners.get("keydown")?.({
+      key: "Enter",
+      ctrlKey: true,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      defaultPrevented: false,
+      isComposing: false,
+      target: form,
+      preventDefault,
+    });
+
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(requestSubmit).toHaveBeenCalledTimes(1);
+
+    cleanup?.();
+    expect(listeners.has("keydown")).toBe(false);
   });
 });

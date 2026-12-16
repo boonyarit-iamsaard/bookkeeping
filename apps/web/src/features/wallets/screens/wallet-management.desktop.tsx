@@ -20,7 +20,7 @@ import { DESKTOP_ENTRY_COLUMN } from "@/shared/components/form/entry-drawer";
 import { Skeleton } from "@/shared/components/skeleton";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/helpers/cn";
-import { submitFormOnModEnter } from "@/shared/helpers/form-submit";
+import { bindFormModEnter } from "@/shared/helpers/form-submit";
 
 type Wallet = components["schemas"]["Wallet"];
 
@@ -112,7 +112,7 @@ export function WalletManagementBody({
         event.preventDefault();
         void submitOpening();
       }}
-      onKeyDown={submitFormOnModEnter}
+      ref={bindFormModEnter}
     >
       <div
         className={

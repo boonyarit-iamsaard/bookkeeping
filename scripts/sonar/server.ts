@@ -10,6 +10,21 @@ const DEFAULT_PASSWORD = "admin";
 
 const statusSchema = z.object({ status: z.string() });
 const tokenSchema = z.object({ token: z.string().min(1) });
+const sonarErrorsSchema = z.object({
+  errors: z.array(z.object({ msg: z.string() })),
+});
+
+async function readSonarError(response: Response): Promise<string | undefined> {
+  try {
+    const parsed = sonarErrorsSchema.safeParse(await response.json());
+    if (!parsed.success || parsed.data.errors.length === 0) {
+      return undefined;
+    }
+    return parsed.data.errors.map((entry) => entry.msg).join("; ");
+  } catch {
+    return undefined;
+  }
+}
 
 interface RequestOptions {
   method?: "POST";
@@ -40,7 +55,12 @@ export function createSonarServer(url: string, password?: string): SonarServer {
         signal: AbortSignal.timeout(30_000),
       });
       if (!response.ok) {
-        throw new Error(`SonarQube ${path} failed (HTTP ${response.status}).`);
+        const detail = await readSonarError(response);
+        throw new Error(
+          detail
+            ? `SonarQube ${path} failed (HTTP ${response.status}): ${detail}`
+            : `SonarQube ${path} failed (HTTP ${response.status}).`,
+        );
       }
       return response.status === 204 ? undefined : response.json();
     },
@@ -105,21 +125,6 @@ export async function provisionServer(url: string): Promise<ProvisionedServer> {
       visibility: "private",
     }),
   });
-  // Fresh servers default to the smaller core profile, which omits S9382.
-  // Select the full built-in JS/TS profile explicitly on every one-off run.
-  await Promise.all(
-    ["js", "ts"].map((language) =>
-      server.request("qualityprofiles/add_project", {
-        method: "POST",
-        body: new URLSearchParams({
-          project: LOCAL_PROJECT_KEY,
-          language,
-          qualityProfile: "Sonar way comprehensive",
-        }),
-      }),
-    ),
-  );
-  console.log("JavaScript/TypeScript quality profile: Sonar way comprehensive");
   const { token } = tokenSchema.parse(
     await server.request("user_tokens/generate", {
       method: "POST",

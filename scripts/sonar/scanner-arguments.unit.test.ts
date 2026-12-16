@@ -12,6 +12,7 @@ describe("sonarScannerArguments", () => {
       "-Dsonar.host.url=http://127.0.0.1:55001",
       "-Dsonar.projectBaseDir=C:\\Users\\someone\\bookkeeping",
       "-Dsonar.projectKey=bookkeeping",
+      "-Dsonar.scm.disabled=true",
     ]);
   });
 });

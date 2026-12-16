@@ -141,9 +141,8 @@ export function HomeBand({ today, balance }: Readonly<HomeBandProps>) {
           className="border-hero-foreground/12 col-span-3 min-w-0 border-b pb-5 @[64rem]:col-span-1 @[64rem]:border-b-0 @[64rem]:pb-0"
         >
           <h3 id="spendable-heading" className="text-hero-muted text-sm">
-            Spendable
+            Spendable{" "}
             <span aria-hidden="true">
-              {" "}
               · across {walletCountLabel(balance.spendableWalletCount)}
             </span>
           </h3>

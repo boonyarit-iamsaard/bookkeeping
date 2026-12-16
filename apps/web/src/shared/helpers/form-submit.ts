@@ -58,3 +58,55 @@ export function submitFormOnModEnter(event: Readonly<FormModEnterEvent>): void {
   event.preventDefault();
   event.currentTarget.requestSubmit();
 }
+
+interface NativeModEnterEvent {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  defaultPrevented: boolean;
+  isComposing: boolean;
+  target: unknown;
+  preventDefault: () => void;
+}
+
+export interface FormModEnterTarget extends FormModEnterForm {
+  addEventListener: (
+    type: "keydown",
+    listener: (event: Readonly<NativeModEnterEvent>) => void,
+  ) => void;
+  removeEventListener: (
+    type: "keydown",
+    listener: (event: Readonly<NativeModEnterEvent>) => void,
+  ) => void;
+}
+
+/**
+ * Attaches `submitFormOnModEnter` as a native `keydown` listener on a `<form>`
+ * via a React 19 callback ref, avoiding `onKeyDown` on non-interactive `<form>`.
+ */
+export function bindFormModEnter(
+  form: FormModEnterTarget | null,
+): (() => void) | undefined {
+  if (!form) {
+    return undefined;
+  }
+  const targetForm = form;
+  function onKeyDown(event: Readonly<NativeModEnterEvent>) {
+    submitFormOnModEnter({
+      key: event.key,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+      defaultPrevented: event.defaultPrevented,
+      nativeEvent: { isComposing: event.isComposing },
+      target: event.target,
+      currentTarget: targetForm,
+      preventDefault: () => event.preventDefault(),
+    });
+  }
+  targetForm.addEventListener("keydown", onKeyDown);
+  return () => targetForm.removeEventListener("keydown", onKeyDown);
+}
