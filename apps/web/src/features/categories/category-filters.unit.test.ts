@@ -332,4 +332,111 @@ describe("buildCategorySections", () => {
       "income · 3": ["inc-bonus 0", "inc-uncat 0", "inc-salary 1"],
     });
   });
+
+  test("filters case- and accent-insensitively by query and treats whitespace as unfiltered", () => {
+    const withCafe: readonly CategorySummary[] = [
+      ...categories,
+      makeCategory({
+        id: "exp-cafe",
+        kind: "expense",
+        parentId: "exp-food",
+        name: "Café",
+      }),
+    ];
+    expect(
+      outline(
+        buildCategorySections({
+          categories: withCafe,
+          usage,
+          view: buildCategoriesView({}),
+          query: "   ",
+        }),
+      ),
+    ).toEqual({
+      "expense · 6": [
+        {
+          "exp-food 5": ["exp-cafe 0", "exp-groceries 3", "exp-restaurants 0"],
+        },
+        "exp-transport 0",
+        "exp-uncat 5",
+      ],
+      "income · 3": ["inc-bonus 0", "inc-salary 1", "inc-uncat 0"],
+    });
+    expect(
+      outline(
+        buildCategorySections({
+          categories: withCafe,
+          usage,
+          view: buildCategoriesView({}),
+          query: "CAFE",
+        }),
+      ),
+    ).toEqual({
+      "expense · 2": [{ "exp-food 5": ["exp-cafe 0"] }],
+    });
+  });
+
+  test("query retains matching child's parent with full family entries, keeps matching parent without non-matching children, and combines with Kind/Usage", () => {
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({}),
+          query: "GROC",
+        }),
+      ),
+    ).toEqual({
+      "expense · 2": [{ "exp-food 5": ["exp-groceries 3"] }],
+    });
+
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({}),
+          query: "Food",
+        }),
+      ),
+    ).toEqual({
+      "expense · 1": ["exp-food 5"],
+    });
+
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({}),
+          query: "uncat",
+        }),
+      ),
+    ).toEqual({
+      "expense · 1": ["exp-uncat 5"],
+      "income · 1": ["inc-uncat 0"],
+    });
+
+    expect(
+      outline(
+        buildCategorySections({
+          categories,
+          usage,
+          view: buildCategoriesView({ kind: "expense", usage: "used" }),
+          query: "groc",
+        }),
+      ),
+    ).toEqual({
+      "expense · 2": [{ "exp-food 5": ["exp-groceries 3"] }],
+    });
+
+    expect(
+      buildCategorySections({
+        categories,
+        usage,
+        view: buildCategoriesView({ kind: "income" }),
+        query: "groc",
+      }),
+    ).toEqual([]);
+  });
 });

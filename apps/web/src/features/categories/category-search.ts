@@ -23,7 +23,7 @@ interface SearchCategoriesOptions {
 }
 
 /** Trimmed, lowercased, diacritics stripped: forgiving matching for search. */
-function foldName(text: string): string {
+export function foldCategoryName(text: string): string {
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
@@ -55,7 +55,7 @@ export function searchCategories({
   kind,
   query,
 }: Readonly<SearchCategoriesOptions>): CategorySearchResult {
-  const needle = foldName(query);
+  const needle = foldCategoryName(query);
   const tree = categories.filter((category) => category.kind === kind);
   const parents = tree.filter((category) => category.parentId === null);
   const groups: CategoryGroup[] = [];
@@ -63,11 +63,13 @@ export function searchCategories({
   for (const parent of parents) {
     const children = tree.filter((category) => category.parentId === parent.id);
     const parentMatches =
-      needle.length > 0 && foldName(parent.name).includes(needle);
+      needle.length > 0 && foldCategoryName(parent.name).includes(needle);
     const matchingChildren =
       needle.length === 0 || parentMatches
         ? children
-        : children.filter((child) => foldName(child.name).includes(needle));
+        : children.filter((child) =>
+            foldCategoryName(child.name).includes(needle),
+          );
     if (needle.length > 0) {
       exactMatch ||=
         sameName(parent.name, query) ||
@@ -91,7 +93,7 @@ export interface CategoryListRow {
 export function categoryListRows(
   options: Readonly<SearchCategoriesOptions>,
 ): CategoryListRow[] {
-  const searching = foldName(options.query).length > 0;
+  const searching = foldCategoryName(options.query).length > 0;
   return searchCategories(options).groups.flatMap((group) => [
     {
       category: group.parent,
