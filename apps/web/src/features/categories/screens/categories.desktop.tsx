@@ -1,6 +1,7 @@
 import type { CategorySummary } from "@bookkeeping/domain/categories";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { Search } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { Page } from "@/core/shell/page";
 import { TitleBar } from "@/core/shell/title-bar";
 import { createCategoryColors } from "@/features/categories/category-color";
@@ -9,13 +10,15 @@ import type {
   CategoryFilterValues,
 } from "@/features/categories/category-filters";
 import { buildCategoriesView } from "@/features/categories/category-filters";
+import { hasCategoryQuery } from "@/features/categories/category-search";
 import { CategoryDataTable } from "@/features/categories/components/category-data-table";
 import { CategoryFilterPopover } from "@/features/categories/components/category-filter-popover";
 import { CategoryToolbarChips } from "@/features/categories/components/category-toolbar-chips";
 import { TableCard } from "@/shared/components/dashboard-card";
 import { ErrorNotice } from "@/shared/components/error-notice";
 import { TableCardSkeleton } from "@/shared/components/skeleton";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 interface CategoriesDesktopProps {
   categories: readonly CategorySummary[];
@@ -51,7 +54,41 @@ function InvalidCategoriesFilter({
   );
 }
 
-function NoMatchingCategories() {
+interface NoMatchingCategoriesProps {
+  hasQuery: boolean;
+  hasFilters: boolean;
+  onClearSearch: () => void;
+  onClearAll: () => void;
+}
+
+function NoMatchingCategories({
+  hasQuery,
+  hasFilters,
+  onClearSearch,
+  onClearAll,
+}: Readonly<NoMatchingCategoriesProps>) {
+  let message =
+    "Try different filter choices, or clear the filters to see all your categories.";
+  let action = <ClearFiltersLink />;
+
+  if (hasQuery && !hasFilters) {
+    message =
+      "No category name contains that text. Clear the search to see all your categories.";
+    action = (
+      <Button variant="secondary" size="lg" onClick={onClearSearch}>
+        Clear search
+      </Button>
+    );
+  } else if (hasQuery && hasFilters) {
+    message =
+      "Try a different search or filter choice, or clear them to see all your categories.";
+    action = (
+      <Button variant="secondary" size="lg" onClick={onClearAll}>
+        Clear filters
+      </Button>
+    );
+  }
+
   return (
     <section
       aria-labelledby="no-matching-categories-heading"
@@ -65,24 +102,26 @@ function NoMatchingCategories() {
           No matching categories
         </h2>
         <p className="text-muted-foreground max-w-prose text-sm leading-normal">
-          Try different filter choices, or clear the filters to see all your
-          categories.
+          {message}
         </p>
       </div>
-      <ClearFiltersLink />
+      {action}
     </section>
   );
 }
 
-/** Unified full-width TableCard with URL-backed filters, column visibility, and the whole category tree in sections. */
+/** Unified full-width TableCard with URL-backed filters, client-side search, column visibility, and the whole category tree in sections. */
 export function CategoriesDesktop({
   categories,
   usage,
   search,
 }: Readonly<CategoriesDesktopProps>) {
   const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const colorOf = useMemo(() => createCategoryColors(categories), [categories]);
   const view = useMemo(() => buildCategoriesView(search), [search]);
+  const hasQuery = hasCategoryQuery(query);
 
   function showFilters(next: CategoryFilterValues) {
     void navigate({
@@ -91,11 +130,26 @@ export function CategoriesDesktop({
     });
   }
 
+  function clearSearch() {
+    setQuery("");
+    searchRef.current?.focus();
+  }
+
+  function clearAll() {
+    clearSearch();
+    showFilters({});
+  }
+
   const emptyNotice =
     view.state === "invalid" ? (
       <InvalidCategoriesFilter errors={view.errors} />
     ) : (
-      <NoMatchingCategories />
+      <NoMatchingCategories
+        hasQuery={hasQuery}
+        hasFilters={view.hasFilters}
+        onClearSearch={clearSearch}
+        onClearAll={clearAll}
+      />
     );
 
   return (
@@ -106,9 +160,29 @@ export function CategoriesDesktop({
           categories={categories}
           usage={usage}
           view={view}
+          query={query}
           colorOf={colorOf}
           toolbarStart={
-            <CategoryToolbarChips view={view} onChange={showFilters} />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-70 max-w-full shrink-0">
+                <Search
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                />
+                <Input
+                  ref={searchRef}
+                  type="search"
+                  aria-label="Search categories"
+                  placeholder="Search categories"
+                  autoComplete="off"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  className="h-9 ps-9 sm:h-9"
+                />
+              </div>
+              <CategoryToolbarChips view={view} onChange={showFilters} />
+            </div>
           }
           toolbarEnd={
             <CategoryFilterPopover

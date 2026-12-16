@@ -217,6 +217,8 @@ export function TransactionDrawer({
     open,
     push,
     pop,
+    dismissSaved,
+    dismissDeleted,
     drawer,
     host,
   } = useEntryDrawer<TransactionDrawerView, SavedDrawerTransaction>();
@@ -283,7 +285,10 @@ export function TransactionDrawer({
             <ReportDrawerSavedVisible.Provider value={setVisibleOnScreen}>
               {children}
               {saved !== null && !visibleOnScreen && (
-                <EntrySavedNotice>
+                <EntrySavedNotice
+                  key={`saved:${generation}`}
+                  onDismiss={dismissSaved}
+                >
                   <span className="font-semibold">Saved.</span>{" "}
                   <Link
                     to="/transactions/$transactionId"
@@ -301,7 +306,11 @@ export function TransactionDrawer({
                 </EntrySavedNotice>
               )}
               {deleted && !deleted.inDrawer && (
-                <EntrySavedNotice>
+                <EntrySavedNotice
+                  key={`deleted:${generation}`}
+                  autoDismiss
+                  onDismiss={dismissDeleted}
+                >
                   <span className="font-semibold">Transaction deleted.</span> It
                   no longer counts toward any wallet balance.
                 </EntrySavedNotice>

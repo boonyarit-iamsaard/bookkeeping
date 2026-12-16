@@ -4,7 +4,7 @@ import type { SortingState } from "@tanstack/react-table";
 import { functionalUpdate, useTable } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
 import type * as React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CategoryColor } from "@/features/categories/category-color";
 import type {
   CategoriesView,
@@ -23,6 +23,7 @@ import {
   categoryRowCountLabel,
   categorySubtitle,
 } from "@/features/categories/category-labels";
+import { hasCategoryQuery } from "@/features/categories/category-search";
 import {
   useDrawerSavedCategoryHighlight,
   useOpenEditCategoryDrawer,
@@ -66,6 +67,7 @@ interface CategoryDataTableProps {
   /** Current entry counts by category id; absent means none. */
   usage: Readonly<Record<string, number>>;
   view: Readonly<CategoriesView>;
+  query?: string;
   colorOf: (categoryId: string) => CategoryColor;
   toolbarStart?: React.ReactNode;
   toolbarEnd?: React.ReactNode;
@@ -382,6 +384,7 @@ export function CategoryDataTable({
   categories,
   usage,
   view,
+  query = "",
   colorOf,
   toolbarStart,
   toolbarEnd,
@@ -409,15 +412,17 @@ export function CategoryDataTable({
     defaultColumn: { enableSorting: false, enableHiding: false },
   });
 
+  const hasQuery = hasCategoryQuery(query);
   const sections = useMemo(
     () =>
       buildCategorySections({
         categories,
         usage,
         view,
+        query,
         sort: toCategorySort(sorting),
       }),
-    [categories, usage, view, sorting],
+    [categories, usage, view, query, sorting],
   );
   // Each shown row's id, mapped to its parent's id for a child.
   const parentIdOf = useMemo(
@@ -441,14 +446,21 @@ export function CategoryDataTable({
   const shownSavedId = savedId && parentIdOf.has(savedId) ? savedId : undefined;
   const savedParentId = shownSavedId && parentIdOf.get(shownSavedId);
 
-  // Usage can hide rows inside a family, so it shows every family open; Kind keeps whole families.
-  const forceOpen = view.state === "valid" && view.filters.usage !== undefined;
-  // A saved child of a closed family opens it for good; a forced-open view never writes that.
+  // Usage or search can hide rows inside a family, so it shows every family open; Kind keeps whole families.
+  const forceOpen =
+    (view.state === "valid" && view.filters.usage !== undefined) || hasQuery;
+  const openedForSavedIdRef = useRef<string | undefined>(undefined);
+  // A saved child of a closed family opens it for good once; a forced-open view never writes that.
   useEffect(() => {
-    if (savedParentId && !forceOpen) {
+    if (
+      savedParentId &&
+      !forceOpen &&
+      openedForSavedIdRef.current !== shownSavedId
+    ) {
+      openedForSavedIdRef.current = shownSavedId;
       setFamilyOpen(savedParentId, true);
     }
-  }, [savedParentId, forceOpen, setFamilyOpen]);
+  }, [savedParentId, shownSavedId, forceOpen, setFamilyOpen]);
   const savedRowOpen =
     shownSavedId !== undefined &&
     (forceOpen || !savedParentId || !collapsed.has(savedParentId));
@@ -531,7 +543,7 @@ export function CategoryDataTable({
           />
           <p className="text-muted-foreground border-t py-3 text-sm tabular-nums">
             {categoryRowCountLabel({
-              filtered: view.hasFilters,
+              filtered: view.hasFilters || hasQuery,
               displayedCount,
               totalCount: categories.length,
             })}

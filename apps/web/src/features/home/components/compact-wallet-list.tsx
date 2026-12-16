@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { components } from "@/core/api/openapi.gen";
+import { useOpenNewWalletDrawer } from "@/features/wallets/components/wallet-drawer";
 import {
   WalletHeldAsBadge,
   WalletTypeChip,
@@ -10,6 +11,7 @@ import { sectionLinkClass } from "@/shared/components/list-section";
 import { Money } from "@/shared/components/money";
 import { tableRowLinkClass } from "@/shared/components/ui/table";
 import { cn } from "@/shared/helpers/cn";
+import { openInPlace } from "@/shared/helpers/plain-click";
 import { pluralize } from "@/shared/helpers/pluralize";
 
 type WalletSummary = components["schemas"]["Wallet"];
@@ -34,6 +36,7 @@ export function CompactWalletList({
   total,
   archivedCount,
 }: Readonly<CompactWalletListProps>) {
+  const openNewWallet = useOpenNewWalletDrawer();
   return (
     <DashboardCard
       headingId="home-wallets-heading"
@@ -46,7 +49,11 @@ export function CompactWalletList({
       }
     >
       {wallets.length === 0 && archivedCount === 0 && (
-        <Link to="/wallets/new" className={cn(sectionLinkClass, "self-start")}>
+        <Link
+          to="/wallets/new"
+          onClick={openInPlace(openNewWallet)}
+          className={cn(sectionLinkClass, "self-start")}
+        >
           Add your first wallet
           <ArrowRight aria-hidden="true" strokeWidth={2} className="size-3.5" />
         </Link>

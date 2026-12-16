@@ -78,3 +78,38 @@ export function hasOpeningChanged({
     parsed.data.openingDate !== currentDate
   );
 }
+
+export interface OpeningBalancePreviewInput {
+  draftAmount: string;
+  currentOpeningInMinorUnits: bigint;
+  currentBalanceInMinorUnits: bigint;
+}
+
+export interface OpeningBalancePreview {
+  now: bigint;
+  after: bigint;
+}
+
+/**
+ * Computes the live `now → after` current balance preview for an Opening
+ * correction, or `null` when the draft opening amount is unparseable or
+ * unchanged.
+ */
+export function openingBalancePreview({
+  draftAmount,
+  currentOpeningInMinorUnits,
+  currentBalanceInMinorUnits,
+}: Readonly<OpeningBalancePreviewInput>): OpeningBalancePreview | null {
+  const parsed = parseMoneyInput({ text: draftAmount, currency: "THB" });
+  if (!parsed.ok) {
+    return null;
+  }
+  const delta = parsed.value - currentOpeningInMinorUnits;
+  if (delta === 0n) {
+    return null;
+  }
+  return {
+    now: currentBalanceInMinorUnits,
+    after: currentBalanceInMinorUnits + delta,
+  };
+}

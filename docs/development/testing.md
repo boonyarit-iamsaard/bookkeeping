@@ -223,12 +223,10 @@ configured by `sonar-project.properties`.
 
 ## Local SonarQube
 
-The local scan is the comprehensive sweep beside SonarQube Cloud: it runs the
-**Sonar way comprehensive** profile, including S9382 (sequential awaits in
-loops), which the Free plan's core profile leaves out. It is optional and on
-demand. Run it when the project owner requests a sweep or when you choose to
-inspect code quality; it is not part of `pnpm run ci`, GitHub Actions, or commit
-hooks, and its quality gate blocks nothing.
+The local scan runs SonarQube Community's default built-in **Sonar way** profile
+on demand. It is optional and runs when the project owner requests a sweep or
+when you choose to inspect code quality; it is not part of `pnpm run ci`,
+GitHub Actions, or commit hooks, and its quality gate blocks nothing.
 
 Run one scan:
 

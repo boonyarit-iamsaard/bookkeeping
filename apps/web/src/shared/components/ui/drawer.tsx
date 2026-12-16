@@ -10,6 +10,8 @@ interface DrawerPortalProps {
   className?: string;
   /** Where focus lands on close, for a drawer opened without a trigger. */
   finalFocus?: Dialog.Popup.Props["finalFocus"];
+  /** Brief horizontal nudge when a dirty scrim click is blocked. */
+  nudging?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function DrawerPortal({
   children,
   className,
   finalFocus,
+  nudging,
 }: Readonly<DrawerPortalProps>) {
   return (
     <Dialog.Portal>
@@ -32,6 +35,8 @@ export function DrawerPortal({
           finalFocus={finalFocus}
           className={cn(
             "bg-card text-card-foreground shadow-float ease-out-expo flex h-dvh w-120 max-w-full flex-col overflow-hidden rounded-l-3xl transition-transform duration-[260ms] outline-none data-ending-style:translate-x-full data-starting-style:translate-x-full motion-reduce:transition-none",
+            nudging &&
+              "animate-[drawer-nudge_220ms_ease-out] motion-reduce:animate-none",
             className,
           )}
         >

@@ -203,20 +203,41 @@ test("below 1280px the sidebar rests on the rail and expands over the page", {
   await expectSidebarGroupPresentation(nav, "collapsed");
   const left = await mainLeft();
 
-  // Expanding covers the page; the content stays where it was.
+  // Expanding covers the page; the content stays where it was, main becomes
+  // inert, and focus moves to the sidebar header collapse trigger.
+  const sidebar = page.locator('[data-slot="sidebar-container"]');
+  const inset = page.locator('[data-slot="sidebar-inset"]');
   await expand.click();
   await expect.poll(width).toBeGreaterThan(200);
   expect(await mainLeft()).toBe(left);
   await expectSidebarGroupPresentation(nav, "expanded");
+  const overlayClose = sidebar.getByRole("button", {
+    name: "Collapse sidebar",
+  });
+  await expect(overlayClose).toBeVisible();
+  await expect(overlayClose).toBeFocused();
+  await expect(inset).toHaveAttribute("inert", "");
+
+  // Clicking the sidebar header's collapse trigger closes it and restores focus.
+  await overlayClose.click();
+  await expect.poll(width).toBeLessThan(100);
+  await expect(inset).not.toHaveAttribute("inert");
+  await expect(expand).toBeFocused();
 
   // A click on the scrim beside the panel closes it.
+  await expand.click();
+  await expect.poll(width).toBeGreaterThan(200);
   await page.mouse.click(800, 400);
   await expect.poll(width).toBeLessThan(100);
+  await expect(inset).not.toHaveAttribute("inert");
 
   await page.keyboard.press("ControlOrMeta+b");
   await expect.poll(width).toBeGreaterThan(200);
+  await expect(inset).toHaveAttribute("inert", "");
   await page.keyboard.press("Escape");
   await expect.poll(width).toBeLessThan(100);
+  await expect(inset).not.toHaveAttribute("inert");
+  await expect(expand).toBeFocused();
 
   // Choosing a destination closes it too.
   await page.keyboard.press("ControlOrMeta+b");

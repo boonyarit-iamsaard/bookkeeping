@@ -201,10 +201,11 @@ test("Edit tag opens in the right-hand drawer, renames, merges with the survivor
   );
   await expect(save).toBeDisabled();
 
-  // A changed name ignores the dimmed page; Escape closes and returns focus.
+  // A changed name ignores the dimmed page and shows the blocked-dismissal cue; Escape closes and returns focus.
   await nameField.fill("Newer");
   await page.mouse.click(200, 400);
   await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("status")).toContainText("Unsaved changes");
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(newestName).toBeFocused();
@@ -261,8 +262,22 @@ test("Edit tag opens in the right-hand drawer, renames, merges with the survivor
   await expect(drawer).toContainText("They stay, otherwise unchanged.");
   await drawer.getByRole("button", { name: "Delete Newest" }).click();
   await expect(drawer).toHaveCount(0);
-  await expect(
-    page.getByText("Newest deleted and taken off its 3 transactions."),
-  ).toBeVisible();
+  const deletedNotice = page
+    .getByRole("status")
+    .filter({ hasText: "Newest deleted and taken off its 3 transactions." });
+  await expect(deletedNotice).toBeVisible();
+  await deletedNotice.getByRole("button", { name: "Dismiss notice" }).click();
+  await expect(deletedNotice).toHaveCount(0);
   await expect(names).toHaveText(["Idle"]);
+
+  // Opening New transaction from the top bar closes Edit tag instead of stacking.
+  await table.getByRole("button", { name: "Idle", exact: true }).click();
+  await expect(drawer).toBeVisible();
+  await page
+    .locator("a[href^='/transactions/new']")
+    .evaluate((link: HTMLElement) => link.click());
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(
+    page.getByRole("dialog", { name: "New transaction" }),
+  ).toBeVisible();
 });

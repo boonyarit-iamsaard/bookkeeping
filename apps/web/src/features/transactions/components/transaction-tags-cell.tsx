@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { TAG_CHIP_TEXT, TagChip } from "@/features/tags/components/tag-chip";
 import { splitTagOverflow } from "@/features/tags/tag-overflow";
-import { changeHistoryTable } from "@/features/transactions/history-pages";
+import { toggleHistoryTableTag } from "@/features/transactions/history-filter-change";
 import {
   Tooltip,
   TooltipContent,
@@ -48,10 +48,7 @@ export function TransactionTagsCell({
           <li key={tag.id} className="flex min-w-0">
             <Link
               {...target}
-              search={(previous) => ({
-                ...changeHistoryTable(previous, {}),
-                tagId: [tag.id],
-              })}
+              search={(previous) => toggleHistoryTableTag(previous, tag.id)}
               title={tag.name}
               aria-label={`Show transactions tagged ${tag.name}`}
               className={cn(

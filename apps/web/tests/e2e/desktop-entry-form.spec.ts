@@ -261,9 +261,35 @@ test("the desktop pickers open lists that work from the keyboard", {
   await expect(tags).toBeFocused();
   await expect(tags).toContainText("trip");
 
-  // Enter on a closed field still saves the form.
-  await main.getByLabel("Amount").fill("12");
+  // Pressing Enter on closed Category or Tags opens the picker instead of submitting.
   await category.focus();
   await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("combobox", { name: "Search categories" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/transactions\/new$/);
+  await page.keyboard.press("Escape");
+  await expect(category).toBeFocused();
+
+  await tags.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("combobox", { name: "Search tags" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/transactions\/new$/);
+  await page.keyboard.press("Escape");
+  await expect(tags).toBeFocused();
+
+  // Ctrl+Enter (or ⌘+Enter) submits the form from anywhere inside it,
+  // including a closed picker trigger.
+  await main.getByLabel("Amount").fill("12");
+  await category.focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expectSavedRecord(page);
+
+  // Native Enter inside text/amount inputs still submits the form.
+  await page.goto("/transactions/new");
+  await main.getByLabel("Amount").fill("15");
+  await main.getByLabel("Amount").press("Enter");
   await expectSavedRecord(page);
 });

@@ -37,19 +37,9 @@ interface PickerPopupProps {
   footer?: React.ReactNode;
 }
 
-/** Enter on a closed picker field saves the form, as Enter in a text field does. */
-export function submitFormOnEnter(
-  event: React.KeyboardEvent<HTMLElement>,
-): void {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    event.currentTarget.closest("form")?.requestSubmit();
-  }
-}
-
 /**
- * Escape closes the list with focus back on the field. Enter on the closed
- * field still saves the form.
+ * Escape closes the list with focus back on the field. Enter or Space on the
+ * closed trigger opens the picker normally.
  */
 export function PickerPopup({
   id,
@@ -85,11 +75,6 @@ export function PickerPopup({
         aria-labelledby={`${labelledBy} ${valueId}`}
         aria-describedby={describedBy}
         aria-invalid={invalid}
-        onKeyDown={(event) => {
-          if (!open) {
-            submitFormOnEnter(event);
-          }
-        }}
         className={cn(
           fieldControlClass,
           "group/picker flex h-auto min-h-10 items-start gap-3 py-[5px] pr-3.5 pl-1.5 text-left disabled:cursor-not-allowed sm:h-auto sm:min-h-10",
