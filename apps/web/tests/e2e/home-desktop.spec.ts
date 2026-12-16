@@ -459,15 +459,19 @@ test("future calendar days are disabled and MonthPanel notable rises use bold In
   await expect(categoryRow.locator('[data-hue="amber"]')).toHaveCount(0);
   const changeContainer = categoryRow.locator(":scope > span").last();
   await expect(changeContainer).toContainText("↑ ฿1,200.00");
-  const styles = await changeContainer.evaluate((element) => {
-    const computed = getComputedStyle(element);
-    const bodyColor = getComputedStyle(document.body).color;
-    return {
-      fontWeight: Number(computed.fontWeight),
-      color: computed.color,
-      bodyColor,
-    };
-  });
-  expect(styles.fontWeight).toBeGreaterThanOrEqual(600);
-  expect(styles.color).toBe(styles.bodyColor);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
+    const styles = await changeContainer.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      const bodyColor = getComputedStyle(document.body).color;
+      return {
+        fontWeight: Number(computed.fontWeight),
+        color: computed.color,
+        bodyColor,
+      };
+    });
+    expect(styles.fontWeight).toBeGreaterThanOrEqual(600);
+    expect(styles.color).toBe(styles.bodyColor);
+  }
 });

@@ -234,27 +234,14 @@ function Sidebar({
   );
 }
 
-function SidebarTrigger({
-  className,
-  onClick,
-  ref,
+function SidebarToggleButton({
   ...props
-}: React.ComponentProps<typeof Button>) {
-  const { state, toggleSidebar, triggerRef } = useSidebar();
+}: Readonly<React.ComponentProps<typeof Button>>) {
   return (
     <Button
-      ref={mergeRefs(triggerRef, ref)}
-      data-sidebar="trigger"
-      data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
-      aria-label={state === "expanded" ? "Collapse sidebar" : "Expand sidebar"}
       aria-keyshortcuts="Control+B Meta+B"
-      className={className}
-      onClick={(event) => {
-        onClick?.(event);
-        toggleSidebar();
-      }}
       {...props}
     >
       <PanelLeftIcon aria-hidden="true" strokeWidth={1.75} />
@@ -262,34 +249,48 @@ function SidebarTrigger({
   );
 }
 
+function SidebarTrigger({
+  onClick,
+  ref,
+  ...props
+}: Readonly<React.ComponentProps<typeof Button>>) {
+  const { state, toggleSidebar, triggerRef } = useSidebar();
+  return (
+    <SidebarToggleButton
+      ref={mergeRefs(triggerRef, ref)}
+      data-sidebar="trigger"
+      data-slot="sidebar-trigger"
+      aria-label={state === "expanded" ? "Collapse sidebar" : "Expand sidebar"}
+      onClick={(event) => {
+        onClick?.(event);
+        toggleSidebar();
+      }}
+      {...props}
+    />
+  );
+}
+
 /** Collapse trigger rendered inside the expanded overlay sidebar header. */
 function SidebarOverlayCloseTrigger({
-  className,
   onClick,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: Readonly<React.ComponentProps<typeof Button>>) {
   const { covering, closePeek, closeTriggerRef } = useSidebar();
   if (!covering) {
     return null;
   }
   return (
-    <Button
+    <SidebarToggleButton
       ref={closeTriggerRef}
       data-sidebar="overlay-close"
       data-slot="sidebar-overlay-close"
-      variant="ghost"
-      size="icon"
       aria-label="Collapse sidebar"
-      aria-keyshortcuts="Control+B Meta+B"
-      className={className}
       onClick={(event) => {
         onClick?.(event);
         closePeek();
       }}
       {...props}
-    >
-      <PanelLeftIcon aria-hidden="true" strokeWidth={1.75} />
-    </Button>
+    />
   );
 }
 
