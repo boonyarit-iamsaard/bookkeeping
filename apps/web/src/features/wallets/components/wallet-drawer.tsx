@@ -116,13 +116,13 @@ function ManageWalletDrawerContent({
       onDirtyChange={onDirtyChange}
       onOpeningCorrected={onOpeningCorrected}
       onDeleted={onDeleted}
-      cancel={
+      renderDismiss={(label) => (
         <Dialog.Close
           render={<Button type="button" variant="ghost" size="lg" />}
         >
-          Cancel
+          {label}
         </Dialog.Close>
-      }
+      )}
     />
   );
 }
