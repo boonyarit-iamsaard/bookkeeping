@@ -17,6 +17,7 @@ import { useWalletEntryForm } from "@/features/wallets/hooks/use-wallet-entry-fo
 import { ErrorNotice } from "@/shared/components/error-notice";
 import { DESKTOP_ENTRY_COLUMN } from "@/shared/components/form/entry-drawer";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { bindFormModEnter } from "@/shared/helpers/form-submit";
 
 /**
  * The wallet form from 1024px: one 30rem column of hairline-divided field
@@ -30,7 +31,10 @@ export function WalletFormDesktop(props: Readonly<WalletFormProps>) {
 
   return (
     <form
-      ref={formRef}
+      ref={(node) => {
+        formRef.current = node;
+        return bindFormModEnter(node);
+      }}
       noValidate
       className={
         hosted

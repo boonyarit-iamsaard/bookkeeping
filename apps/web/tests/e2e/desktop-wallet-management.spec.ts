@@ -53,29 +53,66 @@ test("the desktop manage card leads with the Opening correction and acts below i
   const box = await card.boundingBox();
   expect(box?.width).toBeCloseTo(480, 0);
   const balance = card.getByRole("region", { name: "Wallet balance" });
-  const amount = card.getByLabel("Opening balance");
+  const openingHeading = card.getByRole("heading", {
+    name: "Correct opening balance",
+  });
+  const openingCaption = card.getByText(
+    /recalculates closing balances while retaining internal change history/i,
+  );
+  await expect(openingCaption).toBeVisible();
+  const amount = card.getByLabel("Opening balance", { exact: true });
   const date = card.getByLabel("Opening date");
   const savings = card.getByRole("heading", { name: "Savings wallet" });
   const archive = card.getByRole("heading", { name: "Archive wallet" });
   const remove = card.getByRole("button", { name: "Delete wallet…" });
-  await expectInOrder([balance, amount, date, savings, archive, remove]);
+  await expectInOrder([
+    balance,
+    openingHeading,
+    amount,
+    date,
+    savings,
+    archive,
+    remove,
+  ]);
   expect((await amount.boundingBox())?.height).toBeCloseTo(48, 0);
   await expect(
     page.getByRole("button", { name: "Save opening correction" }),
   ).toHaveCount(0);
 
-  // Save waits for a change to the opening fields.
+  // Save waits for a change to the opening fields; footer reads Close while untouched
+  // and switches to Cancel + shows live Current balance preview when edited.
   const save = card.getByRole("button", { name: "Save", exact: true });
+  const preview = card.getByRole("region", { name: "Balance after saving" });
   await expect(save).toBeDisabled();
+  await expect(card.getByRole("link", { name: "Close" })).toBeVisible();
+  await expect(preview).toHaveCount(0);
+
   await amount.fill("500.25");
   await expect(save).toBeEnabled();
-  // The same amount written differently is no change.
+  await expect(card.getByRole("link", { name: "Cancel" })).toBeVisible();
+  await expect(preview).toContainText("Current balance");
+  await expect(preview).toContainText("฿500.00");
+  await expect(preview).toContainText("฿500.25");
+
+  // Negative balance preview uses true Unicode minus.
+  await amount.fill("-100.00");
+  await expect(preview).toContainText("−฿100.00");
+
+  // Invalid input hides the preview while keeping Cancel and Save enabled.
+  await amount.fill("abc");
+  await expect(preview).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Cancel" })).toBeVisible();
+
+  // The same amount written differently is no change: reverts to Close and hides preview.
   await amount.fill("500");
   await expect(save).toBeDisabled();
+  await expect(card.getByRole("link", { name: "Close" })).toBeVisible();
+  await expect(preview).toHaveCount(0);
   await amount.fill("500.00");
   await expect(save).toBeDisabled();
+  await expect(card.getByRole("link", { name: "Close" })).toBeVisible();
 
-  // Savings wallet and Archive act at once and report in their own section.
+  // Savings wallet and Archive act at once and report in their own section; footer remains Close.
   await card.getByRole("button", { name: "Mark as a Savings wallet" }).click();
   await expect(card.getByRole("status")).toContainText(
     "Marked as a Savings wallet",
@@ -89,6 +126,7 @@ test("the desktop manage card leads with the Opening correction and acts below i
     card.getByRole("button", { name: "Unarchive wallet", exact: true }),
   ).toBeVisible(ROUND_TRIP);
   await expect(balance).toContainText("Archived");
+  await expect(card.getByRole("link", { name: "Close" })).toBeVisible();
   await expect(page).toHaveURL(/\/manage$/);
 
   // Cancel returns to the wallet without saving.

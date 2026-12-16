@@ -267,6 +267,23 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "apps/*/src/**",
+        "packages/*/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/testing/**",
+        "!packages/seed/**"
+      ],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noAwaitInLoops": "error"
+          }
+        }
+      }
     }
   ]
 }

@@ -27,8 +27,8 @@ interface HomeDesktopProps {
   savedId?: string;
 }
 
-// Content stops growing at 1440px; below the band, 7 + 5 of twelve.
-const HOME_STACK = "flex w-full max-w-360 flex-col gap-5";
+// Content fills the 96rem wide column provided by Page layout="wide"; below the band, 7 + 5 of twelve.
+const HOME_STACK = "flex w-full flex-col gap-5";
 const HOME_COLUMNS = "grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-5";
 // A column's top card keeps its height; the bottom one grows, so both columns end level.
 const COLUMN = "flex min-w-0 flex-col gap-5";

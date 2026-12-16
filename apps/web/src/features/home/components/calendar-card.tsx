@@ -106,27 +106,37 @@ function DaysCalendar({
             const isToday = date === today;
             const isFuture = date > today;
             const amount = parseApiMoney(day.netExpenses);
-            const label = [
-              formatCalendarDate(date),
-              isToday && "today",
-              `Net expenses ${formatMoney({ amountInMinorUnits: amount, currency: day.netExpenses.currency })}`,
-            ]
-              .filter(Boolean)
-              .join(", ");
+            const label = isFuture
+              ? formatCalendarDate(date)
+              : [
+                  formatCalendarDate(date),
+                  isToday && "today",
+                  `Net expenses ${formatMoney({ amountInMinorUnits: amount, currency: day.netExpenses.currency })}`,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
             return (
               <button
                 key={date}
                 type="button"
+                disabled={isFuture}
                 data-day={date}
-                aria-pressed={date === selected}
+                aria-pressed={isFuture ? undefined : date === selected}
                 aria-label={label}
-                onClick={() => onChoose(date)}
+                onClick={() => {
+                  if (!isFuture) {
+                    onChoose(date);
+                  }
+                }}
                 className={cn(
                   "focus-visible:ring-ring/45 flex h-13 min-w-0 flex-col justify-between rounded-[10px] px-1 py-2 text-left transition-shadow duration-150 outline-none focus-visible:ring-[3px] motion-reduce:transition-none",
                   isFuture
-                    ? "border-border border border-dashed"
-                    : HEAT_CLASSES[heatLevel(amount, largest)],
-                  date === selected && "ring-foreground ring-2",
+                    ? "border-border cursor-default border border-dashed opacity-60"
+                    : cn(
+                        "cursor-pointer",
+                        HEAT_CLASSES[heatLevel(amount, largest)],
+                      ),
+                  !isFuture && date === selected && "ring-foreground ring-2",
                 )}
               >
                 <span

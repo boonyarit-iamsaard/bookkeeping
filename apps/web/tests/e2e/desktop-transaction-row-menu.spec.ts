@@ -112,14 +112,51 @@ test("desktop history's rows open the Correction page, and the row menu offers R
     row(text).getByRole("button", { name: /^Actions for/ });
   const items = page.getByRole("menuitem");
 
-  // The menu works from the keyboard, and Escape returns focus to its button.
+  // Opening an expense menu renders a fixed Refund slot while checking allowance so Delete never shifts,
+  // works from the keyboard, and Escape returns focus to its button.
+  await page.route(
+    /\/v1\/transactions\/[^/]+\/refunds$/,
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await menu("80.00").focus();
   await page.keyboard.press("Enter");
-  await expect(items.first()).toBeVisible();
-  await expect(items).toHaveText(["Refund", "Delete"]);
+  const checkingItem = page.getByRole("menuitem", { name: "Checking…" });
+  await expect(checkingItem).toBeVisible();
+  await expect(checkingItem).toBeDisabled();
+  const deleteItem = page.getByRole("menuitem", { name: "Delete" });
+  const deleteYBefore = (await deleteItem.boundingBox())?.y ?? 0;
+  await expect(page.getByRole("menuitem", { name: "Refund" })).toBeVisible();
+  const deleteYAfter = (await deleteItem.boundingBox())?.y ?? 0;
+  expect(Math.abs(deleteYAfter - deleteYBefore)).toBeLessThanOrEqual(1);
+  await expect(items).toHaveText(["Edit", "Refund", "Delete"]);
   await page.keyboard.press("Escape");
   await expect(items).toHaveCount(0);
   await expect(menu("80.00")).toBeFocused();
+
+  // Edit in the row menu opens the drawer on plain click and preserves link semantics on modified click.
+  await menu("80.00").click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(page).toHaveURL(/\/transactions$/);
+  const menuEditDrawer = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(menuEditDrawer).toBeVisible();
+  await menuEditDrawer.getByRole("button", { name: "Close" }).click();
+  await expect(menuEditDrawer).toHaveCount(0);
+  await menu("80.00").click();
+  const [menuTab] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page
+      .getByRole("menuitem", { name: "Edit" })
+      .click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await expect(menuTab).toHaveURL(/\/transactions\/[0-9a-f-]+\/edit$/);
+  await menuTab.close();
+  if ((await items.count()) > 0) {
+    await page.keyboard.press("Escape");
+  }
 
   // The row is a link: a modified click opens the Correction page in a new tab.
   const [tab] = await Promise.all([
@@ -160,12 +197,15 @@ test("desktop history's rows open the Correction page, and the row menu offers R
     "true",
   );
 
-  // A fully refunded expense offers no Refund, and cannot be deleted.
+  // A fully refunded expense disables Refund in its fixed slot, and cannot be deleted.
   await row("60.00")
     .filter({ hasNotText: "Refund" })
     .getByRole("button", { name: /^Actions for/ })
     .click();
-  await expect(items).toHaveText(["Delete"]);
+  await expect(items).toHaveText(["Edit", "Fully refunded", "Delete"]);
+  await expect(
+    page.getByRole("menuitem", { name: "Fully refunded" }),
+  ).toBeDisabled();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const refused = page.getByRole("alertdialog", {
     name: "Delete this expense?",
@@ -179,8 +219,9 @@ test("desktop history's rows open the Correction page, and the row menu offers R
   await expect(refused).toHaveCount(0);
   await expect(row("60.00")).toHaveCount(2);
 
-  // Delete asks first, then the row leaves the table.
+  // Non-expense rows show Edit and Delete; Delete asks first, then the row leaves the table.
   await menu("500.00").click();
+  await expect(items).toHaveText(["Edit", "Delete"]);
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const confirm = page.getByRole("alertdialog", {
     name: "Delete this income?",

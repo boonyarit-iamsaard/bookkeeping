@@ -20,7 +20,6 @@ import { walletOptionSpokenLabel } from "@/features/transactions/wallet-options"
 import { WalletTypeIcon } from "@/features/wallets/components/wallet-type-icon";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/wallet-labels";
 import { pickerRowTileClass } from "@/shared/components/picker-list";
-import { submitFormOnEnter } from "@/shared/components/picker-popup";
 import { Field, FieldDescription } from "@/shared/components/ui/field";
 import {
   Select,
@@ -257,6 +256,13 @@ interface WalletSelectProps {
   "aria-describedby": string | undefined;
   /** One-line 36px rows, as the desktop form's other lists. */
   desktop?: boolean;
+}
+
+function submitFormOnEnter(event: React.KeyboardEvent<HTMLElement>): void {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    event.currentTarget.closest("form")?.requestSubmit();
+  }
 }
 
 /** A wallet choice with its type, balance, and archived state in the list. */

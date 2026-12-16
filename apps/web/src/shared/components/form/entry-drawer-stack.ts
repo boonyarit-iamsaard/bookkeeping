@@ -224,3 +224,40 @@ export function dismissSavedNotice<T, S>(
   }
   return { ...state, saved: null };
 }
+
+/** Clears the floating deleted notice on the current route. */
+export function dismissDeletedNotice<T, S>(
+  state: Readonly<EntryDrawerState<T, S>>,
+): EntryDrawerState<T, S> {
+  if (state.deleted === null) {
+    return state;
+  }
+  return { ...state, deleted: null };
+}
+
+/**
+ * Coordinates sibling entry drawers so opening one closes any other that is
+ * currently open and drawers never stack.
+ */
+export interface EntryDrawerCoordinator {
+  activate: (close: () => void) => void;
+  release: (close: () => void) => void;
+}
+
+/** Creates a coordinator for a group of sibling entry drawers. */
+export function createEntryDrawerCoordinator(): EntryDrawerCoordinator {
+  let activeClose: (() => void) | null = null;
+  return {
+    activate(close) {
+      if (activeClose && activeClose !== close) {
+        activeClose();
+      }
+      activeClose = close;
+    },
+    release(close) {
+      if (activeClose === close) {
+        activeClose = null;
+      }
+    },
+  };
+}

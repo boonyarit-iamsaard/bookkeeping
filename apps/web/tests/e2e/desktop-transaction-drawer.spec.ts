@@ -81,10 +81,11 @@ test("desktop New transaction drawer geometry, dismissal, pickers, and load erro
 
   await plus.click();
   await drawer.getByLabel("Amount").fill("25");
-  // Dirty: scrim click is ignored.
+  // Dirty: scrim click is ignored and surfaces the blocked-dismissal cue.
   await page.mouse.click(200, 400);
   await expect(drawer).toBeVisible();
-  // Dirty: Escape still closes.
+  await expect(drawer.getByRole("status")).toContainText("Unsaved changes");
+  // Dirty: Escape still closes without confirmation.
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
 
@@ -180,6 +181,20 @@ test("desktop New transaction drawer refreshes in place and shows floating Saved
   await expect(
     homeNotice.getByRole("link", { name: "View transaction" }),
   ).toBeVisible();
+  // Notice aligns inside the desktop content column and dismisses via ✕.
+  const [noticeBox, mainBox] = await Promise.all([
+    homeNotice.boundingBox(),
+    page.getByRole("main").boundingBox(),
+  ]);
+  if (!noticeBox || !mainBox) {
+    throw new Error("Expected notice and main bounding boxes");
+  }
+  expect(noticeBox.x).toBeGreaterThanOrEqual(mainBox.x - 1);
+  expect(noticeBox.x + noticeBox.width).toBeLessThanOrEqual(
+    mainBox.x + mainBox.width + 1,
+  );
+  await homeNotice.getByRole("button", { name: "Dismiss notice" }).click();
+  await expect(homeNotice).toHaveCount(0);
 
   // Opened from Reports: saving closes the drawer, stays on /reports, and shows floating Saved notice,
   // which retires when navigating to another route.
@@ -206,6 +221,9 @@ test("desktop New transaction drawer refreshes in place and shows floating Saved
   const offFilterNotice = page
     .getByRole("status")
     .filter({ hasText: "Saved." });
+  await expect(offFilterNotice).toBeVisible();
+  // Notices with a reopen/view action stay visible past the 5.5s auto-dismiss window.
+  await page.waitForTimeout(5800);
   await expect(offFilterNotice).toBeVisible();
   await offFilterNotice.getByRole("link", { name: "View transaction" }).click();
   const editDrawer = page.getByRole("dialog", { name: "Edit expense" });
@@ -322,8 +340,18 @@ test("desktop Correction and Record refund drawers support in-drawer Back naviga
     .click();
   await expect(confirmExpense).toHaveCount(0);
   await expect(editExpense).toHaveCount(0);
-  await expect(page.getByText("Transaction deleted.")).toBeVisible();
+  const deletedNotice = page
+    .getByRole("status")
+    .filter({ hasText: "Transaction deleted." });
+  await expect(deletedNotice).toBeVisible();
   await expect(rows.filter({ hasText: "80.00" })).toHaveCount(0);
+
+  // Actionless notice pauses while hovered, then auto-dismisses once left alone.
+  await deletedNotice.hover();
+  await page.waitForTimeout(5800);
+  await expect(deletedNotice).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(deletedNotice).toHaveCount(0, { timeout: 8000 });
 
   // Seed another expense and test row menu Refund -> Linked expense chip -> ‹ Back.
   await page

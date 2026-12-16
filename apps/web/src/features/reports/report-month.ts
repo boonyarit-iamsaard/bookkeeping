@@ -5,6 +5,20 @@ export function reportMonthOf(date: CalendarDate): string {
   return date.slice(0, 7);
 }
 
+/** The day a month's balances are read at: its last, or Today while it runs. */
+export function balanceDateOf(
+  month: string,
+  today: CalendarDate,
+): CalendarDate {
+  if (month === reportMonthOf(today)) {
+    return today;
+  }
+  const [year, monthNumber] = month.split("-").map(Number);
+  // Day 0 of the following month is the last day of `month`.
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  return `${month}-${String(lastDay).padStart(2, "0")}`;
+}
+
 function formatMonth(
   month: string,
   options: Readonly<Intl.DateTimeFormatOptions>,

@@ -143,6 +143,20 @@ export function WalletManagementNotice({
   );
 }
 
+function OpeningCorrectionHeading() {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h2 id="opening-heading" className="text-lg font-bold tracking-tight">
+        Correct opening balance
+      </h2>
+      <p className="text-muted-foreground text-sm leading-normal">
+        Correct the amount held when tracking began. This recalculates closing
+        balances while retaining internal change history.
+      </p>
+    </div>
+  );
+}
+
 export function WalletOpeningPanel({
   management,
 }: Readonly<WalletManagementPanelProps>) {
@@ -165,15 +179,7 @@ export function WalletOpeningPanel({
       aria-describedby={pageOutcome.error ? "wallet-error" : undefined}
       className={cn(manageCardClass, "gap-5")}
     >
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-lg font-bold tracking-tight">
-          Correct opening balance
-        </h2>
-        <p className="text-muted-foreground text-sm leading-normal">
-          Correct the amount held when tracking began. This changes balances,
-          with a retained internal history.
-        </p>
-      </div>
+      <OpeningCorrectionHeading />
       <div className="flex flex-col gap-2">
         <Label htmlFor="opening-amount">Opening balance (THB)</Label>
         <div className="relative">
@@ -223,7 +229,11 @@ export function WalletOpeningFields({
 }: Readonly<WalletManagementPanelProps>) {
   const { pending, amount, setAmount, date, setDate, today } = management;
   return (
-    <div className="flex flex-col gap-5 border-t py-5">
+    <section
+      aria-labelledby="opening-heading"
+      className="flex flex-col gap-5 border-t py-5"
+    >
+      <OpeningCorrectionHeading />
       <div className="flex flex-col gap-2">
         <Label htmlFor="opening-amount">Opening balance</Label>
         <AmountInput
@@ -246,7 +256,7 @@ export function WalletOpeningFields({
           disabled={pending}
         />
       </div>
-    </div>
+    </section>
   );
 }
 
