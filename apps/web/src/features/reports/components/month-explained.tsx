@@ -12,27 +12,19 @@ import { figureChange } from "@/features/reports/figure-change";
 import { useMonthComparison } from "@/features/reports/hooks/use-month-comparison";
 import { REPORT_FIGURE_LABELS } from "@/features/reports/report-labels";
 import {
+  balanceDateOf,
   formatReportMonth,
   reportMonthOf,
 } from "@/features/reports/report-month";
+import { useOpenNewWalletDrawer } from "@/features/wallets/components/wallet-drawer";
 import { WalletShareChart } from "@/shared/components/chart/wallet-share-chart";
 import { DashboardCard } from "@/shared/components/dashboard-card";
 import { Money } from "@/shared/components/money";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/helpers/cn";
+import { openInPlace } from "@/shared/helpers/plain-click";
 
 const BREAKDOWN_FIGURES = ["grossExpenses", "refunds", "netExpenses"] as const;
-
-/** The day a month's balances are read at: its last, or Today while it runs. */
-function balanceDateOf(month: string, today: CalendarDate): CalendarDate {
-  if (month === reportMonthOf(today)) {
-    return today;
-  }
-  const [year, monthNumber] = month.split("-").map(Number);
-  // Day 0 of the following month is the last day of `month`.
-  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  return `${month}-${String(lastDay).padStart(2, "0")}`;
-}
 
 interface MonthBalancesCardProps {
   date: CalendarDate;
@@ -48,6 +40,7 @@ function MonthBalancesCard({
     walletQueries.list({ asOf: date }),
   );
   const { data: current } = useSuspenseQuery(walletQueries.list());
+  const openNewWallet = useOpenNewWalletDrawer();
   const total = wallets.balance.total;
   const dateLabel = isToday ? "today" : `on ${formatCalendarDate(date)}`;
   return (
@@ -58,7 +51,11 @@ function MonthBalancesCard({
       {current.balance.total === null && (
         <div className="flex flex-col items-start gap-3">
           <p>Add a wallet to begin tracking balances.</p>
-          <Link to="/wallets/new" className={buttonVariants({ size: "lg" })}>
+          <Link
+            to="/wallets/new"
+            onClick={openInPlace(openNewWallet)}
+            className={buttonVariants({ variant: "secondary", size: "lg" })}
+          >
             Create wallet
           </Link>
         </div>

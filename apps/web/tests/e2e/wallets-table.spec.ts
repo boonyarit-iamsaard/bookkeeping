@@ -418,7 +418,7 @@ test("Wallets toggles and persists columns, sorts all 6 columns, and opens Manag
   // One column in the drawer: the opening fields lead and Savings wallet sits below them.
   const manageDrawer = page.getByRole("dialog", { name: "Bank stash" });
   await expect(manageDrawer).toBeVisible();
-  const opening = manageDrawer.getByLabel("Opening balance");
+  const opening = manageDrawer.getByLabel("Opening balance", { exact: true });
   const savings = manageDrawer.getByRole("heading", { name: "Savings wallet" });
   await expect(opening).toBeVisible();
   const [above, below] = await Promise.all([

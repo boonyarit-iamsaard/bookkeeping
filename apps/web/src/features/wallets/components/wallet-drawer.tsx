@@ -116,13 +116,13 @@ function ManageWalletDrawerContent({
       onDirtyChange={onDirtyChange}
       onOpeningCorrected={onOpeningCorrected}
       onDeleted={onDeleted}
-      cancel={
+      renderDismiss={(label) => (
         <Dialog.Close
           render={<Button type="button" variant="ghost" size="lg" />}
         >
-          Cancel
+          {label}
         </Dialog.Close>
-      }
+      )}
     />
   );
 }
@@ -161,8 +161,18 @@ interface WalletDrawerProps {
 export function WalletDrawer({ children }: Readonly<WalletDrawerProps>) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { activeView, generation, saved, deleted, open, close, drawer, host } =
-    useEntryDrawer<WalletDrawerView, WalletDrawerSaved>();
+  const {
+    activeView,
+    generation,
+    saved,
+    deleted,
+    open,
+    close,
+    dismissSaved,
+    dismissDeleted,
+    drawer,
+    host,
+  } = useEntryDrawer<WalletDrawerView, WalletDrawerSaved>();
   const [visibleOnScreen, setVisibleOnScreen] = useState(false);
   const [redirectDeleted, setRedirectDeleted] =
     useState<DeletedRedirectNotice | null>(null);
@@ -210,6 +220,11 @@ export function WalletDrawer({ children }: Readonly<WalletDrawerProps>) {
     host.onDeleted?.();
   }, [activeView, close, host, navigate]);
 
+  const handleDismissDeleted = useCallback(() => {
+    dismissDeleted();
+    setRedirectDeleted(null);
+  }, [dismissDeleted]);
+
   const savedId = saved?.kind === "created" ? saved.wallet.id : undefined;
   const savedWallet = useMemo<DrawerSavedWallet>(
     () => ({ id: savedId, reportVisible: setVisibleOnScreen }),
@@ -226,7 +241,10 @@ export function WalletDrawer({ children }: Readonly<WalletDrawerProps>) {
         <DrawerSavedWalletContext.Provider value={savedWallet}>
           {children}
           {saved?.kind === "created" && !visibleOnScreen && (
-            <EntrySavedNotice>
+            <EntrySavedNotice
+              key={`saved:${generation}`}
+              onDismiss={dismissSaved}
+            >
               <span className="font-semibold">Saved.</span>{" "}
               <Link
                 to="/wallets/$walletId"
@@ -238,10 +256,22 @@ export function WalletDrawer({ children }: Readonly<WalletDrawerProps>) {
             </EntrySavedNotice>
           )}
           {saved?.kind === "corrected" && (
-            <EntrySavedNotice>Opening balance corrected.</EntrySavedNotice>
+            <EntrySavedNotice
+              key={`corrected:${generation}`}
+              autoDismiss
+              onDismiss={dismissSaved}
+            >
+              Opening balance corrected.
+            </EntrySavedNotice>
           )}
           {showDeletedNotice && (
-            <EntrySavedNotice>Wallet deleted.</EntrySavedNotice>
+            <EntrySavedNotice
+              key={`deleted:${generation}`}
+              autoDismiss
+              onDismiss={handleDismissDeleted}
+            >
+              Wallet deleted.
+            </EntrySavedNotice>
           )}
           <EntryDrawer
             {...drawer}

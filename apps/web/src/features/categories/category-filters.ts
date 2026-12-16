@@ -5,6 +5,7 @@ import type {
 import { CATEGORY_KINDS } from "@bookkeeping/domain/categories";
 import { z } from "zod";
 import { CATEGORY_KIND_LABELS } from "@/features/categories/category-labels";
+import { foldCategoryName } from "@/features/categories/category-search";
 import { searchValue } from "@/shared/helpers/search-value";
 
 export const CATEGORY_KIND_FILTERS = ["expense", "income"] as const;
@@ -226,6 +227,8 @@ interface BuildCategorySectionsOptions {
   categories: readonly CategorySummary[];
   usage: Readonly<Record<string, number>>;
   view: Readonly<CategoriesView>;
+  /** Client-side name search; absent or blank keeps all names. */
+  query?: string;
   /** Absent keeps the default order. */
   sort?: Readonly<CategorySort>;
 }
@@ -260,22 +263,27 @@ export function buildCategorySections({
   categories,
   usage,
   view,
+  query,
   sort,
 }: Readonly<BuildCategorySectionsOptions>): CategorySection[] {
   if (view.state === "invalid") {
     return [];
   }
   const { kind, usage: usageFilter } = view.filters;
+  const needle = foldCategoryName(query ?? "");
   const kinds = kind ? [kind] : CATEGORY_KIND_FILTERS;
   function entriesOf(category: Readonly<CategorySummary>) {
     return usage[category.id] ?? 0;
   }
   function matches(category: Readonly<CategorySummary>) {
-    return matchesUsage({
-      categoryId: category.id,
-      usage,
-      filter: usageFilter,
-    });
+    return (
+      matchesUsage({
+        categoryId: category.id,
+        usage,
+        filter: usageFilter,
+      }) &&
+      (needle.length === 0 || foldCategoryName(category.name).includes(needle))
+    );
   }
   const compare = compareRows(sort);
 

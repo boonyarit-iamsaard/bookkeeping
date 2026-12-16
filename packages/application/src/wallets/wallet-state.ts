@@ -65,6 +65,7 @@ export async function changeWalletState(
     // Keep changes sequential: each resulting state becomes the next history
     // entry's before-state, even when both fields change in one transaction.
     for (const change of requestedStateChanges(current, input)) {
+      // biome-ignore lint/performance/noAwaitInLoops: each state change records the preceding change's resulting state in one transaction
       const updated = await updateWallet(tx, { id: input.id, set: change.set });
       await recordWalletChange(tx, {
         ref: input,

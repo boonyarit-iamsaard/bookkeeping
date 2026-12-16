@@ -293,8 +293,18 @@ interface CategoryDrawerProps {
  * refreshes reads in place, and leaves a floating notice when needed.
  */
 export function CategoryDrawer({ children }: Readonly<CategoryDrawerProps>) {
-  const { activeView, generation, saved, deleted, open, close, drawer, host } =
-    useEntryDrawer<CategoryDrawerView, CategoryDrawerSaved>();
+  const {
+    activeView,
+    generation,
+    saved,
+    deleted,
+    open,
+    close,
+    dismissSaved,
+    dismissDeleted,
+    drawer,
+    host,
+  } = useEntryDrawer<CategoryDrawerView, CategoryDrawerSaved>();
   const [visibleOnScreen, setVisibleOnScreen] = useState(false);
   const [removedMessage, setRemovedMessage] = useState<string | null>(null);
 
@@ -326,6 +336,11 @@ export function CategoryDrawer({ children }: Readonly<CategoryDrawerProps>) {
     [host],
   );
 
+  const handleDismissDeleted = useCallback(() => {
+    dismissDeleted();
+    setRemovedMessage(null);
+  }, [dismissDeleted]);
+
   const savedId = saved?.category.id;
   const savedCategory = useMemo<DrawerSavedCategory>(
     () => ({ id: savedId, reportVisible: setVisibleOnScreen }),
@@ -338,7 +353,10 @@ export function CategoryDrawer({ children }: Readonly<CategoryDrawerProps>) {
         <DrawerSavedCategoryContext.Provider value={savedCategory}>
           {children}
           {saved !== null && !visibleOnScreen && (
-            <EntrySavedNotice>
+            <EntrySavedNotice
+              key={`saved:${generation}`}
+              onDismiss={dismissSaved}
+            >
               <span className="font-semibold">Saved.</span>{" "}
               <button
                 type="button"
@@ -355,7 +373,11 @@ export function CategoryDrawer({ children }: Readonly<CategoryDrawerProps>) {
             </EntrySavedNotice>
           )}
           {deleted !== null && !deleted.inDrawer && (
-            <EntrySavedNotice>
+            <EntrySavedNotice
+              key={`deleted:${generation}`}
+              autoDismiss
+              onDismiss={handleDismissDeleted}
+            >
               {removedMessage ?? "Category removed."}
             </EntrySavedNotice>
           )}
