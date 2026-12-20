@@ -12,6 +12,7 @@ import {
   TREND_SERIES,
   TrendTable,
 } from "@/features/reports/components/trend-chart";
+import { REPORT_FIGURE_LABELS } from "@/features/reports/report-labels";
 import {
   formatReportMonth,
   formatReportMonthShort,
@@ -164,15 +165,15 @@ function DaysCalendar({
           })}
         </div>
       </fieldset>
-      <div
-        aria-hidden="true"
-        className="text-muted-foreground mt-3 flex items-center justify-end gap-1.5 text-xs"
-      >
-        Less
-        {HEAT_CLASSES.map((heat) => (
-          <span key={heat} className={cn("size-3 rounded-[3px]", heat)} />
-        ))}
-        More
+      <div className="text-muted-foreground mt-3 flex items-center justify-between gap-3 text-xs">
+        <span>{REPORT_FIGURE_LABELS.netExpenses}</span>
+        <span aria-hidden="true" className="flex items-center gap-1.5">
+          Less
+          {HEAT_CLASSES.map((heat) => (
+            <span key={heat} className={cn("size-3 rounded-[3px]", heat)} />
+          ))}
+          More
+        </span>
       </div>
     </>
   );

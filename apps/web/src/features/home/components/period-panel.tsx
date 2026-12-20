@@ -43,17 +43,46 @@ function formatDayHeading(date: CalendarDate): string {
   return `${part("weekday")}, ${part("day")} ${part("month")}`;
 }
 
+interface FigureRowProps {
+  label: string;
+  amount: ApiMoney;
+  previous?: ApiMoney;
+  since?: string;
+}
+
+function FigureRow({
+  label,
+  amount,
+  previous,
+  since,
+}: Readonly<FigureRowProps>) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="flex flex-col items-end gap-0.5">
+        <Money amount={amount} className="font-semibold whitespace-nowrap" />
+        {previous && (
+          <span className="text-muted-foreground flex items-center gap-1 text-xs">
+            <ChangeMark change={figureChange(amount, previous)} since={since} />
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
 interface DayPanelProps {
   today: CalendarDate;
   date: CalendarDate;
 }
 
-/** A day's Net expenses and its transactions; a day has no comparison. */
+/** A day's Net expenses, plus Income and Net when Income is non-zero; a day has no comparison. */
 export function DayPanel({ today, date }: Readonly<DayPanelProps>) {
   const plan = createHomeQueryPlan(today);
   const { data: days } = useSuspenseQuery(plan.days);
   const { data: transactions } = useSuspenseQuery(plan.dayTransactions(date));
   const day = days.days.find((entry) => entry.date === date);
+  const hasIncome = day !== undefined && parseApiMoney(day.income) !== 0n;
   return (
     <DashboardCard
       headingId="home-period-heading"
@@ -78,15 +107,26 @@ export function DayPanel({ today, date }: Readonly<DayPanelProps>) {
         )
       }
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-muted-foreground text-sm">
-          {REPORT_FIGURE_LABELS.netExpenses}
-        </span>
-        {day && (
-          <Money
-            amount={day.netExpenses}
-            className="text-xl font-bold tracking-[-0.012em] whitespace-nowrap"
-          />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-muted-foreground text-sm">
+            {REPORT_FIGURE_LABELS.netExpenses}
+          </span>
+          {day && (
+            <Money
+              amount={day.netExpenses}
+              className="text-xl font-bold tracking-[-0.012em] whitespace-nowrap"
+            />
+          )}
+        </div>
+        {hasIncome && (
+          <>
+            <FigureRow
+              label={REPORT_FIGURE_LABELS.income}
+              amount={day.income}
+            />
+            <FigureRow label={REPORT_FIGURE_LABELS.net} amount={day.net} />
+          </>
         )}
       </div>
       {transactions.items.length === 0 ? (
@@ -100,34 +140,6 @@ export function DayPanel({ today, date }: Readonly<DayPanelProps>) {
         />
       )}
     </DashboardCard>
-  );
-}
-
-interface FigureRowProps {
-  label: string;
-  amount: ApiMoney;
-  previous: ApiMoney | undefined;
-  since: string | undefined;
-}
-
-function FigureRow({
-  label,
-  amount,
-  previous,
-  since,
-}: Readonly<FigureRowProps>) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="flex flex-col items-end gap-0.5">
-        <Money amount={amount} className="font-semibold whitespace-nowrap" />
-        {previous && (
-          <span className="text-muted-foreground flex items-center gap-1 text-xs">
-            <ChangeMark change={figureChange(amount, previous)} since={since} />
-          </span>
-        )}
-      </span>
-    </div>
   );
 }
 
