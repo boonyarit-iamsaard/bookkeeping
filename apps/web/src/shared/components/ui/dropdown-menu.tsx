@@ -114,12 +114,14 @@ function DropdownMenuItem({
 /** A menu item that is a link, so a modified click opens it in a new tab. */
 function DropdownMenuLinkItem({
   className,
+  closeOnClick = true,
   ...props
 }: Readonly<MenuPrimitive.LinkItem.Props>) {
   return (
     <MenuPrimitive.LinkItem
       data-slot="dropdown-menu-item"
       data-variant="default"
+      closeOnClick={closeOnClick}
       className={cn(ITEM_CLASS, className)}
       {...props}
     />
