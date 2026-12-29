@@ -171,7 +171,8 @@ measurements on native Windows (23.7 GB RAM, 16 threads), each run alone with
 caches off. "Host" is the memory a run adds on Windows; "VM peak" is the used
 memory of the Docker Desktop VM, which runs every container; `.wslconfig` caps
 it at 4 GB, of which 3.8 GB is usable. The first four rows date from 2026-11-16 (about 15 GB already
-in use) and have no VM figure; the rest from 2026-11-21 (about 19–20 GB in use).
+in use) and have no VM figure; the rest from 2026-11-21 (about 19–20 GB in use),
+except the Sonar time, from 2026-12-29 with the image download.
 
 | Run                               | Time  | Host    | VM peak | Max CPU |
 | --------------------------------- | ----- | ------- | ------- | ------- |
@@ -182,7 +183,7 @@ in use) and have no VM figure; the rest from 2026-11-21 (about 19–20 GB in use
 | `pnpm test` (Turborepo)           | 101 s |         | 0.95 GB |         |
 | `pnpm run ci:e2e`                 | 142 s | +1.9 GB | 0.81 GB | 82%     |
 | `stack:build` without layer cache | 300 s | +2.0 GB | 2.13 GB | 94%     |
-| `pnpm sonar:scan`                 | 653 s | +3.3 GB | 3.07 GB | 85%     |
+| `pnpm sonar:scan`                 | 232 s | +3.3 GB | 3.07 GB | 85%     |
 
 `ci:e2e` is a production build and both browser projects, 75 tests on 2
 workers. The VM leaves room for the test suite, e2e, and an image build
