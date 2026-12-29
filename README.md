@@ -113,7 +113,9 @@ any time soon.
 - [Architecture](docs/development/architecture.md): project structure and
   package ownership
 - [Testing](docs/development/testing.md): unit, integration, and browser
-  tests, and local SonarQube
+  tests
+- [Sonar analysis](docs/development/sonar.md): SonarQube Cloud and the local
+  scan
 - [Operations](docs/development/operations.md): production hosting, backups,
   and recovering a locked-out Account
 - [Diagrams](docs/development/diagrams.md): the diagram kit

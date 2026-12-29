@@ -46,6 +46,26 @@ Follow the artifact matrix in
   `packages/domain` and summarize the score and survivors in `/pr`'s
   `## Evidence`.
 
+### UI work
+
+Load the `impeccable` skill before the first edit to anything a user sees in
+`apps/web`: layout, styles, components, icons, or copy. This holds inside every
+other skill, including `/implement`, and in every subagent. Use `/tdd` for
+behavior and `impeccable` for how it looks. Screenshots and evidence follow
+[Verification artifacts](#verification-artifacts).
+
+`DESIGN.md` is the authority on the look; update it in the same change that
+alters the look. `PRODUCT.md` holds the product facts.
+
+### Review findings
+
+Load the `second-pass` skill as soon as `code-review` or Impeccable's finish
+review returns findings, before fixing or reporting any of them. This holds
+inside every other skill, including `/implement`. The final report uses its
+three groups: already fixed, left as is, and yours to decide. A ticket is done
+only when it meets the
+[done bar](docs/agents/issue-tracker.md#done-bar-for-a-ticket).
+
 ### Git workflow
 
 Before editing tracked files, read `docs/development/workflow.md#git-workflow`

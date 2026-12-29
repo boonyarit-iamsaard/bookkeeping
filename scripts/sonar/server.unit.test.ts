@@ -49,11 +49,12 @@ describe("provisionServer", () => {
     vi.restoreAllMocks();
   });
 
-  test("provisions the project and token without selecting a removed quality profile", async () => {
+  test("creates the project with the comprehensive profile for every analyzed language and a token", async () => {
     const requestedPaths: string[] = [];
+    const profiles: Record<string, string>[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: string | URL) => {
+      vi.fn(async (input: string | URL, init?: { body?: URLSearchParams }) => {
         const path = new URL(String(input)).pathname.replace(/^\/api\//, "");
         requestedPaths.push(path);
         if (path === "system/status") {
@@ -62,6 +63,9 @@ describe("provisionServer", () => {
         if (path === "user_tokens/generate") {
           return Response.json({ token: "squ_test_token" });
         }
+        if (path === "qualityprofiles/add_project") {
+          profiles.push(Object.fromEntries(init?.body ?? []));
+        }
         return new Response(null, { status: 204 });
       }),
     );
@@ -69,11 +73,55 @@ describe("provisionServer", () => {
     const provisioned = await provisionServer("http://127.0.0.1:9000");
 
     expect(provisioned.token).toBe("squ_test_token");
-    expect(requestedPaths).toEqual([
+    expect([...new Set(requestedPaths)]).toEqual([
       "system/status",
       "users/change_password",
       "projects/create",
+      "qualityprofiles/add_project",
       "user_tokens/generate",
     ]);
+    expect(profiles).toEqual(
+      [
+        "cloudformation",
+        "css",
+        "docker",
+        "js",
+        "json",
+        "secrets",
+        "text",
+        "ts",
+        "web",
+        "yaml",
+      ].map((language) => ({
+        project: "bookkeeping",
+        language,
+        qualityProfile: "Sonar way comprehensive",
+      })),
+    );
+  });
+
+  test("fails when the server lacks the comprehensive profile", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) => {
+        const path = new URL(String(input)).pathname.replace(/^\/api\//, "");
+        if (path === "system/status") {
+          return Response.json({ status: "UP" });
+        }
+        if (path === "qualityprofiles/add_project") {
+          return Response.json(
+            { errors: [{ msg: "Quality Profile does not exist" }] },
+            { status: 404 },
+          );
+        }
+        return path === "user_tokens/generate"
+          ? Response.json({ token: "squ_test_token" })
+          : new Response(null, { status: 204 });
+      }),
+    );
+
+    await expect(provisionServer("http://127.0.0.1:9000")).rejects.toThrow(
+      "Quality Profile does not exist",
+    );
   });
 });

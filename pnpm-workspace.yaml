@@ -16,6 +16,9 @@ strictDepBuilds: true
 # 3 days. For an urgent advisory, exempt the one fixed package through
 # minimumReleaseAgeExclude instead of lowering this.
 minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  # Fixes the node-forge advisories below. Remove after 2026-12-30, once it is 3 days old.
+  - node-forge@1.5.0
 
 # Judge only the last 30 days: pre-2023 releases predate provenance and trip
 # this constantly.
@@ -50,8 +53,10 @@ overrides:
   # GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-3924-r96c-gp9w.
   # Remove once markdownlint-cli, workbox-build, ts-morph, archiver and filelist accept minimatch 11.
   "minimatch": 11.0.13
-  # GHSA-w73w-hhm4-q25p. Remove once @sonar/scan accepts node-forge 1.4.4.
-  "@sonar/scan>node-forge": 1.4.5
+  # GHSA-26pv-57r2-4g6r. Remove once @sonar/scan accepts axios 1.22.
+  "@sonar/scan>axios": 1.23.0
+  # GHSA-v27q-xm59-5w47 and seven more. Remove once @sonar/scan accepts node-forge 1.5.
+  "@sonar/scan>node-forge": 1.5.0
   # GHSA-rfgr-cjwv-66j6. Remove once upstream packages accept patched semver.
   "semver@>=6.0.0 <6.3.2": 6.3.2
   "semver@>=7.0.0 <7.8.6": 7.8.6
