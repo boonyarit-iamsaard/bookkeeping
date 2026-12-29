@@ -5,7 +5,9 @@
 
 services:
   sonarqube:
-    image: sonarqube:community
+    # Pinned, so every machine finds the same issues; see "Upgrading the pin" in
+    # docs/development/sonar.md.
+    image: sonarqube:26.12.0.136340-community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
     # No database is configured, so SonarQube uses its embedded one, meant for
     # evaluation only, which suits a stack that never outlives one scan.
     environment:

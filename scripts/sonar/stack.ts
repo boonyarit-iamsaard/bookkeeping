@@ -15,7 +15,6 @@ const COMPOSE_FILE = fileURLToPath(
   new URL("../../docker-compose.sonar.yaml", import.meta.url),
 );
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
-const SERVER_IMAGE = "sonarqube:community";
 
 type ResourceKind = "container" | "volume" | "network";
 
@@ -97,7 +96,8 @@ export function removeScanProject(project: string): number {
 
 export function removeServerImage(): void {
   try {
-    docker(["image", "rm", SERVER_IMAGE]);
+    const image = docker(["compose", "-f", COMPOSE_FILE, "config", "--images"]);
+    docker(["image", "rm", image]);
   } catch {
     // The image was never pulled or another container still uses it.
   }
