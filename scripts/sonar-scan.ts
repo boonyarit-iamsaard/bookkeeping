@@ -34,6 +34,7 @@ function parseScanFlags(): ScanFlags {
 
 async function scan() {
   const flags = parseScanFlags();
+  console.time("Sonar scan");
   // A killed run, or one kept with --keep, leaves its stack behind until the
   // next run starts. Scans are exclusive, so this also stops a concurrent one.
   removeAllScanProjects();
@@ -84,6 +85,7 @@ async function scan() {
     throw error;
   } finally {
     removeStack();
+    console.timeEnd("Sonar scan");
   }
 }
 
