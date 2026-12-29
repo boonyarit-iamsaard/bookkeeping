@@ -95,8 +95,8 @@ export function removeScanProject(project: string): number {
 }
 
 export function removeServerImage(): void {
+  const image = docker(["compose", "-f", COMPOSE_FILE, "config", "--images"]);
   try {
-    const image = docker(["compose", "-f", COMPOSE_FILE, "config", "--images"]);
     docker(["image", "rm", image]);
   } catch {
     // The image was never pulled or another container still uses it.

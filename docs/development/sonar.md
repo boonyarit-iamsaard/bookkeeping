@@ -24,8 +24,9 @@ configured by `sonar-project.properties`.
   issues and security hotspots to `.sonar-reports/issues.json` and
   `issues.md`, in the local scan's report shape, with repository-relative paths
   and links to SonarQube Cloud. It reads the public API, so it needs no token
-  and no Docker. It is a light task, outside the exclusive-resource rule, and
-  may run alongside tests. It fails when the scope has no analysis yet.
+  and no Docker. It is a light task, outside the
+  [resource limits](../../AGENTS.md#local-resource-limits), and may run
+  alongside tests. It fails when the scope has no analysis yet.
 - **Editor:** for feedback while editing, install SonarQube for IDE and bind it
   in connected mode to the organization `boonyarit-iamsaard` and that project.
   It runs natively, needs no Docker, and applies the project's Cloud rules.
@@ -33,9 +34,10 @@ configured by `sonar-project.properties`.
 ## Local SonarQube
 
 The local scan runs SonarQube Community Build with its built-in **Sonar way
-comprehensive** profile on demand. It is optional and runs when the project owner requests a sweep or
-when you choose to inspect code quality; it is not part of `pnpm run ci`,
-GitHub Actions, or commit hooks, and its quality gate blocks nothing.
+comprehensive** profile on demand. It is optional and runs when the project
+owner requests a sweep or when you choose to inspect code quality; it is not
+part of `pnpm run ci`, GitHub Actions, or commit hooks, and its quality gate
+blocks nothing.
 
 Run one scan:
 
@@ -46,14 +48,14 @@ pnpm sonar:scan
 Each scan is one-off. It removes anything an earlier scan left behind, starts a
 SonarQube Community Build container on a free loopback port, replaces the
 default admin password with a random one, creates the private `bookkeeping`
-project with the **Sonar way comprehensive** profile and an analysis token, and runs the
-scanner. The scanner is the npm-distributed `@sonar/scan`, run natively on the
-host, not in a container: a bind-mounted scanner container reads every
-`node_modules` file through Docker Desktop's file share and stalls on native
-Windows. On its first run it downloads a JRE and the scanner engine from the
-server into `~/.sonar/cache`, so no Java install is needed. The scan then waits
-for the server to process the analysis, writes the issues and detailed
-security hotspots to `.sonar-reports/issues.json` and
+project with the **Sonar way comprehensive** profile and an analysis token, and
+runs the scanner. The scanner is the npm-distributed `@sonar/scan`, run
+natively on the host, not in a container: a bind-mounted scanner container
+reads every `node_modules` file through Docker Desktop's file share and stalls
+on native Windows. On its first run it downloads a JRE and the scanner engine
+from the server into `~/.sonar/cache`, so no Java install is needed. The scan
+then waits for the server to process the analysis, writes the issues and
+detailed security hotspots to `.sonar-reports/issues.json` and
 `.sonar-reports/issues.md`, and removes every container, volume, and network it
 created, also when the scan fails or you interrupt it. No credentials are
 saved; without `--keep`, nothing but the reports and the scanner's
@@ -98,7 +100,8 @@ not run this scan. To upgrade:
 3. Run `pnpm sonar:scan`. It fails if the new version lacks **Sonar way
    comprehensive** for an analyzed language. In its log, check that every
    `Quality profile for` line names that profile, and add any language that
-   doesn't to `ANALYZED_LANGUAGES` in `scripts/sonar/server.ts`.
+   doesn't to `ANALYZED_LANGUAGES` in `scripts/sonar/server.ts` and to its unit
+   test.
 4. Record the change in the issue count in the pull request.
 
 See the official [Docker setup](https://docs.sonarsource.com/sonarqube-community-build/server-installation/from-docker-image/set-up-and-start-container)
